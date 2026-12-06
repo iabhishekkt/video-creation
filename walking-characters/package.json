@@ -1,0 +1,41 @@
+{
+  "name": "walking-characters-remotion",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "start": "remotion studio",
+    "build": "node scripts/render.js CinematicJungleWalk deep --gl=angle",
+    "build:simple": "node scripts/render.js CinematicJungleWalk simple --gl=angle",
+    "build:swiftshader": "node scripts/render.js CinematicJungleWalk deep --gl=swiftshader",
+    "build:simple:swiftshader": "node scripts/render.js CinematicJungleWalk simple --gl=swiftshader",
+    "preview": "remotion preview",
+    "render:help": "echo 'Usage: node scripts/render.js CinematicJungleWalk {config-file-path} --gl=angle'"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@remotion/captions": "^4.0.542",
+    "@remotion/cli": "^4.0.310",
+    "@remotion/effects": "^4.0.542",
+    "@remotion/lottie": "^4.0.542",
+    "@remotion/media-parser": "^4.0.310",
+    "@types/node-fetch": "^2.6.12",
+    "@types/react": "^19.1.5",
+    "@types/react-dom": "^19.1.5",
+    "@types/three": "^0.176.0",
+    "dotenv": "^16.5.0",
+    "lottie-web": "^5.13.0",
+    "mp3-duration": "^1.1.0",
+    "node-fetch": "^2.7.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "remotion": "^4.0.310",
+    "three": "^0.176.0",
+    "typescript": "^5.8.3"
+  },
+  "devDependencies": {
+    "esbuild-register": "^3.6.0"
+  }
+}

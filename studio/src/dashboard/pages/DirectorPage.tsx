@@ -1,0 +1,1929 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Player, PlayerRef } from "@remotion/player";
+import { DndContext, DragEndEvent, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
+import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import {
+  ArrowDown,
+  ArrowUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  Eye,
+  Film,
+  GripVertical,
+  Image as ImageIcon,
+  Maximize2,
+  Pause,
+  Play,
+  Plus,
+  Settings,
+  SlidersHorizontal,
+  Square,
+  Star,
+  Trash2,
+  Volume2,
+} from "lucide-react";
+import { FernCoverScene } from "../../fern/FernCoverScene";
+import { FernMasterScene } from "../../fern/FernMasterScene";
+import { resolveAnchorSlot } from "../../fern/stageMeta";
+import {
+  ACCESSORY_OPTIONS,
+  ACTOR_MODE_OPTIONS,
+  AnchorSlotName,
+  CAMERA_PRESETS,
+  EXPRESSION_OPTIONS,
+  FernActorPlacement,
+  FernCharacterDef,
+  FernCommentCard,
+  FernEditorialCard,
+  FernEpisodeManifest,
+  FernExpression,
+  FernFraming,
+  FernPoseGesture,
+  FernSetKind,
+  FernStoryInsert,
+  FernStoryInsertKind,
+  FernVisualType,
+  FRAMING_OPTIONS,
+  INSERT_KIND_OPTIONS,
+  MOOD_SWATCHES,
+  POSE_GESTURE_OPTIONS,
+  SERIES_SETS,
+  VISUAL_TYPE_OPTIONS,
+  VOICE_OPTIONS,
+} from "../../fern/types";
+import { api } from "../api";
+import { BeatSpec, HookCandidate } from "../types";
+
+export type DirectorPageProps = {
+  manifest: FernEpisodeManifest;
+  draftTitle: string;
+  draftLogline: string;
+  draftRecapLine?: string;
+  draftCoverHeadline?: string;
+  draftHookHeadline?: string;
+  draftBeats: BeatSpec[];
+  draftDirty: boolean;
+  audioStale: boolean;
+  cast: Record<string, FernCharacterDef>;
+  pronunciationMap?: Record<string, string>;
+  hooks?: HookCandidate[];
+  hookVariants?: Record<string, string>;
+  onChangeTitle: (v: string) => void;
+  onChangeLogline: (v: string) => void;
+  onChangeRecapLine: (v: string) => void;
+  onChangeCoverHeadline: (v: string) => void;
+  onChangeBeats: (beats: BeatSpec[], narrationChanged?: boolean) => void;
+  onChangeHookVariants: (nv: Record<string, string>) => void;
+  onSaveBeats: () => Promise<void>;
+  onBuildAudio: (engine: "edge" | "gemini") => Promise<void>;
+};
+
+const SFX_OPTIONS = [
+  "shutter", "sub_drop", "radar_ping", "alert_chime", "paper_flip",
+  "footstep", "imessage_pop", "stamp_thud", "whoosh_cut", "cctv_static", "none",
+] as const;
+const TONE_OPTIONS = ["subway_hum", "rain_night", "office_ac", "void_pulse"] as const;
+const ANCHOR_SLOTS: AnchorSlotName[] = ["Primary", "Doorway", "Desk", "Confrontation"];
+
+const SET_GLYPH: Record<FernSetKind, string> = {
+  subway_corridor: "M3 16h18M5 16V6l7-2 7 2v10M9 16v-5h6v5",
+  isometric_cutaway: "M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12L4 7.5",
+  office_control: "M4 6h16v9H4zM8 19h8M12 15v4",
+  alley_street: "M4 4h5v16H4zM15 4h5v16h-5zM9 18l6-12",
+  interrogation_dossier: "M5 14h14M7 14v5M17 14v5M12 4v5m-3 0h6",
+  city_block_map: "M4 17h4v-7H4v7zm6 0h4V5h-4v12zm6 0h4v-9h-4v9z",
+  apartment_night: "M3 18h18M5 18V9h14v9M7 13h5v5",
+  car_interior_rain: "M4 16l2-7h12l2 7M7 16v2m10-2v2M6 12h12",
+  evidence_room: "M3 5h18v12H3zM8 9l4 4 4-3",
+  rooftop_night: "M3 17h18M6 17V9h4v8m4 0V6h4v11",
+  parking_garage: "M3 7h18M5 7v12M19 7v12M8 14h8v4H8z",
+};
+
+const fmtSec = (sec: number) => {
+  const s = Math.max(0, sec);
+  const m = Math.floor(s / 60);
+  const rem = s - m * 60;
+  return `${String(m).padStart(2, "0")}:${rem.toFixed(2).padStart(5, "0")}`;
+};
+
+const buildDefaultInsert = (kind: FernStoryInsertKind, castIds: string[]): FernStoryInsert | null => {
+  if (kind === "none") return null;
+  const c0 = castIds[0] || "subject_01";
+  const c1 = castIds[1] || c0;
+  if (kind === "sms_thread") {
+    return {
+      kind,
+      sender: "Control Desk",
+      messages: [
+        { sender: "Control Desk", text: "Did you clear Sector B2 at 2:14?", time: "02:14 AM", incoming: true },
+        { sender: "Me", text: "Wasn't me. Look at badge #4419.", time: "02:15 AM", incoming: false },
+      ],
+    };
+  }
+  if (kind === "cctv_feed") return { kind, title: "CAM 04 // LOCKDOWN", subtitle: "MOTION DETECTED" };
+  if (kind === "dossier_zoom") {
+    return {
+      kind,
+      title: "BADGE #4419 USED AFTER LOCKDOWN",
+      subtitle: "EXHIBIT B · TRANSIT RECORD",
+      highlightText: "AFTER LOCKDOWN",
+      stamp: "MATCHED",
+    };
+  }
+  if (kind === "corkboard_link") {
+    return { kind, title: "LINKED EVIDENCE", fromCastId: c0, toCastId: c1, clueLabel: "EXPIRED KEYCARD" };
+  }
+  return { kind: "xray_map_pin", title: "SIGNAL VECTOR", clueLabel: "SECTOR B2 EXIT" };
+};
+
+const buildVisualTypePatch = (beat: BeatSpec, vType: FernVisualType, castIds: string[]): Partial<BeatSpec> => {
+  const words = (beat.narration || "").split(/\s+/).filter(Boolean);
+  const shortHead = words.slice(0, 6).join(" ").replace(/[.,!?]+$/g, "").toUpperCase() || "RECORD MISMATCH";
+  const span = shortHead.split(/\s+/).slice(-2).join(" ");
+  if (vType === "editorial_card") {
+    const cur: FernEditorialCard = beat.editorialCard || {
+      eyebrow: beat.hudLeft || "CASE EXHIBIT",
+      headline: shortHead,
+      highlightSpan: span,
+      counterFrom: "",
+      counterTo: "",
+      stampText: "FLAGGED",
+      stampColor: "#dc2626",
+    };
+    return { visualType: vType, editorialCard: cur };
+  }
+  if (vType === "phone_pov") {
+    return {
+      visualType: vType,
+      storyInsert: beat.storyInsert?.kind === "sms_thread" ? beat.storyInsert : buildDefaultInsert("sms_thread", castIds),
+    };
+  }
+  if (vType === "tactical_map") {
+    return {
+      visualType: vType,
+      storyInsert: beat.storyInsert?.kind === "xray_map_pin" ? beat.storyInsert : buildDefaultInsert("xray_map_pin", castIds),
+    };
+  }
+  if (vType === "evidence_board") {
+    return {
+      visualType: vType,
+      storyInsert: beat.storyInsert?.kind === "corkboard_link" ? beat.storyInsert : buildDefaultInsert("corkboard_link", castIds),
+    };
+  }
+  if (vType === "cctv_freeze") {
+    return {
+      visualType: vType,
+      storyInsert: beat.storyInsert?.kind === "cctv_feed" ? beat.storyInsert : buildDefaultInsert("cctv_feed", castIds),
+    };
+  }
+  if (vType === "comment_spotlight") {
+    const curComment: FernCommentCard = beat.commentCard || {
+      username: "@top_comment",
+      likes: "42.8K",
+      text: beat.narration || "Wait — check the timestamp on Door B2.",
+      avatarBg: "#ff5722",
+    };
+    return { visualType: vType, commentCard: curComment };
+  }
+  return { visualType: vType };
+};
+
+const WaveformCanvas: React.FC<{ peaks?: number[]; audioStale: boolean; hasMix: boolean }> = ({ peaks, audioStale, hasMix }) => {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const cvs = canvasRef.current;
+    if (!cvs) return;
+    const draw = () => {
+      const rect = cvs.getBoundingClientRect();
+      const w = Math.max(120, Math.floor(rect.width));
+      const h = Math.max(24, Math.floor(rect.height));
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      cvs.width = w * dpr;
+      cvs.height = h * dpr;
+      const ctx = cvs.getContext("2d");
+      if (!ctx) return;
+      ctx.scale(dpr, dpr);
+      ctx.clearRect(0, 0, w, h);
+
+      const bars = peaks && peaks.length > 0 ? peaks : Array.from({ length: 140 }, (_, i) => (i % 7 === 0 ? 0.16 : 0.08));
+      const count = bars.length;
+      const step = w / count;
+      const barW = Math.max(1.2, step * 0.65);
+      const midY = h / 2;
+
+      ctx.fillStyle = !hasMix ? "rgba(148,163,184,0.22)" : audioStale ? "#f5a623" : "#10b981";
+      for (let i = 0; i < count; i++) {
+        const amp = Math.max(0.06, Math.min(1, bars[i]));
+        const bh = Math.max(2, amp * (h - 6));
+        ctx.fillRect(i * step, midY - bh / 2, barW, bh);
+      }
+    };
+    draw();
+    window.addEventListener("resize", draw);
+    return () => window.removeEventListener("resize", draw);
+  }, [peaks, audioStale, hasMix]);
+
+  return <canvas ref={canvasRef} className="waveform-canvas" />;
+};
+
+const PlatformMobileMask: React.FC<{ mode: "none" | "ig" | "yt" }> = ({ mode }) => {
+  if (mode === "none") return null;
+  if (mode === "ig") {
+    return (
+      <div className="platform-mask">
+        <div className="mask-right-rail">IG REELS ICONS</div>
+        <div className="mask-bottom-ui" style={{ height: "21%" }}>
+          IG CAPTION + AUDIO DEADZONE (Keep Captions Above Here)
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="platform-mask">
+      <div className="mask-top-yt" />
+      <div className="mask-right-rail">YT SHORTS ICONS</div>
+      <div className="mask-bottom-ui" style={{ height: "19%" }}>
+        YT TITLE &amp; CHANNEL BAR DEADZONE
+      </div>
+    </div>
+  );
+};
+
+const SortableBeatCard: React.FC<{
+  beat: BeatSpec;
+  idx: number;
+  total: number;
+  dur: string;
+  selected: boolean;
+  auditioning: boolean;
+  castList: FernCharacterDef[];
+  onSelect: () => void;
+  onAudition: () => void;
+  onPatch: (patch: Partial<BeatSpec>, narrationChanged?: boolean) => void;
+  onToggleWord: (tok: string) => void;
+  onSetKindChange: (setKind: FernSetKind) => void;
+  onMove: (delta: number) => void;
+  onDuplicate: () => void;
+  onDelete: () => void;
+}> = ({
+  beat,
+  idx,
+  total,
+  dur,
+  selected,
+  auditioning,
+  castList,
+  onSelect,
+  onAudition,
+  onPatch,
+  onToggleWord,
+  onSetKindChange,
+  onMove,
+  onDuplicate,
+  onDelete,
+}) => {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: beat.id });
+  const style: React.CSSProperties = {
+    transform: transform ? `translate3d(${Math.round(transform.x)}px, ${Math.round(transform.y)}px, 0)` : undefined,
+    transition,
+  };
+
+  const hlSet = new Set((beat.highlightWords || []).map((w) => w.toUpperCase()));
+  const tokens = beat.narration.split(/\s+/).filter(Boolean);
+  const insKind = beat.storyInsert?.kind || "none";
+  const shortSet = SERIES_SETS.find((s) => s.value === beat.set)?.short || beat.set;
+
+  if (!selected) {
+    return (
+      <div ref={setNodeRef} style={style} className="beat-row-collapsed" onClick={onSelect}>
+        <span
+          {...attributes}
+          {...listeners}
+          onClick={(e) => e.stopPropagation()}
+          style={{ cursor: "grab", color: "var(--text-muted)", display: "inline-flex" }}
+          title="Drag to reorder beat"
+        >
+          <GripVertical size={14} />
+        </span>
+        <span className="mono" style={{ fontSize: 11, fontWeight: 600, color: "var(--text-secondary)", flexShrink: 0 }}>
+          B{String(idx + 1).padStart(2, "0")}
+        </span>
+        <div
+          style={{
+            flex: 1,
+            minWidth: 0,
+            fontSize: 13,
+            color: "var(--text-primary)",
+            whiteSpace: "nowrap",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {beat.narration || "Empty beat..."}
+        </div>
+        <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)", flexShrink: 0 }}>
+          {shortSet} · {dur}s
+        </span>
+      </div>
+    );
+  }
+
+  return (
+    <div ref={setNodeRef} style={style} className="beat-card-expanded" onClick={onSelect}>
+      {/* Active Beat Header */}
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <div className="row" style={{ gap: 8 }}>
+          <span
+            {...attributes}
+            {...listeners}
+            style={{ cursor: "grab", color: "var(--text-muted)", display: "inline-flex" }}
+            title="Drag to reorder beat"
+          >
+            <GripVertical size={15} />
+          </span>
+          <span className="mono" style={{ fontSize: 11.5, fontWeight: 700, color: "var(--accent)" }}>
+            BEAT {String(idx + 1).padStart(2, "0")} · {dur}s
+          </span>
+          <div className="row" style={{ gap: 5, marginLeft: 4 }}>
+            {MOOD_SWATCHES.map((m) => (
+              <button
+                key={m.value}
+                title={`Lighting: ${m.label}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onPatch({ mood: m.value });
+                }}
+                style={{
+                  width: 14,
+                  height: 14,
+                  borderRadius: "50%",
+                  background: m.color,
+                  border: beat.mood === m.value ? "2px solid var(--text-primary)" : "1px solid var(--border-strong)",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+
+        <div className="row" style={{ gap: 4 }}>
+          <button
+            className={`hw-btn sm ${auditioning ? "brand" : ""}`}
+            onClick={(e) => {
+              e.stopPropagation();
+              onAudition();
+            }}
+            title="Preview 1s voice clip"
+          >
+            {auditioning ? <Square size={12} /> : <Volume2 size={12} />}
+            {auditioning ? "Stop" : "Hear"}
+          </button>
+          <button className="hw-btn sm icon" disabled={idx === 0} onClick={(e) => { e.stopPropagation(); onMove(-1); }} title="Move up">
+            <ArrowUp size={12} />
+          </button>
+          <button className="hw-btn sm icon" disabled={idx === total - 1} onClick={(e) => { e.stopPropagation(); onMove(1); }} title="Move down">
+            <ArrowDown size={12} />
+          </button>
+          <button className="hw-btn sm icon" onClick={(e) => { e.stopPropagation(); onDuplicate(); }} title="Duplicate beat">
+            <Copy size={12} />
+          </button>
+          <button className="hw-btn sm danger icon" disabled={total <= 1} onClick={(e) => { e.stopPropagation(); onDelete(); }} title="Delete beat">
+            <Trash2 size={12} />
+          </button>
+        </div>
+      </div>
+
+      {/* Clean Narration Input */}
+      <textarea
+        className="hw-textarea"
+        style={{ minHeight: 56, fontSize: 13.5 }}
+        value={beat.narration}
+        onChange={(e) => onPatch({ narration: e.target.value }, true)}
+        placeholder="Spoken line for this beat..."
+      />
+
+      {/* Gold Highlight Word Pills */}
+      <div className="word-chips-wrap">
+        {tokens.map((tok, ti) => {
+          const clean = tok.replace(/[^\w:-]/g, "").toUpperCase();
+          const lit = clean.length > 0 && hlSet.has(clean);
+          return (
+            <button
+              key={`${ti}_${tok}`}
+              className={`word-chip ${lit ? "lit" : ""}`}
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleWord(tok);
+              }}
+              title="Toggle gold highlight in captions"
+            >
+              {tok}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Visual Stage | Expression | Framing | Set | Speaker | Camera */}
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
+        <div>
+          <label className="hw-label">Visual Type</label>
+          <select
+            className="hw-select"
+            value={beat.visualType || "scene_2d"}
+            onChange={(e) =>
+              onPatch(buildVisualTypePatch(beat, e.target.value as FernVisualType, castList.map((c) => c.id)))
+            }
+          >
+            {VISUAL_TYPE_OPTIONS.map((v) => (
+              <option key={v.value} value={v.value}>{v.short}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="hw-label">Expression</label>
+          <select
+            className="hw-select"
+            value={beat.expression || beat.actors[0]?.expression || "suspicious"}
+            onChange={(e) => {
+              const ex = e.target.value as FernExpression;
+              const nextActors = beat.actors.map((a, ai) => (ai === 0 ? { ...a, expression: ex } : a));
+              onPatch({ expression: ex, actors: nextActors });
+            }}
+          >
+            {EXPRESSION_OPTIONS.map((ex) => (
+              <option key={ex} value={ex}>{ex}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="hw-label">Framing</label>
+          <select
+            className="hw-select"
+            value={beat.framing || "medium"}
+            onChange={(e) => onPatch({ framing: e.target.value as FernFraming })}
+          >
+            {FRAMING_OPTIONS.map((fr) => (
+              <option key={fr.value} value={fr.value}>{fr.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="hw-label">Set</label>
+          <select
+            className="hw-select"
+            value={beat.set}
+            onChange={(e) => onSetKindChange(e.target.value as FernSetKind)}
+          >
+            {SERIES_SETS.map((s) => (
+              <option key={s.value} value={s.value}>{s.short}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="hw-label">Speaker</label>
+          <select
+            className="hw-select"
+            value={beat.actors[0]?.castId || beat.speakerCastId}
+            onChange={(e) => {
+              const cid = e.target.value;
+              const nextActors = beat.actors.map((a, ai) => (ai === 0 ? { ...a, castId: cid } : a));
+              onPatch({ actors: nextActors, speakerCastId: cid }, true);
+            }}
+          >
+            {castList.map((c) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label className="hw-label">Proof / Insert</label>
+          <select
+            className="hw-select"
+            value={insKind}
+            onChange={(e) => {
+              const k = e.target.value as FernStoryInsertKind;
+              onPatch({ storyInsert: buildDefaultInsert(k, castList.map((c) => c.id)) });
+            }}
+          >
+            {INSERT_KIND_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Inline Cream Editorial Card Editor */}
+      {beat.visualType === "editorial_card" && beat.editorialCard && (
+        <div style={{ background: "var(--bg-well)", border: "1px solid var(--line-strong)", borderRadius: 6, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="grid-2">
+            <input
+              className="hw-input"
+              placeholder="Cream Card Headline (<= 6 words)"
+              value={beat.editorialCard.headline || ""}
+              onChange={(e) => onPatch({ editorialCard: { ...beat.editorialCard!, headline: e.target.value } })}
+            />
+            <input
+              className="hw-input"
+              placeholder="Highlight Words"
+              value={beat.editorialCard.highlightSpan || ""}
+              onChange={(e) => onPatch({ editorialCard: { ...beat.editorialCard!, highlightSpan: e.target.value } })}
+            />
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
+            <input
+              className="hw-input"
+              placeholder="Counter From (opt)"
+              value={beat.editorialCard.counterFrom || ""}
+              onChange={(e) => onPatch({ editorialCard: { ...beat.editorialCard!, counterFrom: e.target.value } })}
+            />
+            <input
+              className="hw-input"
+              placeholder="Counter To (opt)"
+              value={beat.editorialCard.counterTo || ""}
+              onChange={(e) => onPatch({ editorialCard: { ...beat.editorialCard!, counterTo: e.target.value } })}
+            />
+            <input
+              className="hw-input"
+              placeholder="Red Stamp (e.g. FLAGGED)"
+              value={beat.editorialCard.stampText || ""}
+              onChange={(e) => onPatch({ editorialCard: { ...beat.editorialCard!, stampText: e.target.value } })}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Inline Comment Spotlight Editor */}
+      {beat.visualType === "comment_spotlight" && beat.commentCard && (
+        <div style={{ background: "var(--bg-well)", border: "1px solid var(--line-strong)", borderRadius: 6, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          <div className="grid-2">
+            <input
+              className="hw-input"
+              placeholder="@username"
+              value={beat.commentCard.username || ""}
+              onChange={(e) => onPatch({ commentCard: { ...beat.commentCard!, username: e.target.value } })}
+            />
+            <input
+              className="hw-input"
+              placeholder="Likes (e.g. 42.8K)"
+              value={beat.commentCard.likes || ""}
+              onChange={(e) => onPatch({ commentCard: { ...beat.commentCard!, likes: e.target.value } })}
+            />
+          </div>
+          <input
+            className="hw-input"
+            placeholder="Viewer Comment Quote"
+            value={beat.commentCard.text || ""}
+            onChange={(e) => onPatch({ commentCard: { ...beat.commentCard!, text: e.target.value } })}
+          />
+        </div>
+      )}
+
+      {/* Minimal Inline Insert Editor ONLY when an insert is active */}
+      {beat.storyInsert && beat.storyInsert.kind !== "none" && (
+        <div style={{ background: "var(--bg-well)", border: "1px solid var(--line-strong)", borderRadius: 6, padding: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+          {beat.storyInsert.kind === "sms_thread" ? (
+            <>
+              <div className="row" style={{ gap: 6 }}>
+                <span className="hw-label" style={{ marginBottom: 0 }}>Phone Mode:</span>
+                <button
+                  type="button"
+                  className={`hw-btn sm ${(beat.storyInsert.phoneMode || "imessage") === "imessage" ? "signal" : ""}`}
+                  onClick={() => onPatch({ storyInsert: { ...beat.storyInsert!, phoneMode: "imessage" } })}
+                >
+                  iMessage
+                </button>
+                <button
+                  type="button"
+                  className={`hw-btn sm ${beat.storyInsert.phoneMode === "app_alert" ? "signal" : ""}`}
+                  onClick={() => onPatch({ storyInsert: { ...beat.storyInsert!, phoneMode: "app_alert" } })}
+                >
+                  App Alert / Counter
+                </button>
+              </div>
+              {beat.storyInsert.phoneMode === "app_alert" ? (
+                <>
+                  <div className="grid-2">
+                    <input
+                      className="hw-input"
+                      placeholder="Alert App (e.g. BANK ALERT)"
+                      value={beat.storyInsert.alertApp || ""}
+                      onChange={(e) => onPatch({ storyInsert: { ...beat.storyInsert!, alertApp: e.target.value } })}
+                    />
+                    <input
+                      className="hw-input"
+                      placeholder="Headline (e.g. WIRE FROZEN)"
+                      value={beat.storyInsert.title || ""}
+                      onChange={(e) => onPatch({ storyInsert: { ...beat.storyInsert!, title: e.target.value } })}
+                    />
+                  </div>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 6 }}>
+                    <input
+                      className="hw-input"
+                      placeholder="From ($10,000)"
+                      value={beat.storyInsert.balanceFrom || ""}
+                      onChange={(e) => onPatch({ storyInsert: { ...beat.storyInsert!, balanceFrom: e.target.value } })}
+                    />
+                    <input
+                      className="hw-input"
+                      placeholder="To ($0)"
+                      value={beat.storyInsert.balanceTo || ""}
+                      onChange={(e) => onPatch({ storyInsert: { ...beat.storyInsert!, balanceTo: e.target.value } })}
+                    />
+                    <input
+                      className="hw-input"
+                      placeholder="Badge (LOCKED)"
+                      value={beat.storyInsert.badgeText || ""}
+                      onChange={(e) => onPatch({ storyInsert: { ...beat.storyInsert!, badgeText: e.target.value } })}
+                    />
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="grid-2">
+                    <input
+                      className="hw-input"
+                      placeholder="Contact Name"
+                      value={beat.storyInsert.sender || ""}
+                      onChange={(e) => onPatch({ storyInsert: { ...beat.storyInsert!, sender: e.target.value } })}
+                    />
+                    <input
+                      className="hw-input"
+                      placeholder="Message 1 (Incoming)"
+                      value={beat.storyInsert.messages?.[0]?.text || ""}
+                      onChange={(e) => {
+                        const msgs = [...(beat.storyInsert?.messages || [{ sender: "Contact", text: "", incoming: true }])];
+                        msgs[0] = { ...msgs[0], text: e.target.value, incoming: true };
+                        onPatch({ storyInsert: { ...beat.storyInsert!, messages: msgs } });
+                      }}
+                    />
+                  </div>
+                  <input
+                    className="hw-input"
+                    placeholder="Reply Message 2 (Blue Sent)"
+                    value={beat.storyInsert.messages?.[1]?.text || ""}
+                    onChange={(e) => {
+                      const base = beat.storyInsert?.messages || [
+                        { sender: "Contact", text: "Hello?", incoming: true },
+                        { sender: "Me", text: "", incoming: false },
+                      ];
+                      const msgs = [...base];
+                      msgs[1] = { ...(msgs[1] || { sender: "Me", incoming: false }), text: e.target.value, incoming: false };
+                      onPatch({ storyInsert: { ...beat.storyInsert!, messages: msgs } });
+                    }}
+                  />
+                </>
+              )}
+            </>
+          ) : (
+            <div className="grid-2">
+              <input
+                className="hw-input"
+                placeholder="Card / Board Title"
+                value={beat.storyInsert.title || ""}
+                onChange={(e) => onPatch({ storyInsert: { ...beat.storyInsert!, title: e.target.value } })}
+              />
+              <input
+                className="hw-input"
+                placeholder={beat.storyInsert.kind === "dossier_zoom" ? "Red Stamp (e.g. MATCHED)" : "Clue / Sub-label"}
+                value={beat.storyInsert.kind === "dossier_zoom" ? (beat.storyInsert.stamp || "") : (beat.storyInsert.clueLabel || beat.storyInsert.subtitle || "")}
+                onChange={(e) =>
+                  onPatch({
+                    storyInsert:
+                      beat.storyInsert!.kind === "dossier_zoom"
+                        ? { ...beat.storyInsert!, stamp: e.target.value }
+                        : { ...beat.storyInsert!, clueLabel: e.target.value, subtitle: e.target.value },
+                  })
+                }
+              />
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const DirectorPage: React.FC<DirectorPageProps> = ({
+  manifest,
+  draftTitle,
+  draftRecapLine = "",
+  draftCoverHeadline = "",
+  draftBeats,
+  audioStale,
+  cast,
+  pronunciationMap,
+  hooks = [],
+  hookVariants = {},
+  onChangeTitle,
+  onChangeRecapLine,
+  onChangeCoverHeadline,
+  onChangeBeats,
+  onChangeHookVariants,
+  onBuildAudio,
+}) => {
+  const playerRef = useRef<PlayerRef>(null);
+  const playheadRef = useRef<HTMLDivElement>(null);
+  const timecodeRef = useRef<HTMLSpanElement>(null);
+  const scrubRef = useRef<HTMLInputElement>(null);
+  const timelineLaneRef = useRef<HTMLDivElement>(null);
+  const auditionAudioRef = useRef<HTMLAudioElement | null>(null);
+
+  const [advancedTimeline, setAdvancedTimeline] = useState(false);
+  const [stageView, setStageView] = useState<"video" | "cover">("video");
+  const [hooksOpen, setHooksOpen] = useState(false);
+  const [studioOptsOpen, setStudioOptsOpen] = useState(false);
+  const [platformMask, setPlatformMask] = useState<"none" | "ig" | "yt">("ig");
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const selectedIdxRef = useRef(0);
+  selectedIdxRef.current = selectedIdx;
+
+  const [inspectorTab, setInspectorTab] = useState<"stage" | "cast" | "overlays">("stage");
+  const [renderQuality, setRenderQuality] = useState<"draft" | "cinema">("draft");
+  const [hideLeft, setHideLeft] = useState(false);
+  const [hideRight, setHideRight] = useState(false);
+  const [focusMode, setFocusMode] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const [voiceEngine, setVoiceEngine] = useState<"edge" | "gemini">("edge");
+  const [buildingAudio, setBuildingAudio] = useState(false);
+  const [auditioningId, setAuditioningId] = useState<string | null>(null);
+
+  const [nleHeight, setNleHeight] = useState<number>(() => {
+    const saved = Number(window.localStorage.getItem("fern_nle_h") || 178);
+    return Number.isFinite(saved) ? Math.max(132, Math.min(290, saved)) : 178;
+  });
+  const [splitting, setSplitting] = useState(false);
+
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
+
+  const safeIdx = Math.min(Math.max(0, selectedIdx), Math.max(0, draftBeats.length - 1));
+  const activeBeat = draftBeats[safeIdx];
+  const castList = useMemo(() => Object.values(cast || {}), [cast]);
+  const fps = manifest.fps || 30;
+  const totalFrames = Math.max(30, manifest.totalFrames || 180);
+  const epNum = manifest.episodeNumber || 1;
+
+  const stageManifest = useMemo<FernEpisodeManifest>(() => {
+    const mergedShots = (manifest.shots || []).map((sh, i) => {
+      const b = draftBeats[i];
+      if (!b) return sh;
+      return {
+        ...sh,
+        set: b.set,
+        mood: b.mood,
+        cameraPreset: b.cameraPreset,
+        visualType: b.visualType,
+        expression: b.expression,
+        framing: b.framing,
+        editorialCard: b.editorialCard,
+        stakesHud: b.stakesHud,
+        commentCard: b.commentCard,
+        storyInsert: b.storyInsert,
+        actors: b.actors,
+        telemetryPin: b.telemetryPin,
+        evidenceCard: b.evidenceCard,
+        screenData: b.screenData,
+        cliffhangerPoll: b.cliffhangerPoll,
+        hudLeft: b.hudLeft,
+        hudRight: b.hudRight,
+        speakerCastId: b.speakerCastId,
+        voice: b.voice,
+      };
+    });
+    return { ...manifest, shots: mergedShots, renderQuality };
+  }, [manifest, draftBeats, renderQuality]);
+
+  const effectiveHookMap = useMemo(() => {
+    const m: Record<string, string> = { ...hookVariants };
+    if (Object.keys(m).length === 0 && hooks.length > 0) {
+      hooks.slice(0, 3).forEach((h, i) => {
+        if (h.hookLine) m[String.fromCharCode(65 + i)] = h.hookLine;
+      });
+    }
+    return m;
+  }, [hookVariants, hooks]);
+
+  const updatePlayheadVisual = useCallback(
+    (frame: number) => {
+      const ratio = Math.max(0, Math.min(1, frame / Math.max(1, totalFrames)));
+      if (playheadRef.current) {
+        playheadRef.current.style.left = `calc(112px + ((100% - 112px) * ${ratio.toFixed(5)}))`;
+      }
+      if (scrubRef.current) {
+        scrubRef.current.value = String(Math.round(frame));
+      }
+      if (timecodeRef.current) {
+        timecodeRef.current.textContent = `${fmtSec(frame / fps)} / ${fmtSec(totalFrames / fps)}`;
+      }
+    },
+    [fps, totalFrames]
+  );
+
+  useEffect(() => {
+    const player = playerRef.current;
+    if (!player) return;
+
+    const onFrame = (e: { detail: { frame: number } }) => {
+      const f = e.detail.frame;
+      updatePlayheadVisual(f);
+      const shotIdx = manifest.shots.findIndex((s) => f >= s.startFrame && f < s.endFrame);
+      if (shotIdx >= 0 && shotIdx !== selectedIdxRef.current) {
+        setSelectedIdx(shotIdx);
+      }
+    };
+    const onPlay = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+
+    player.addEventListener("frameupdate", onFrame);
+    player.addEventListener("play", onPlay);
+    player.addEventListener("pause", onPause);
+    return () => {
+      player.removeEventListener("frameupdate", onFrame);
+      player.removeEventListener("play", onPlay);
+      player.removeEventListener("pause", onPause);
+    };
+  }, [manifest.shots, updatePlayheadVisual, advancedTimeline]);
+
+  const seekToBeat = useCallback(
+    (idx: number) => {
+      const clamped = Math.max(0, Math.min(draftBeats.length - 1, idx));
+      setSelectedIdx(clamped);
+      const shot = manifest.shots[clamped];
+      if (shot && playerRef.current) {
+        playerRef.current.seekTo(shot.startFrame);
+        updatePlayheadVisual(shot.startFrame);
+      }
+    },
+    [draftBeats.length, manifest.shots, updatePlayheadVisual]
+  );
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement)?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        playerRef.current?.toggle();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        seekToBeat(selectedIdxRef.current - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        seekToBeat(selectedIdxRef.current + 1);
+      } else if (e.key.toLowerCase() === "s" && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        setPlatformMask((m) => (m === "none" ? "ig" : m === "ig" ? "yt" : "none"));
+      } else if (e.key.toLowerCase() === "f" && !e.ctrlKey && !e.metaKey && advancedTimeline) {
+        e.preventDefault();
+        setFocusMode((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [seekToBeat, advancedTimeline]);
+
+  const patchBeat = (idx: number, patch: Partial<BeatSpec>, narrationChanged = false) => {
+    const next = draftBeats.map((b, i) => (i === idx ? { ...b, ...patch } : b));
+    onChangeBeats(next, narrationChanged);
+  };
+
+  const toggleHighlightWord = (idx: number, rawToken: string) => {
+    const clean = rawToken.replace(/[^\w:-]/g, "").toUpperCase();
+    if (!clean) return;
+    const b = draftBeats[idx];
+    const cur = (b.highlightWords || []).map((w) => w.toUpperCase());
+    const exists = cur.includes(clean);
+    const nextHl = exists ? cur.filter((w) => w !== clean) : [...cur, clean].slice(-6);
+    patchBeat(idx, { highlightWords: nextHl }, false);
+  };
+
+  const handleAuditionBeat = async (b: BeatSpec) => {
+    if (auditioningId === b.id && auditionAudioRef.current) {
+      auditionAudioRef.current.pause();
+      auditionAudioRef.current = null;
+      setAuditioningId(null);
+      return;
+    }
+    setAuditioningId(b.id);
+    try {
+      const voice = b.voice || cast[b.speakerCastId]?.voice || "andrew";
+      const res = await api.previewBeatAudio({ text: b.narration, voice, pronunciationMap });
+      if (auditionAudioRef.current) auditionAudioRef.current.pause();
+      const el = new Audio(res.audioUrl);
+      auditionAudioRef.current = el;
+      el.onended = () => setAuditioningId(null);
+      el.onerror = () => setAuditioningId(null);
+      await el.play();
+    } catch {
+      setAuditioningId(null);
+    }
+  };
+
+  const addBeat = () => {
+    const template = activeBeat || draftBeats[0];
+    const firstCast = castList[0]?.id || "subject_01";
+    const slot = resolveAnchorSlot(template?.set || "subway_corridor", "Primary");
+    const newB: BeatSpec = {
+      id: `b_${Date.now().toString(36).slice(-4)}`,
+      narration: "A second timestamp surfaced three blocks away.",
+      speakerCastId: firstCast,
+      set: template?.set || "subway_corridor",
+      mood: template?.mood || "cold_cyan",
+      cameraPreset: "dolly_push",
+      visualType: "scene_2d",
+      expression: "suspicious",
+      framing: "medium",
+      sfxTrigger: "radar_ping",
+      roomTone: template?.roomTone || "subway_hum",
+      pauseAfterMs: 240,
+      highlightWords: ["SECOND", "TIMESTAMP"],
+      actors: [{ castId: firstCast, startPos: slot.pos, facingDeg: slot.facingDeg, mode: "stand", anchorSlot: "Primary", expression: "suspicious" }],
+    };
+    const next = [...draftBeats, newB];
+    onChangeBeats(next, true);
+    setSelectedIdx(next.length - 1);
+  };
+
+  const duplicateBeat = (idx: number) => {
+    const src = draftBeats[idx];
+    if (!src) return;
+    const copy = JSON.parse(JSON.stringify(src)) as BeatSpec;
+    copy.id = `b_${Date.now().toString(36).slice(-4)}`;
+    const next = [...draftBeats.slice(0, idx + 1), copy, ...draftBeats.slice(idx + 1)];
+    onChangeBeats(next, true);
+    setSelectedIdx(idx + 1);
+  };
+
+  const deleteBeat = (idx: number) => {
+    if (draftBeats.length <= 1) return;
+    const next = draftBeats.filter((_, i) => i !== idx);
+    onChangeBeats(next, true);
+    setSelectedIdx(Math.max(0, Math.min(idx, next.length - 1)));
+  };
+
+  const moveBeat = (fromIdx: number, toIdx: number) => {
+    if (toIdx < 0 || toIdx >= draftBeats.length || fromIdx === toIdx) return;
+    const next = arrayMove(draftBeats, fromIdx, toIdx);
+    onChangeBeats(next, true);
+    setSelectedIdx(toIdx);
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = draftBeats.findIndex((b) => b.id === active.id);
+    const newIndex = draftBeats.findIndex((b) => b.id === over.id);
+    if (oldIndex >= 0 && newIndex >= 0) moveBeat(oldIndex, newIndex);
+  };
+
+  const updateSetKind = (idx: number, setKind: FernSetKind) => {
+    const b = draftBeats[idx];
+    if (!b) return;
+    const updatedActors = b.actors.map((a) => {
+      const slotName = (a.anchorSlot || "Primary") as AnchorSlotName;
+      const slot = resolveAnchorSlot(setKind, slotName);
+      return { ...a, startPos: slot.pos, facingDeg: slot.facingDeg, anchorSlot: slotName };
+    });
+    patchBeat(idx, { set: setKind, actors: updatedActors }, false);
+  };
+
+  const startSplitterDrag = (e: React.PointerEvent) => {
+    e.preventDefault();
+    setSplitting(true);
+    const startY = e.clientY;
+    const startH = nleHeight;
+    const onMove = (ev: PointerEvent) => setNleHeight(Math.max(132, Math.min(290, startH + (startY - ev.clientY))));
+    const onUp = (ev: PointerEvent) => {
+      window.localStorage.setItem("fern_nle_h", String(Math.max(132, Math.min(290, startH + (startY - ev.clientY)))));
+      setSplitting(false);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const startPauseTrim = (e: React.PointerEvent, idx: number) => {
+    e.stopPropagation();
+    e.preventDefault();
+    const startX = e.clientX;
+    const baseMs = draftBeats[idx]?.pauseAfterMs ?? 240;
+    const onMove = (ev: PointerEvent) => patchBeat(idx, { pauseAfterMs: Math.max(120, Math.min(800, baseMs + Math.round((ev.clientX - startX) * 6))) }, false);
+    const onUp = () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  };
+
+  const scrubTimelineAt = (clientX: number) => {
+    const lane = timelineLaneRef.current;
+    if (!lane) return;
+    const rect = lane.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientX - rect.left) / Math.max(1, rect.width)));
+    const f = Math.round(frac * (totalFrames - 1));
+    playerRef.current?.seekTo(f);
+    updatePlayheadVisual(f);
+  };
+
+  const triggerBuildAudio = async () => {
+    setBuildingAudio(true);
+    try {
+      await onBuildAudio(voiceEngine);
+    } finally {
+      setBuildingAudio(false);
+    }
+  };
+
+  // ============================================================================
+  // DEFAULT MODE: DESCRIPT-STYLE COLLAPSIBLE SCRIPT + MATTE 9:16 MONITOR
+  // ============================================================================
+  if (!advancedTimeline) {
+    return (
+      <div className="storyboard-layout">
+        {/* LEFT PANE: NOTION HEADER + FOCUS-EXPANDING BEAT ROWS */}
+        <div className="script-pane">
+          <div className="section-head">
+            <div className="row" style={{ gap: 10 }}>
+              <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: "var(--accent)", background: "var(--accent-soft)", padding: "3px 8px", borderRadius: 6 }}>
+                PART {String(epNum).padStart(2, "0")}
+              </span>
+              <span className="section-title">
+                Storyboard ({draftBeats.length} {draftBeats.length === 1 ? "beat" : "beats"})
+              </span>
+            </div>
+            <button className="hw-btn sm" onClick={addBeat}>
+              <Plus size={13} /> Add Beat
+            </button>
+          </div>
+
+          <div className="scroll-pane" style={{ padding: "18px 20px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
+            {/* Borderless Document Header */}
+            <div style={{ paddingBottom: 12, borderBottom: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", gap: 6 }}>
+              <input
+                className="doc-title-input"
+                value={draftTitle}
+                onChange={(e) => onChangeTitle(e.target.value)}
+                placeholder="Episode Title..."
+              />
+              <div className="grid-2" style={{ gap: 14 }}>
+                <input
+                  className="doc-sub-input"
+                  value={draftCoverHeadline}
+                  onChange={(e) => onChangeCoverHeadline(e.target.value)}
+                  placeholder="Cover Headline (2-4 bold words)..."
+                />
+                {epNum >= 2 && (
+                  <input
+                    className="doc-sub-input"
+                    value={draftRecapLine}
+                    onChange={(e) => onChangeRecapLine(e.target.value)}
+                    placeholder={`Previously on Part ${epNum - 1}...`}
+                  />
+                )}
+              </div>
+
+              {Object.keys(effectiveHookMap).length > 0 && (
+                <div style={{ position: "relative", paddingTop: 4 }}>
+                  <button
+                    className="hw-btn sm"
+                    onClick={() => setHooksOpen((o) => !o)}
+                  >
+                    <Star size={12} color="var(--status-warn)" />
+                    <span>
+                      Beat 1 Hooks ({Object.keys(effectiveHookMap).length})
+                    </span>
+                    <ChevronDown size={12} />
+                  </button>
+
+                  {hooksOpen && (
+                    <div
+                      className="float-popover"
+                      style={{ left: 0, right: "auto", width: "min(440px, 100%)", gap: 6 }}
+                    >
+                      <div className="row" style={{ justifyContent: "space-between" }}>
+                        <span className="hw-label" style={{ marginBottom: 0 }}>
+                          Select Hook for Beat 1
+                        </span>
+                        <button className="hw-btn sm" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => setHooksOpen(false)}>
+                          Close
+                        </button>
+                      </div>
+                      {["A", "B", "C"].map((lbl, hIdx) => {
+                        const txt = effectiveHookMap[lbl];
+                        if (!txt) return null;
+                        const active = draftBeats[0]?.narration.trim() === txt.trim();
+                        const meta = hooks[hIdx];
+                        const isRec = meta?.recommended || (!hooks.some((x) => x.recommended) && hIdx === 0);
+                        return (
+                          <button
+                            key={lbl}
+                            className="pitch-card"
+                            style={{
+                              padding: "8px 10px",
+                              borderColor: active ? "var(--accent-brand)" : undefined,
+                            }}
+                            onClick={() => {
+                              onChangeHookVariants({ ...effectiveHookMap, [lbl]: txt });
+                              patchBeat(0, { narration: txt }, true);
+                              seekToBeat(0);
+                              setHooksOpen(false);
+                            }}
+                          >
+                            <div className="row" style={{ justifyContent: "space-between", width: "100%" }}>
+                              <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: "var(--accent)" }}>
+                                HOOK {lbl} {meta?.angle ? `· ${meta.angle}` : ""}
+                              </span>
+                              {isRec && (
+                                <span className="ep-pill" style={{ background: "rgba(255, 149, 0, 0.14)", color: "var(--status-warn-text)", display: "inline-flex", alignItems: "center", gap: 3 }}>
+                                  <Star size={9} fill="currentColor" /> Gemini Pick
+                                </span>
+                              )}
+                            </div>
+                            <div style={{ fontSize: 12.5, color: "var(--text-primary)", lineHeight: 1.35 }}>
+                              &ldquo;{txt}&rdquo;
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Descript-Style Script Beats (Inactive rows collapse to 1 calm line) */}
+            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+              <SortableContext items={draftBeats.map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                {draftBeats.map((b, idx) => {
+                  const sh = manifest.shots[idx];
+                  const dur = sh ? ((sh.endFrame - sh.startFrame) / fps).toFixed(1) : "3.5";
+                  return (
+                    <SortableBeatCard
+                      key={b.id}
+                      beat={b}
+                      idx={idx}
+                      total={draftBeats.length}
+                      dur={dur}
+                      selected={idx === safeIdx}
+                      auditioning={auditioningId === b.id}
+                      castList={castList}
+                      onSelect={() => seekToBeat(idx)}
+                      onAudition={() => handleAuditionBeat(b)}
+                      onPatch={(p, nc) => patchBeat(idx, p, nc)}
+                      onToggleWord={(tok) => toggleHighlightWord(idx, tok)}
+                      onSetKindChange={(sk) => updateSetKind(idx, sk)}
+                      onMove={(d) => moveBeat(idx, idx + d)}
+                      onDuplicate={() => duplicateBeat(idx)}
+                      onDelete={() => deleteBeat(idx)}
+                    />
+                  );
+                })}
+              </SortableContext>
+            </DndContext>
+          </div>
+        </div>
+
+        {/* RIGHT PANE: MATTE 9:16 MONITOR + CLEAN SINGLE-ROW HEADER + TRANSPORT CAPSULE */}
+        <div className="stage-pane">
+          <div style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+            <div className="row" style={{ gap: 6 }}>
+              <div className="seg-tabs">
+                <button className={`seg-tab ${stageView === "video" ? "active" : ""}`} onClick={() => setStageView("video")}>
+                  <Film size={12} /> Video
+                </button>
+                <button className={`seg-tab ${stageView === "cover" ? "active" : ""}`} onClick={() => setStageView("cover")}>
+                  <ImageIcon size={12} /> Cover
+                </button>
+              </div>
+
+              {stageView === "video" && (
+                <button
+                  className={`hw-btn sm ${platformMask !== "none" ? "brand" : ""}`}
+                  onClick={() => setPlatformMask((m) => (m === "none" ? "ig" : m === "ig" ? "yt" : "none"))}
+                >
+                  <Eye size={12} /> {platformMask === "none" ? "Off" : platformMask.toUpperCase()}
+                </button>
+              )}
+            </div>
+
+            <div className="row" style={{ gap: 6, position: "relative" }}>
+              <button
+                className={`hw-btn sm ${audioStale || !manifest.audioMixFile ? "primary" : "mint"}`}
+                disabled={buildingAudio}
+                onClick={triggerBuildAudio}
+              >
+                <Volume2 size={12} />
+                {buildingAudio ? "Syncing..." : audioStale || !manifest.audioMixFile ? "Sync Audio" : "Synced"}
+              </button>
+
+              <button
+                className="hw-btn sm"
+                onClick={() => setStudioOptsOpen((o) => !o)}
+                title="Voice Engine, Preview Quality & Advanced Timeline"
+              >
+                <Settings size={13} /> Options
+              </button>
+
+              {studioOptsOpen && (
+                <div className="float-popover" style={{ width: 264 }}>
+                  <div>
+                    <label className="hw-label">Voice Engine</label>
+                    <select
+                      className="hw-select"
+                      value={voiceEngine}
+                      onChange={(e) => setVoiceEngine(e.target.value as "edge" | "gemini")}
+                    >
+                      <option value="edge">Edge-TTS Neural (Free)</option>
+                      <option value="gemini">Gemini Pro Multi-Voice TTS</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="hw-label">Stage Preview Quality</label>
+                    <div className="seg-tabs" style={{ width: "100%", display: "grid", gridTemplateColumns: "1fr 1fr" }}>
+                      <button
+                        className={`seg-tab ${renderQuality === "draft" ? "active" : ""}`}
+                        onClick={() => setRenderQuality("draft")}
+                      >
+                        Draft (Fast)
+                      </button>
+                      <button
+                        className={`seg-tab ${renderQuality === "cinema" ? "active" : ""}`}
+                        onClick={() => setRenderQuality("cinema")}
+                      >
+                        Cinema (Bloom)
+                      </button>
+                    </div>
+                  </div>
+
+                  <label
+                    className="row"
+                    style={{
+                      justifyContent: "space-between",
+                      cursor: "pointer",
+                      fontSize: 12.5,
+                      paddingTop: 6,
+                      borderTop: "1px solid var(--border-subtle)",
+                    }}
+                  >
+                    <span className="row" style={{ gap: 6 }}>
+                      <SlidersHorizontal size={12} /> Advanced Timeline
+                    </span>
+                    <input
+                      type="checkbox"
+                      className="ui-switch"
+                      checked={advancedTimeline}
+                      onChange={(e) => {
+                        setAdvancedTimeline(e.target.checked);
+                        setStudioOptsOpen(false);
+                      }}
+                    />
+                  </label>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="stage-viewport-wrap">
+            <div className="viewport-box">
+              {stageView === "video" ? (
+                <>
+                  <Player
+                    ref={playerRef}
+                    component={FernMasterScene}
+                    inputProps={{ manifest: stageManifest }}
+                    durationInFrames={totalFrames}
+                    compositionWidth={1080}
+                    compositionHeight={1920}
+                    fps={fps}
+                    style={{ width: "100%", height: "100%" }}
+                    controls={false}
+                    loop
+                  />
+                  <PlatformMobileMask mode={platformMask} />
+                </>
+              ) : (
+                <Player
+                  component={FernCoverScene}
+                  inputProps={{ manifest: { ...stageManifest, coverHeadline: draftCoverHeadline || stageManifest.coverHeadline } }}
+                  durationInFrames={1}
+                  compositionWidth={1080}
+                  compositionHeight={1920}
+                  fps={30}
+                  style={{ width: "100%", height: "100%" }}
+                />
+              )}
+            </div>
+          </div>
+
+          {stageView === "video" ? (
+            <div className="stage-capsule">
+              <button className="hw-btn sm icon" onClick={() => playerRef.current?.toggle()} title="Play / Pause (Space)">
+                {isPlaying ? <Pause size={13} /> : <Play size={13} />}
+              </button>
+              <button className="hw-btn sm icon" disabled={safeIdx === 0} onClick={() => seekToBeat(safeIdx - 1)} title="Previous beat">
+                <ChevronLeft size={13} />
+              </button>
+              <input
+                ref={scrubRef}
+                type="range"
+                min={0}
+                max={Math.max(1, totalFrames - 1)}
+                defaultValue={0}
+                style={{ flex: 1 }}
+                onChange={(e) => {
+                  const f = Number(e.target.value);
+                  playerRef.current?.seekTo(f);
+                  updatePlayheadVisual(f);
+                }}
+              />
+              <button className="hw-btn sm icon" disabled={safeIdx >= draftBeats.length - 1} onClick={() => seekToBeat(safeIdx + 1)} title="Next beat">
+                <ChevronRight size={13} />
+              </button>
+              <span ref={timecodeRef} className="mono" style={{ fontSize: 11, color: "var(--text-secondary)", flexShrink: 0 }}>
+                00:00.00 / {fmtSec(totalFrames / fps)}
+              </span>
+            </div>
+          ) : (
+            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
+              Live 9:16 Cover Preview · Rendered cleanly with Export Bundle ($0 preview cost)
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ============================================================================
+  // ADVANCED TIMELINE MODE (PRESERVED FULL 3D NLE STUDIO)
+  // ============================================================================
+  const gridClass = [
+    "director-top",
+    focusMode ? "focus-mode" : "",
+    !focusMode && hideLeft ? "hide-left" : "",
+    !focusMode && hideRight ? "hide-right" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const activeShot = manifest.shots[safeIdx];
+  const beatDurSec = activeShot ? ((activeShot.endFrame - activeShot.startFrame) / fps).toFixed(1) : "3.5";
+
+  return (
+    <div className="director-layout">
+      <div className={gridClass}>
+        {/* LEFT PANE: SCRIPT CUES + WORD CHIPS */}
+        <div className="dir-pane">
+          <div className="section-head" style={{ padding: "8px 12px" }}>
+            <span className="section-title">Script Cues ({draftBeats.length})</span>
+            <div className="row" style={{ gap: 4 }}>
+              <button className="hw-btn sm" onClick={addBeat}><Plus size={12} /> Beat</button>
+              <button className="hw-btn sm" onClick={() => setHideLeft(true)}><ChevronLeft size={13} /></button>
+            </div>
+          </div>
+
+          <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--line)" }}>
+            <input className="hw-input" value={draftTitle} onChange={(e) => onChangeTitle(e.target.value)} placeholder="Episode title" style={{ fontWeight: 700 }} />
+          </div>
+
+          <div className="scroll-pane">
+            {draftBeats.map((b, idx) => {
+              const sel = idx === safeIdx;
+              const sh = manifest.shots[idx];
+              const dur = sh ? ((sh.endFrame - sh.startFrame) / fps).toFixed(1) : "3.5";
+              const hlSet = new Set((b.highlightWords || []).map((w) => w.toUpperCase()));
+              const tokens = b.narration.split(/\s+/).filter(Boolean);
+              const auditioning = auditioningId === b.id;
+
+              return (
+                <div key={b.id} className={`script-cue ${sel ? "selected" : ""}`} onClick={() => seekToBeat(idx)}>
+                  <div className="row" style={{ justifyContent: "space-between", marginBottom: 4 }}>
+                    <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: sel ? "var(--signal)" : "var(--ink-dim)" }}>
+                      B{String(idx + 1).padStart(2, "0")} · {dur}s · {SERIES_SETS.find((s) => s.value === b.set)?.short || b.set}
+                    </span>
+                    <button
+                      className={`hw-btn sm ${auditioning ? "signal" : ""}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleAuditionBeat(b);
+                      }}
+                    >
+                      {auditioning ? <Square size={11} /> : <Volume2 size={11} />}
+                    </button>
+                  </div>
+                  <div style={{ fontSize: 12.5, color: "var(--text-primary)", lineHeight: 1.4 }}>{b.narration}</div>
+                  {sel && (
+                    <div className="word-chips-wrap">
+                      {tokens.map((tok, ti) => {
+                        const clean = tok.replace(/[^\w:-]/g, "").toUpperCase();
+                        const lit = clean.length > 0 && hlSet.has(clean);
+                        return (
+                          <button key={`${ti}_${tok}`} className={`word-chip ${lit ? "lit" : ""}`} onClick={(e) => { e.stopPropagation(); toggleHighlightWord(idx, tok); }}>
+                            {tok}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* CENTER MONITOR */}
+        <div className="dir-stage-center">
+          <div className="row" style={{ width: "100%", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
+            <div className="row" style={{ gap: 5, flexWrap: "wrap" }}>
+              {(hideLeft || focusMode) && (
+                <button className="hw-btn sm" onClick={() => { setHideLeft(false); setFocusMode(false); }}>
+                  <ChevronRight size={13} /> Cues
+                </button>
+              )}
+              <button className={`hw-btn sm ${renderQuality === "draft" ? "mint" : "signal"}`} onClick={() => setRenderQuality((q) => (q === "draft" ? "cinema" : "draft"))}>
+                {renderQuality === "draft" ? "Draft" : "Cinema"}
+              </button>
+              <button className={`hw-btn sm ${platformMask !== "none" ? "signal" : ""}`} onClick={() => setPlatformMask((m) => (m === "none" ? "ig" : m === "ig" ? "yt" : "none"))}>
+                Mask: {platformMask === "none" ? "Off" : platformMask.toUpperCase()}
+              </button>
+            </div>
+
+            <div className="row" style={{ gap: 5, flexWrap: "wrap" }}>
+              <button className={`hw-btn sm ${focusMode ? "signal" : ""}`} onClick={() => setFocusMode((f) => !f)}>
+                <Maximize2 size={12} /> {focusMode ? "Exit" : "Focus"}
+              </button>
+              <button className="hw-btn sm signal" onClick={() => setAdvancedTimeline(false)}>
+                Storyboard
+              </button>
+              {(hideRight || focusMode) && (
+                <button className="hw-btn sm" onClick={() => { setHideRight(false); setFocusMode(false); }}>
+                  Inspector <ChevronLeft size={13} />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="viewport-box">
+            <Player
+              ref={playerRef}
+              component={FernMasterScene}
+              inputProps={{ manifest: stageManifest }}
+              durationInFrames={totalFrames}
+              compositionWidth={1080}
+              compositionHeight={1920}
+              fps={fps}
+              style={{ width: "100%", height: "100%" }}
+              controls={false}
+              loop
+            />
+            <PlatformMobileMask mode={platformMask} />
+          </div>
+        </div>
+
+        {/* RIGHT PANE: FULL 3-TAB NLE INSPECTOR */}
+        <div className="dir-pane">
+          {activeBeat ? (
+            <>
+              <div className="section-head" style={{ padding: "8px 12px" }}>
+                <span className="section-title">Beat {String(safeIdx + 1).padStart(2, "0")} · {beatDurSec}s</span>
+                <div className="row" style={{ gap: 4 }}>
+                  <button className="hw-btn sm" disabled={safeIdx === 0} onClick={() => moveBeat(safeIdx, safeIdx - 1)}><ArrowUp size={12} /></button>
+                  <button className="hw-btn sm" disabled={safeIdx === draftBeats.length - 1} onClick={() => moveBeat(safeIdx, safeIdx + 1)}><ArrowDown size={12} /></button>
+                  <button className="hw-btn sm" onClick={() => duplicateBeat(safeIdx)}><Copy size={12} /></button>
+                  <button className="hw-btn sm danger" disabled={draftBeats.length <= 1} onClick={() => deleteBeat(safeIdx)}><Trash2 size={12} /></button>
+                  <button className="hw-btn sm" onClick={() => setHideRight(true)}><ChevronRight size={13} /></button>
+                </div>
+              </div>
+
+              <div style={{ padding: "8px 12px", borderBottom: "1px solid var(--line)" }}>
+                <textarea className="hw-textarea" style={{ minHeight: 52 }} value={activeBeat.narration} onChange={(e) => patchBeat(safeIdx, { narration: e.target.value }, true)} />
+              </div>
+
+              <div className="insp-tabs">
+                <button className={`insp-tab ${inspectorTab === "stage" ? "active" : ""}`} onClick={() => setInspectorTab("stage")}>Stage</button>
+                <button className={`insp-tab ${inspectorTab === "cast" ? "active" : ""}`} onClick={() => setInspectorTab("cast")}>Cast &amp; Audio</button>
+                <button className={`insp-tab ${inspectorTab === "overlays" ? "active" : ""}`} onClick={() => setInspectorTab("overlays")}>Overlays</button>
+              </div>
+
+              <div className="scroll-pane" style={{ padding: 12, display: "flex", flexDirection: "column", gap: 14 }}>
+                {inspectorTab === "stage" && (
+                  <>
+                    <div>
+                      <label className="hw-label">Visual Beat Stage</label>
+                      <div className="row" style={{ flexWrap: "wrap", gap: 5 }}>
+                        {VISUAL_TYPE_OPTIONS.map((v) => (
+                          <button
+                            key={v.value}
+                            className={`hw-btn sm ${(activeBeat.visualType || "scene_2d") === v.value ? "signal" : ""}`}
+                            onClick={() => patchBeat(safeIdx, buildVisualTypePatch(activeBeat, v.value, castList.map((c) => c.id)))}
+                          >
+                            {v.short}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="hw-label">Framing &amp; Shot Size</label>
+                      <div className="row" style={{ flexWrap: "wrap", gap: 5 }}>
+                        {FRAMING_OPTIONS.map((fr) => (
+                          <button
+                            key={fr.value}
+                            className={`hw-btn sm ${(activeBeat.framing || "medium") === fr.value ? "signal" : ""}`}
+                            onClick={() => patchBeat(safeIdx, { framing: fr.value })}
+                          >
+                            {fr.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="hw-label">2D Backdrop Set</label>
+                      <div className="set-grid">
+                        {SERIES_SETS.map((s) => (
+                          <button
+                            key={s.value}
+                            className={`set-tile ${activeBeat.set === s.value ? "active" : ""}`}
+                            onClick={() => updateSetKind(safeIdx, s.value)}
+                            style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}
+                          >
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d={SET_GLYPH[s.value]} /></svg>
+                            <span>{s.short}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="hw-label">Lighting Grade</label>
+                      <div className="mood-swatches">
+                        {MOOD_SWATCHES.map((m) => (
+                          <button key={m.value} className={`mood-swatch ${activeBeat.mood === m.value ? "active" : ""}`} onClick={() => patchBeat(safeIdx, { mood: m.value })}>
+                            <span className="swatch-dot" style={{ background: m.color }} />
+                            <span>{m.label}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <label className="hw-label">Camera Preset</label>
+                      <div className="row" style={{ flexWrap: "wrap", gap: 5 }}>
+                        {CAMERA_PRESETS.map((cp) => (
+                          <button key={cp.value} className={`hw-btn sm ${activeBeat.cameraPreset === cp.value ? "signal" : ""}`} onClick={() => patchBeat(safeIdx, { cameraPreset: cp.value })}>
+                            {cp.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="grid-2">
+                      <div>
+                        <label className="hw-label">Lead SFX</label>
+                        <select className="hw-select" value={activeBeat.sfxTrigger || "shutter"} onChange={(e) => patchBeat(safeIdx, { sfxTrigger: e.target.value as BeatSpec["sfxTrigger"] })}>
+                          {SFX_OPTIONS.map((o) => <option key={o} value={o}>{o.replace("_", " ")}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="hw-label">Room Tone</label>
+                        <select className="hw-select" value={activeBeat.roomTone || "subway_hum"} onChange={(e) => patchBeat(safeIdx, { roomTone: e.target.value as BeatSpec["roomTone"] })}>
+                          {TONE_OPTIONS.map((o) => <option key={o} value={o}>{o.replace("_", " ")}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="hw-label">Post-Beat Pause ({activeBeat.pauseAfterMs ?? 240} ms)</label>
+                      <input type="range" min={120} max={800} step={20} style={{ width: "100%", accentColor: "var(--signal)" }} value={activeBeat.pauseAfterMs ?? 240} onChange={(e) => patchBeat(safeIdx, { pauseAfterMs: Number(e.target.value) })} />
+                    </div>
+                  </>
+                )}
+
+                {inspectorTab === "cast" && (
+                  <>
+                    <div className="grid-2">
+                      <div>
+                        <label className="hw-label">Speaker Voice</label>
+                        <select className="hw-select" value={activeBeat.voice || cast[activeBeat.speakerCastId]?.voice || "andrew"} onChange={(e) => patchBeat(safeIdx, { voice: e.target.value }, true)}>
+                          {VOICE_OPTIONS.map((v) => <option key={v} value={v}>{v}</option>)}
+                        </select>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "flex-end" }}>
+                        <button className="hw-btn sm signal" style={{ width: "100%" }} onClick={() => handleAuditionBeat(activeBeat)}>
+                          <Volume2 size={13} /> {auditioningId === activeBeat.id ? "Stop" : "Audition"}
+                        </button>
+                      </div>
+                    </div>
+                    <div>
+                      <label className="hw-label">Lead Character Expression</label>
+                      <div className="row" style={{ flexWrap: "wrap", gap: 4 }}>
+                        {EXPRESSION_OPTIONS.map((ex) => (
+                          <button
+                            key={ex}
+                            className={`hw-btn sm ${(activeBeat.expression || activeBeat.actors[0]?.expression || "suspicious") === ex ? "signal" : ""}`}
+                            style={{ textTransform: "capitalize" }}
+                            onClick={() => {
+                              const nextActors = activeBeat.actors.map((a, ai) => (ai === 0 ? { ...a, expression: ex } : a));
+                              patchBeat(safeIdx, { expression: ex, actors: nextActors });
+                            }}
+                          >
+                            {ex}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="row" style={{ justifyContent: "space-between", marginBottom: 6 }}>
+                        <span className="hw-label" style={{ marginBottom: 0 }}>Stage Blocking Roster ({activeBeat.actors.length}/3)</span>
+                        {activeBeat.actors.length < 3 && (
+                          <button
+                            className="hw-btn sm"
+                            onClick={() => {
+                              const nextSlot = ANCHOR_SLOTS[activeBeat.actors.length % ANCHOR_SLOTS.length];
+                              const used = new Set(activeBeat.actors.map((a) => a.castId));
+                              const nextCid = castList.find((c) => !used.has(c.id))?.id || castList[0]?.id || "subject_01";
+                              const anc = resolveAnchorSlot(activeBeat.set, nextSlot);
+                              patchBeat(safeIdx, {
+                                actors: [
+                                  ...activeBeat.actors,
+                                  { castId: nextCid, startPos: anc.pos, facingDeg: anc.facingDeg, mode: "stand", anchorSlot: nextSlot, lookAt: activeBeat.actors[0]?.castId || "camera" },
+                                ],
+                              });
+                            }}
+                          >
+                            <Plus size={12} /> Add Actor
+                          </button>
+                        )}
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                        {activeBeat.actors.map((ap, aIdx) => {
+                          const patchActor = (aPatch: Partial<FernActorPlacement>) =>
+                            patchBeat(safeIdx, { actors: activeBeat.actors.map((x, j) => (j === aIdx ? { ...x, ...aPatch } : x)) });
+                          return (
+                            <div key={aIdx} className="toggle-card">
+                              <div className="row" style={{ justifyContent: "space-between" }}>
+                                <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: "var(--signal)" }}>ACTOR #{aIdx + 1}</span>
+                                {activeBeat.actors.length > 1 && (
+                                  <button className="hw-btn sm danger" onClick={() => patchBeat(safeIdx, { actors: activeBeat.actors.filter((_, j) => j !== aIdx) })}>Remove</button>
+                                )}
+                              </div>
+                              <div className="grid-2">
+                                <div>
+                                  <label className="hw-label">Character</label>
+                                  <select
+                                    className="hw-select"
+                                    value={ap.castId}
+                                    onChange={(e) => {
+                                      const cid = e.target.value;
+                                      const nextActors = activeBeat.actors.map((x, j) => (j === aIdx ? { ...x, castId: cid } : x));
+                                      patchBeat(safeIdx, aIdx === 0 ? { actors: nextActors, speakerCastId: cid } : { actors: nextActors }, aIdx === 0);
+                                    }}
+                                  >
+                                    {castList.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="hw-label">Pose</label>
+                                  <select className="hw-select" value={ap.mode} onChange={(e) => patchActor({ mode: e.target.value as FernActorPlacement["mode"] })}>
+                                    {ACTOR_MODE_OPTIONS.map((m) => <option key={m} value={m}>{m.replace("_", " ")}</option>)}
+                                  </select>
+                                </div>
+                              </div>
+                              <div className="grid-2">
+                                <div>
+                                  <label className="hw-label">Anchor Slot</label>
+                                  <select
+                                    className="hw-select"
+                                    value={ap.anchorSlot || "Primary"}
+                                    onChange={(e) => {
+                                      const slotName = e.target.value as AnchorSlotName;
+                                      const anc = resolveAnchorSlot(activeBeat.set, slotName);
+                                      patchActor({ anchorSlot: slotName, startPos: anc.pos, facingDeg: anc.facingDeg });
+                                    }}
+                                  >
+                                    {ANCHOR_SLOTS.map((sl) => <option key={sl} value={sl}>{sl}</option>)}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="hw-label">Look At</label>
+                                  <select className="hw-select" value={ap.lookAt || ""} onChange={(e) => patchActor({ lookAt: e.target.value || undefined })}>
+                                    <option value="">Default Angle</option>
+                                    <option value="camera">Camera</option>
+                                    {activeBeat.actors.filter((other) => other.castId !== ap.castId).map((other) => (
+                                      <option key={other.castId} value={other.castId}>Face {cast[other.castId]?.name || other.castId}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                              <div className="grid-2">
+                                <div>
+                                  <label className="hw-label">Prop Override</label>
+                                  <select className="hw-select" value={ap.accessoryOverride || cast[ap.castId]?.accessory || "none"} onChange={(e) => patchActor({ accessoryOverride: e.target.value as FernActorPlacement["accessoryOverride"] })}>
+                                    {ACCESSORY_OPTIONS.map((ac) => <option key={ac} value={ac}>{ac.replace("_", " ")}</option>)}
+                                  </select>
+                                </div>
+                                <div>
+                                  <label className="hw-label">Expression</label>
+                                  <select className="hw-select" value={ap.expression || activeBeat.expression || "suspicious"} onChange={(e) => patchActor({ expression: e.target.value as FernExpression })}>
+                                    {EXPRESSION_OPTIONS.map((ex) => <option key={ex} value={ex}>{ex}</option>)}
+                                  </select>
+                                </div>
+                              </div>
+                              <div>
+                                <label className="hw-label">Pose Gesture</label>
+                                <select className="hw-select" value={ap.poseGesture || "relaxed"} onChange={(e) => patchActor({ poseGesture: e.target.value as FernPoseGesture })}>
+                                  {POSE_GESTURE_OPTIONS.map((pg) => <option key={pg.value} value={pg.value}>{pg.label}</option>)}
+                                </select>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                {inspectorTab === "overlays" && (
+                  <>
+                    <div className="grid-2">
+                      <div>
+                        <label className="hw-label">HUD Left</label>
+                        <input className="hw-input" value={activeBeat.hudLeft || ""} onChange={(e) => patchBeat(safeIdx, { hudLeft: e.target.value })} />
+                      </div>
+                      <div>
+                        <label className="hw-label">HUD Right</label>
+                        <input className="hw-input" value={activeBeat.hudRight || ""} onChange={(e) => patchBeat(safeIdx, { hudRight: e.target.value })} />
+                      </div>
+                    </div>
+                    <div className="toggle-card">
+                      <div className="row" style={{ justifyContent: "space-between" }}>
+                        <span className="hw-label" style={{ marginBottom: 0 }}>Story Proof Insert</span>
+                        <select
+                          className="hw-select"
+                          style={{ width: "auto" }}
+                          value={activeBeat.storyInsert?.kind || "none"}
+                          onChange={(e) => patchBeat(safeIdx, { storyInsert: buildDefaultInsert(e.target.value as FernStoryInsertKind, castList.map((c) => c.id)) })}
+                        >
+                          {INSERT_KIND_OPTIONS.map((opt) => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="toggle-card">
+                      <div className="row" style={{ justifyContent: "space-between" }}>
+                        <span className="hw-label" style={{ marginBottom: 0 }}>Cream Editorial Card</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(activeBeat.editorialCard)}
+                          onChange={(e) =>
+                            patchBeat(safeIdx, {
+                              editorialCard: e.target.checked
+                                ? { eyebrow: "EXHIBIT", headline: "THE LOGS DON'T MATCH", highlightSpan: "DON'T MATCH", stampText: "FLAGGED", stampColor: "#dc2626" }
+                                : null,
+                            })
+                          }
+                        />
+                      </div>
+                      {activeBeat.editorialCard && (
+                        <>
+                          <input className="hw-input" placeholder="Headline" value={activeBeat.editorialCard.headline} onChange={(e) => patchBeat(safeIdx, { editorialCard: { ...activeBeat.editorialCard!, headline: e.target.value } })} />
+                          <div className="grid-2">
+                            <input className="hw-input" placeholder="Highlight span" value={activeBeat.editorialCard.highlightSpan || ""} onChange={(e) => patchBeat(safeIdx, { editorialCard: { ...activeBeat.editorialCard!, highlightSpan: e.target.value } })} />
+                            <input className="hw-input" placeholder="Stamp" value={activeBeat.editorialCard.stampText || ""} onChange={(e) => patchBeat(safeIdx, { editorialCard: { ...activeBeat.editorialCard!, stampText: e.target.value } })} />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                    <div className="toggle-card">
+                      <div className="row" style={{ justifyContent: "space-between" }}>
+                        <span className="hw-label" style={{ marginBottom: 0 }}>Actor / Object Callout</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(activeBeat.telemetryPin)}
+                          onChange={(e) =>
+                            patchBeat(safeIdx, {
+                              telemetryPin: e.target.checked
+                                ? { targetType: "actor", castId: activeBeat.actors[0]?.castId || "subject_01", label: "SUBJECT 01", subLabel: "TRACKED", appearFrameOffset: 8 }
+                                : null,
+                            })
+                          }
+                        />
+                      </div>
+                      {activeBeat.telemetryPin && (
+                        <div className="grid-2">
+                          <input className="hw-input" placeholder="Label" value={activeBeat.telemetryPin.label} onChange={(e) => patchBeat(safeIdx, { telemetryPin: { ...activeBeat.telemetryPin!, label: e.target.value } })} />
+                          <input className="hw-input" placeholder="Sub label" value={activeBeat.telemetryPin.subLabel || ""} onChange={(e) => patchBeat(safeIdx, { telemetryPin: { ...activeBeat.telemetryPin!, subLabel: e.target.value } })} />
+                        </div>
+                      )}
+                    </div>
+                    <div className="toggle-card">
+                      <div className="row" style={{ justifyContent: "space-between" }}>
+                        <span className="hw-label" style={{ marginBottom: 0 }}>Cliffhanger Poll</span>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(activeBeat.cliffhangerPoll)}
+                          onChange={(e) =>
+                            patchBeat(safeIdx, {
+                              cliffhangerPoll: e.target.checked ? { prompt: "WHO TRIPPED CAM 04?", optionA: "INSIDE JOB", optionB: "SYSTEM GLITCH" } : null,
+                            })
+                          }
+                        />
+                      </div>
+                      {activeBeat.cliffhangerPoll && (
+                        <>
+                          <input className="hw-input" value={activeBeat.cliffhangerPoll.prompt} onChange={(e) => patchBeat(safeIdx, { cliffhangerPoll: { ...activeBeat.cliffhangerPoll!, prompt: e.target.value } })} />
+                          <div className="grid-2">
+                            <input className="hw-input" value={activeBeat.cliffhangerPoll.optionA} onChange={(e) => patchBeat(safeIdx, { cliffhangerPoll: { ...activeBeat.cliffhangerPoll!, optionA: e.target.value } })} />
+                            <input className="hw-input" value={activeBeat.cliffhangerPoll.optionB} onChange={(e) => patchBeat(safeIdx, { cliffhangerPoll: { ...activeBeat.cliffhangerPoll!, optionB: e.target.value } })} />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </>
+          ) : null}
+        </div>
+      </div>
+
+      {/* RESIZABLE 4-TRACK NLE TIMELINE */}
+      <div className={`nle-splitter ${splitting ? "dragging" : ""}`} onPointerDown={startSplitterDrag} />
+      <div className="nle-timeline" style={{ height: nleHeight }}>
+        <div className="nle-toolbar">
+          <div className="row" style={{ gap: 8 }}>
+            <button className="hw-btn sm signal" onClick={() => playerRef.current?.toggle()}>
+              {isPlaying ? <Pause size={12} /> : <Play size={12} />} {isPlaying ? "Pause" : "Play"}
+            </button>
+            <button className="hw-btn sm" onClick={() => seekToBeat(safeIdx - 1)}>Prev</button>
+            <button className="hw-btn sm" onClick={() => seekToBeat(safeIdx + 1)}>Next</button>
+            <span ref={timecodeRef} className="mono" style={{ color: "var(--ink)", fontWeight: 700 }}>
+              00:00.00 / {fmtSec(totalFrames / fps)}
+            </span>
+          </div>
+          <div className="row" style={{ gap: 8 }}>
+            <select className="hw-select" style={{ width: "auto", padding: "3px 7px" }} value={voiceEngine} onChange={(e) => setVoiceEngine(e.target.value as "edge" | "gemini")}>
+              <option value="edge">Voice: Edge (Free)</option>
+              <option value="gemini">Voice: Gemini Pro</option>
+            </select>
+            <button className={`hw-btn sm ${audioStale || !manifest.audioMixFile ? "signal" : "mint"}`} disabled={buildingAudio} onClick={triggerBuildAudio}>
+              {audioStale || !manifest.audioMixFile ? "Sync Audio Mix" : "Audio Synced"}
+            </button>
+          </div>
+        </div>
+        <div className="nle-tracks-wrap">
+          <div style={{ position: "relative", minWidth: 832, flex: 1, display: "flex", flexDirection: "column" }}>
+            <div className="nle-track-row ruler">
+              <div className="nle-track-header">TIMELINE</div>
+              <div
+                ref={timelineLaneRef}
+                className="nle-lane"
+                onClick={(e) => scrubTimelineAt(e.clientX)}
+                onPointerDown={(e) => {
+                  scrubTimelineAt(e.clientX);
+                  const onMv = (ev: PointerEvent) => scrubTimelineAt(ev.clientX);
+                  const onUp = () => {
+                    window.removeEventListener("pointermove", onMv);
+                    window.removeEventListener("pointerup", onUp);
+                  };
+                  window.addEventListener("pointermove", onMv);
+                  window.addEventListener("pointerup", onUp);
+                }}
+              />
+            </div>
+            <div className="nle-track-row" style={{ flex: 1, minHeight: 38 }}>
+              <div className="nle-track-header">V1 // 2D STAGE</div>
+              <div className="nle-lane">
+                {manifest.shots.map((sh, i) => {
+                  const leftPct = (sh.startFrame / totalFrames) * 100;
+                  const widthPct = Math.max(2, ((sh.endFrame - sh.startFrame) / totalFrames) * 100);
+                  const dur = ((sh.endFrame - sh.startFrame) / fps).toFixed(1);
+                  return (
+                    <div key={sh.id} className={`nle-clip ${i === safeIdx ? "selected" : ""}`} style={{ left: `${leftPct}%`, width: `${widthPct}%` }} onClick={() => seekToBeat(i)}>
+                      <div className="mono" style={{ fontSize: 10, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden" }}>
+                        B{i + 1} · {SERIES_SETS.find((s) => s.value === sh.set)?.short || sh.set} ({dur}s)
+                      </div>
+                      <div className="clip-resize-handle" onPointerDown={(e) => startPauseTrim(e, i)} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            <div className="nle-track-row" style={{ height: 34 }}>
+              <div className="nle-track-header">A1 // VOICE DSP</div>
+              <div className="nle-lane" onClick={(e) => scrubTimelineAt(e.clientX)}>
+                <WaveformCanvas peaks={manifest.waveformPeaks} audioStale={audioStale} hasMix={Boolean(manifest.audioMixFile)} />
+              </div>
+            </div>
+            <div ref={playheadRef} className="nle-playhead" style={{ left: "112px" }} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

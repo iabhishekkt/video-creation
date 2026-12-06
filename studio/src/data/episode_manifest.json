@@ -1,0 +1,3439 @@
+{
+  "episodeId": "drywall-jackpot-heist",
+  "title": "The 4.8 Million Drywall Trap",
+  "topic": "You accidentally tear down a drywalled closet in your newly bought house and find $4.8 million in vacuum-sealed cash\u2014five minutes later a dark sedan pulls up outside with thermal scanners.",
+  "scoreStyle": "thriller_heist",
+  "fps": 30,
+  "totalDurationSec": 39.423,
+  "totalFrames": 1193,
+  "audioMixFile": "audio/mix.wav",
+  "words": [
+    {
+      "text": "I",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 0.1,
+      "endSec": 0.24,
+      "startFrame": 3,
+      "endFrame": 7
+    },
+    {
+      "text": "only",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 0.24,
+      "endSec": 0.44,
+      "startFrame": 7,
+      "endFrame": 13
+    },
+    {
+      "text": "swung",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 0.44,
+      "endSec": 0.72,
+      "startFrame": 13,
+      "endFrame": 22
+    },
+    {
+      "text": "the",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 0.72,
+      "endSec": 0.86,
+      "startFrame": 22,
+      "endFrame": 26
+    },
+    {
+      "text": "hammer",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 0.86,
+      "endSec": 1.06,
+      "startFrame": 26,
+      "endFrame": 32
+    },
+    {
+      "text": "to",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 1.06,
+      "endSec": 1.26,
+      "startFrame": 32,
+      "endFrame": 38
+    },
+    {
+      "text": "fix",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 1.26,
+      "endSec": 1.44,
+      "startFrame": 38,
+      "endFrame": 43
+    },
+    {
+      "text": "a",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 1.44,
+      "endSec": 1.58,
+      "startFrame": 43,
+      "endFrame": 47
+    },
+    {
+      "text": "pipe,",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 1.58,
+      "endSec": 2.0,
+      "startFrame": 47,
+      "endFrame": 60
+    },
+    {
+      "text": "and",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 2.0,
+      "endSec": 2.08,
+      "startFrame": 60,
+      "endFrame": 62
+    },
+    {
+      "text": "this",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 2.08,
+      "endSec": 2.22,
+      "startFrame": 62,
+      "endFrame": 67
+    },
+    {
+      "text": "drywall",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 2.22,
+      "endSec": 2.66,
+      "startFrame": 67,
+      "endFrame": 80
+    },
+    {
+      "text": "crumbled",
+      "beatId": "b1",
+      "isHighlight": true,
+      "startSec": 2.66,
+      "endSec": 2.96,
+      "startFrame": 80,
+      "endFrame": 89
+    },
+    {
+      "text": "into",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 2.96,
+      "endSec": 3.293,
+      "startFrame": 89,
+      "endFrame": 99
+    },
+    {
+      "text": "four",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 3.293,
+      "endSec": 3.627,
+      "startFrame": 99,
+      "endFrame": 109
+    },
+    {
+      "text": "point",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 3.627,
+      "endSec": 4.043,
+      "startFrame": 109,
+      "endFrame": 121
+    },
+    {
+      "text": "eight",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 4.043,
+      "endSec": 4.46,
+      "startFrame": 121,
+      "endFrame": 134
+    },
+    {
+      "text": "million",
+      "beatId": "b1",
+      "isHighlight": true,
+      "startSec": 4.46,
+      "endSec": 4.52,
+      "startFrame": 134,
+      "endFrame": 136
+    },
+    {
+      "text": "dollars",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 4.52,
+      "endSec": 4.6,
+      "startFrame": 136,
+      "endFrame": 138
+    },
+    {
+      "text": "in",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 4.6,
+      "endSec": 5.06,
+      "startFrame": 138,
+      "endFrame": 152
+    },
+    {
+      "text": "vacuum-sealed",
+      "beatId": "b1",
+      "isHighlight": false,
+      "startSec": 5.06,
+      "endSec": 5.7,
+      "startFrame": 152,
+      "endFrame": 171
+    },
+    {
+      "text": "cash!",
+      "beatId": "b1",
+      "isHighlight": true,
+      "startSec": 5.7,
+      "endSec": 6.26,
+      "startFrame": 171,
+      "endFrame": 188
+    },
+    {
+      "text": "Then",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 6.26,
+      "endSec": 6.48,
+      "startFrame": 188,
+      "endFrame": 194
+    },
+    {
+      "text": "I",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 6.48,
+      "endSec": 6.62,
+      "startFrame": 194,
+      "endFrame": 199
+    },
+    {
+      "text": "ran",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 6.62,
+      "endSec": 6.84,
+      "startFrame": 199,
+      "endFrame": 205
+    },
+    {
+      "text": "the",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 6.84,
+      "endSec": 6.98,
+      "startFrame": 205,
+      "endFrame": 209
+    },
+    {
+      "text": "serial",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 6.98,
+      "endSec": 7.26,
+      "startFrame": 209,
+      "endFrame": 218
+    },
+    {
+      "text": "numbers",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 7.26,
+      "endSec": 7.52,
+      "startFrame": 218,
+      "endFrame": 226
+    },
+    {
+      "text": "on",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 7.52,
+      "endSec": 7.7,
+      "startFrame": 226,
+      "endFrame": 231
+    },
+    {
+      "text": "my",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 7.7,
+      "endSec": 7.84,
+      "startFrame": 231,
+      "endFrame": 235
+    },
+    {
+      "text": "desk",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 7.84,
+      "endSec": 8.12,
+      "startFrame": 235,
+      "endFrame": 244
+    },
+    {
+      "text": "terminal\u2014federal",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 8.12,
+      "endSec": 9.18,
+      "startFrame": 244,
+      "endFrame": 275
+    },
+    {
+      "text": "witness",
+      "beatId": "b2",
+      "isHighlight": true,
+      "startSec": 9.18,
+      "endSec": 9.24,
+      "startFrame": 275,
+      "endFrame": 277
+    },
+    {
+      "text": "money!",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 9.24,
+      "endSec": 9.62,
+      "startFrame": 277,
+      "endFrame": 289
+    },
+    {
+      "text": "Every",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 9.62,
+      "endSec": 9.86,
+      "startFrame": 289,
+      "endFrame": 296
+    },
+    {
+      "text": "single",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 9.86,
+      "endSec": 10.18,
+      "startFrame": 296,
+      "endFrame": 305
+    },
+    {
+      "text": "bill",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 10.18,
+      "endSec": 10.42,
+      "startFrame": 305,
+      "endFrame": 313
+    },
+    {
+      "text": "triggers",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 10.42,
+      "endSec": 10.88,
+      "startFrame": 313,
+      "endFrame": 326
+    },
+    {
+      "text": "an",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 10.88,
+      "endSec": 11.2,
+      "startFrame": 326,
+      "endFrame": 336
+    },
+    {
+      "text": "encrypted",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 11.2,
+      "endSec": 11.6,
+      "startFrame": 336,
+      "endFrame": 348
+    },
+    {
+      "text": "silent",
+      "beatId": "b2",
+      "isHighlight": false,
+      "startSec": 11.6,
+      "endSec": 12.04,
+      "startFrame": 348,
+      "endFrame": 361
+    },
+    {
+      "text": "beacon!",
+      "beatId": "b2",
+      "isHighlight": true,
+      "startSec": 12.04,
+      "endSec": 12.56,
+      "startFrame": 361,
+      "endFrame": 377
+    },
+    {
+      "text": "Five",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 12.56,
+      "endSec": 12.74,
+      "startFrame": 377,
+      "endFrame": 382
+    },
+    {
+      "text": "minutes",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 12.74,
+      "endSec": 12.94,
+      "startFrame": 382,
+      "endFrame": 388
+    },
+    {
+      "text": "later,",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 12.94,
+      "endSec": 13.26,
+      "startFrame": 388,
+      "endFrame": 398
+    },
+    {
+      "text": "a",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 13.26,
+      "endSec": 13.58,
+      "startFrame": 398,
+      "endFrame": 407
+    },
+    {
+      "text": "matte",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 13.58,
+      "endSec": 13.86,
+      "startFrame": 407,
+      "endFrame": 416
+    },
+    {
+      "text": "black",
+      "beatId": "b3",
+      "isHighlight": true,
+      "startSec": 13.86,
+      "endSec": 14.14,
+      "startFrame": 416,
+      "endFrame": 424
+    },
+    {
+      "text": "sedan",
+      "beatId": "b3",
+      "isHighlight": true,
+      "startSec": 14.14,
+      "endSec": 14.38,
+      "startFrame": 424,
+      "endFrame": 431
+    },
+    {
+      "text": "kills",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 14.38,
+      "endSec": 14.84,
+      "startFrame": 431,
+      "endFrame": 445
+    },
+    {
+      "text": "its",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 14.84,
+      "endSec": 15.04,
+      "startFrame": 445,
+      "endFrame": 451
+    },
+    {
+      "text": "headlights",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 15.04,
+      "endSec": 15.4,
+      "startFrame": 451,
+      "endFrame": 462
+    },
+    {
+      "text": "outside",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 15.4,
+      "endSec": 15.88,
+      "startFrame": 462,
+      "endFrame": 476
+    },
+    {
+      "text": "my",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 15.88,
+      "endSec": 16.18,
+      "startFrame": 476,
+      "endFrame": 485
+    },
+    {
+      "text": "house\u2014with",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 16.18,
+      "endSec": 17.38,
+      "startFrame": 485,
+      "endFrame": 521
+    },
+    {
+      "text": "high-frequency",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 17.38,
+      "endSec": 17.44,
+      "startFrame": 521,
+      "endFrame": 523
+    },
+    {
+      "text": "thermal",
+      "beatId": "b3",
+      "isHighlight": true,
+      "startSec": 17.44,
+      "endSec": 17.74,
+      "startFrame": 523,
+      "endFrame": 532
+    },
+    {
+      "text": "scanners",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 17.74,
+      "endSec": 18.16,
+      "startFrame": 532,
+      "endFrame": 545
+    },
+    {
+      "text": "locking",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 18.16,
+      "endSec": 18.56,
+      "startFrame": 545,
+      "endFrame": 557
+    },
+    {
+      "text": "onto",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 18.56,
+      "endSec": 18.78,
+      "startFrame": 557,
+      "endFrame": 563
+    },
+    {
+      "text": "the",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 18.78,
+      "endSec": 18.92,
+      "startFrame": 563,
+      "endFrame": 568
+    },
+    {
+      "text": "roof!",
+      "beatId": "b3",
+      "isHighlight": false,
+      "startSec": 18.92,
+      "endSec": 19.36,
+      "startFrame": 568,
+      "endFrame": 581
+    },
+    {
+      "text": "Inside",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 19.36,
+      "endSec": 19.56,
+      "startFrame": 581,
+      "endFrame": 587
+    },
+    {
+      "text": "that",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 19.56,
+      "endSec": 19.88,
+      "startFrame": 587,
+      "endFrame": 596
+    },
+    {
+      "text": "rolling",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 19.88,
+      "endSec": 20.16,
+      "startFrame": 596,
+      "endFrame": 605
+    },
+    {
+      "text": "dashboard,",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 20.16,
+      "endSec": 20.98,
+      "startFrame": 605,
+      "endFrame": 629
+    },
+    {
+      "text": "two",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 20.98,
+      "endSec": 21.12,
+      "startFrame": 629,
+      "endFrame": 634
+    },
+    {
+      "text": "operatives",
+      "beatId": "b4",
+      "isHighlight": true,
+      "startSec": 21.12,
+      "endSec": 21.56,
+      "startFrame": 634,
+      "endFrame": 647
+    },
+    {
+      "text": "watch",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 21.56,
+      "endSec": 21.86,
+      "startFrame": 647,
+      "endFrame": 656
+    },
+    {
+      "text": "my",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 21.86,
+      "endSec": 22.1,
+      "startFrame": 656,
+      "endFrame": 663
+    },
+    {
+      "text": "heat",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 22.1,
+      "endSec": 22.3,
+      "startFrame": 663,
+      "endFrame": 669
+    },
+    {
+      "text": "signature",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 22.3,
+      "endSec": 22.7,
+      "startFrame": 669,
+      "endFrame": 681
+    },
+    {
+      "text": "move",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 22.7,
+      "endSec": 23.08,
+      "startFrame": 681,
+      "endFrame": 692
+    },
+    {
+      "text": "room",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 23.08,
+      "endSec": 23.24,
+      "startFrame": 692,
+      "endFrame": 697
+    },
+    {
+      "text": "to",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 23.24,
+      "endSec": 23.38,
+      "startFrame": 697,
+      "endFrame": 701
+    },
+    {
+      "text": "room.",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 23.38,
+      "endSec": 23.66,
+      "startFrame": 701,
+      "endFrame": 710
+    },
+    {
+      "text": "If",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 23.66,
+      "endSec": 23.84,
+      "startFrame": 710,
+      "endFrame": 715
+    },
+    {
+      "text": "I",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 23.84,
+      "endSec": 23.9,
+      "startFrame": 715,
+      "endFrame": 717
+    },
+    {
+      "text": "stay",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 23.9,
+      "endSec": 24.08,
+      "startFrame": 717,
+      "endFrame": 722
+    },
+    {
+      "text": "with",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 24.08,
+      "endSec": 24.24,
+      "startFrame": 722,
+      "endFrame": 727
+    },
+    {
+      "text": "the",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 24.24,
+      "endSec": 24.36,
+      "startFrame": 727,
+      "endFrame": 731
+    },
+    {
+      "text": "bag,",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 24.36,
+      "endSec": 24.72,
+      "startFrame": 731,
+      "endFrame": 742
+    },
+    {
+      "text": "I",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 24.72,
+      "endSec": 24.92,
+      "startFrame": 742,
+      "endFrame": 748
+    },
+    {
+      "text": "am",
+      "beatId": "b4",
+      "isHighlight": false,
+      "startSec": 24.92,
+      "endSec": 25.04,
+      "startFrame": 748,
+      "endFrame": 751
+    },
+    {
+      "text": "cooked.",
+      "beatId": "b4",
+      "isHighlight": true,
+      "startSec": 25.04,
+      "endSec": 25.58,
+      "startFrame": 751,
+      "endFrame": 767
+    },
+    {
+      "text": "Six",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 25.58,
+      "endSec": 25.72,
+      "startFrame": 767,
+      "endFrame": 772
+    },
+    {
+      "text": "feet",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 25.72,
+      "endSec": 25.96,
+      "startFrame": 772,
+      "endFrame": 779
+    },
+    {
+      "text": "under",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 25.96,
+      "endSec": 26.2,
+      "startFrame": 779,
+      "endFrame": 786
+    },
+    {
+      "text": "my",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 26.2,
+      "endSec": 26.38,
+      "startFrame": 786,
+      "endFrame": 791
+    },
+    {
+      "text": "backyard",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 26.38,
+      "endSec": 26.72,
+      "startFrame": 791,
+      "endFrame": 802
+    },
+    {
+      "text": "patio",
+      "beatId": "b5",
+      "isHighlight": true,
+      "startSec": 26.72,
+      "endSec": 27.16,
+      "startFrame": 802,
+      "endFrame": 815
+    },
+    {
+      "text": "sits",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 27.16,
+      "endSec": 27.66,
+      "startFrame": 815,
+      "endFrame": 830
+    },
+    {
+      "text": "a",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 27.66,
+      "endSec": 27.82,
+      "startFrame": 830,
+      "endFrame": 835
+    },
+    {
+      "text": "forgotten",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 27.82,
+      "endSec": 28.16,
+      "startFrame": 835,
+      "endFrame": 845
+    },
+    {
+      "text": "foundation",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 28.16,
+      "endSec": 28.7,
+      "startFrame": 845,
+      "endFrame": 861
+    },
+    {
+      "text": "vault\u2014cold",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 28.7,
+      "endSec": 29.98,
+      "startFrame": 861,
+      "endFrame": 899
+    },
+    {
+      "text": "steel,",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 29.98,
+      "endSec": 30.04,
+      "startFrame": 899,
+      "endFrame": 901
+    },
+    {
+      "text": "zero",
+      "beatId": "b5",
+      "isHighlight": true,
+      "startSec": 30.04,
+      "endSec": 30.32,
+      "startFrame": 901,
+      "endFrame": 910
+    },
+    {
+      "text": "thermal",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 30.32,
+      "endSec": 30.72,
+      "startFrame": 910,
+      "endFrame": 922
+    },
+    {
+      "text": "signal,",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 30.72,
+      "endSec": 31.1,
+      "startFrame": 922,
+      "endFrame": 933
+    },
+    {
+      "text": "and",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 31.1,
+      "endSec": 31.44,
+      "startFrame": 933,
+      "endFrame": 943
+    },
+    {
+      "text": "one",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 31.44,
+      "endSec": 31.66,
+      "startFrame": 943,
+      "endFrame": 950
+    },
+    {
+      "text": "rusted",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 31.66,
+      "endSec": 31.94,
+      "startFrame": 950,
+      "endFrame": 958
+    },
+    {
+      "text": "ladder",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 31.94,
+      "endSec": 32.24,
+      "startFrame": 958,
+      "endFrame": 967
+    },
+    {
+      "text": "down.",
+      "beatId": "b5",
+      "isHighlight": false,
+      "startSec": 32.24,
+      "endSec": 32.52,
+      "startFrame": 967,
+      "endFrame": 976
+    },
+    {
+      "text": "Boots",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 32.52,
+      "endSec": 32.86,
+      "startFrame": 976,
+      "endFrame": 986
+    },
+    {
+      "text": "just",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 32.86,
+      "endSec": 33.1,
+      "startFrame": 986,
+      "endFrame": 993
+    },
+    {
+      "text": "hit",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 33.1,
+      "endSec": 33.24,
+      "startFrame": 993,
+      "endFrame": 997
+    },
+    {
+      "text": "my",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 33.24,
+      "endSec": 33.36,
+      "startFrame": 997,
+      "endFrame": 1001
+    },
+    {
+      "text": "porch",
+      "beatId": "b6",
+      "isHighlight": true,
+      "startSec": 33.36,
+      "endSec": 33.62,
+      "startFrame": 1001,
+      "endFrame": 1009
+    },
+    {
+      "text": "steps",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 33.62,
+      "endSec": 33.94,
+      "startFrame": 1009,
+      "endFrame": 1018
+    },
+    {
+      "text": "and",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 33.94,
+      "endSec": 34.3,
+      "startFrame": 1018,
+      "endFrame": 1029
+    },
+    {
+      "text": "the",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 34.3,
+      "endSec": 34.4,
+      "startFrame": 1029,
+      "endFrame": 1032
+    },
+    {
+      "text": "front",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 34.4,
+      "endSec": 34.54,
+      "startFrame": 1032,
+      "endFrame": 1036
+    },
+    {
+      "text": "knob",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 34.54,
+      "endSec": 34.8,
+      "startFrame": 1036,
+      "endFrame": 1044
+    },
+    {
+      "text": "is",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 34.8,
+      "endSec": 35.06,
+      "startFrame": 1044,
+      "endFrame": 1052
+    },
+    {
+      "text": "turning!",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 35.06,
+      "endSec": 35.28,
+      "startFrame": 1052,
+      "endFrame": 1058
+    },
+    {
+      "text": "Do",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 35.28,
+      "endSec": 35.56,
+      "startFrame": 1058,
+      "endFrame": 1067
+    },
+    {
+      "text": "I",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 35.56,
+      "endSec": 35.68,
+      "startFrame": 1067,
+      "endFrame": 1070
+    },
+    {
+      "text": "hand",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 35.68,
+      "endSec": 35.94,
+      "startFrame": 1070,
+      "endFrame": 1078
+    },
+    {
+      "text": "over",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 35.94,
+      "endSec": 36.12,
+      "startFrame": 1078,
+      "endFrame": 1084
+    },
+    {
+      "text": "the",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 36.12,
+      "endSec": 36.28,
+      "startFrame": 1084,
+      "endFrame": 1088
+    },
+    {
+      "text": "four",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 36.28,
+      "endSec": 36.514,
+      "startFrame": 1088,
+      "endFrame": 1095
+    },
+    {
+      "text": "point",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 36.514,
+      "endSec": 36.807,
+      "startFrame": 1095,
+      "endFrame": 1104
+    },
+    {
+      "text": "eight",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 36.807,
+      "endSec": 37.1,
+      "startFrame": 1104,
+      "endFrame": 1113
+    },
+    {
+      "text": "million,",
+      "beatId": "b6",
+      "isHighlight": true,
+      "startSec": 37.1,
+      "endSec": 37.16,
+      "startFrame": 1113,
+      "endFrame": 1115
+    },
+    {
+      "text": "or",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 37.16,
+      "endSec": 37.44,
+      "startFrame": 1115,
+      "endFrame": 1123
+    },
+    {
+      "text": "lock",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 37.44,
+      "endSec": 37.62,
+      "startFrame": 1123,
+      "endFrame": 1129
+    },
+    {
+      "text": "myself",
+      "beatId": "b6",
+      "isHighlight": false,
+      "startSec": 37.62,
+      "endSec": 37.92,
+      "startFrame": 1129,
+      "endFrame": 1138
+    },
+    {
+      "text": "underground?",
+      "beatId": "b6",
+      "isHighlight": true,
+      "startSec": 37.92,
+      "endSec": 38.3,
+      "startFrame": 1138,
+      "endFrame": 1149
+    }
+  ],
+  "captionPages": [
+    {
+      "pageIndex": 0,
+      "startFrame": 3,
+      "endFrame": 22,
+      "words": [
+        {
+          "text": "I",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 0.1,
+          "endSec": 0.24,
+          "startFrame": 3,
+          "endFrame": 7
+        },
+        {
+          "text": "only",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 0.24,
+          "endSec": 0.44,
+          "startFrame": 7,
+          "endFrame": 13
+        },
+        {
+          "text": "swung",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 0.44,
+          "endSec": 0.72,
+          "startFrame": 13,
+          "endFrame": 22
+        }
+      ]
+    },
+    {
+      "pageIndex": 1,
+      "startFrame": 22,
+      "endFrame": 38,
+      "words": [
+        {
+          "text": "the",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 0.72,
+          "endSec": 0.86,
+          "startFrame": 22,
+          "endFrame": 26
+        },
+        {
+          "text": "hammer",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 0.86,
+          "endSec": 1.06,
+          "startFrame": 26,
+          "endFrame": 32
+        },
+        {
+          "text": "to",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 1.06,
+          "endSec": 1.26,
+          "startFrame": 32,
+          "endFrame": 38
+        }
+      ]
+    },
+    {
+      "pageIndex": 2,
+      "startFrame": 38,
+      "endFrame": 60,
+      "words": [
+        {
+          "text": "fix",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 1.26,
+          "endSec": 1.44,
+          "startFrame": 38,
+          "endFrame": 43
+        },
+        {
+          "text": "a",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 1.44,
+          "endSec": 1.58,
+          "startFrame": 43,
+          "endFrame": 47
+        },
+        {
+          "text": "pipe,",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 1.58,
+          "endSec": 2.0,
+          "startFrame": 47,
+          "endFrame": 60
+        }
+      ]
+    },
+    {
+      "pageIndex": 3,
+      "startFrame": 60,
+      "endFrame": 80,
+      "words": [
+        {
+          "text": "and",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 2.0,
+          "endSec": 2.08,
+          "startFrame": 60,
+          "endFrame": 62
+        },
+        {
+          "text": "this",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 2.08,
+          "endSec": 2.22,
+          "startFrame": 62,
+          "endFrame": 67
+        },
+        {
+          "text": "drywall",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 2.22,
+          "endSec": 2.66,
+          "startFrame": 67,
+          "endFrame": 80
+        }
+      ]
+    },
+    {
+      "pageIndex": 4,
+      "startFrame": 80,
+      "endFrame": 109,
+      "words": [
+        {
+          "text": "crumbled",
+          "beatId": "b1",
+          "isHighlight": true,
+          "startSec": 2.66,
+          "endSec": 2.96,
+          "startFrame": 80,
+          "endFrame": 89
+        },
+        {
+          "text": "into",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 2.96,
+          "endSec": 3.293,
+          "startFrame": 89,
+          "endFrame": 99
+        },
+        {
+          "text": "four",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 3.293,
+          "endSec": 3.627,
+          "startFrame": 99,
+          "endFrame": 109
+        }
+      ]
+    },
+    {
+      "pageIndex": 5,
+      "startFrame": 109,
+      "endFrame": 136,
+      "words": [
+        {
+          "text": "point",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 3.627,
+          "endSec": 4.043,
+          "startFrame": 109,
+          "endFrame": 121
+        },
+        {
+          "text": "eight",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 4.043,
+          "endSec": 4.46,
+          "startFrame": 121,
+          "endFrame": 134
+        },
+        {
+          "text": "million",
+          "beatId": "b1",
+          "isHighlight": true,
+          "startSec": 4.46,
+          "endSec": 4.52,
+          "startFrame": 134,
+          "endFrame": 136
+        }
+      ]
+    },
+    {
+      "pageIndex": 6,
+      "startFrame": 136,
+      "endFrame": 171,
+      "words": [
+        {
+          "text": "dollars",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 4.52,
+          "endSec": 4.6,
+          "startFrame": 136,
+          "endFrame": 138
+        },
+        {
+          "text": "in",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 4.6,
+          "endSec": 5.06,
+          "startFrame": 138,
+          "endFrame": 152
+        },
+        {
+          "text": "vacuum-sealed",
+          "beatId": "b1",
+          "isHighlight": false,
+          "startSec": 5.06,
+          "endSec": 5.7,
+          "startFrame": 152,
+          "endFrame": 171
+        }
+      ]
+    },
+    {
+      "pageIndex": 7,
+      "startFrame": 171,
+      "endFrame": 188,
+      "words": [
+        {
+          "text": "cash!",
+          "beatId": "b1",
+          "isHighlight": true,
+          "startSec": 5.7,
+          "endSec": 6.26,
+          "startFrame": 171,
+          "endFrame": 188
+        }
+      ]
+    },
+    {
+      "pageIndex": 8,
+      "startFrame": 188,
+      "endFrame": 205,
+      "words": [
+        {
+          "text": "Then",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 6.26,
+          "endSec": 6.48,
+          "startFrame": 188,
+          "endFrame": 194
+        },
+        {
+          "text": "I",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 6.48,
+          "endSec": 6.62,
+          "startFrame": 194,
+          "endFrame": 199
+        },
+        {
+          "text": "ran",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 6.62,
+          "endSec": 6.84,
+          "startFrame": 199,
+          "endFrame": 205
+        }
+      ]
+    },
+    {
+      "pageIndex": 9,
+      "startFrame": 205,
+      "endFrame": 226,
+      "words": [
+        {
+          "text": "the",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 6.84,
+          "endSec": 6.98,
+          "startFrame": 205,
+          "endFrame": 209
+        },
+        {
+          "text": "serial",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 6.98,
+          "endSec": 7.26,
+          "startFrame": 209,
+          "endFrame": 218
+        },
+        {
+          "text": "numbers",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 7.26,
+          "endSec": 7.52,
+          "startFrame": 218,
+          "endFrame": 226
+        }
+      ]
+    },
+    {
+      "pageIndex": 10,
+      "startFrame": 226,
+      "endFrame": 244,
+      "words": [
+        {
+          "text": "on",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 7.52,
+          "endSec": 7.7,
+          "startFrame": 226,
+          "endFrame": 231
+        },
+        {
+          "text": "my",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 7.7,
+          "endSec": 7.84,
+          "startFrame": 231,
+          "endFrame": 235
+        },
+        {
+          "text": "desk",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 7.84,
+          "endSec": 8.12,
+          "startFrame": 235,
+          "endFrame": 244
+        }
+      ]
+    },
+    {
+      "pageIndex": 11,
+      "startFrame": 244,
+      "endFrame": 277,
+      "words": [
+        {
+          "text": "terminal\u2014federal",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 8.12,
+          "endSec": 9.18,
+          "startFrame": 244,
+          "endFrame": 275
+        },
+        {
+          "text": "witness",
+          "beatId": "b2",
+          "isHighlight": true,
+          "startSec": 9.18,
+          "endSec": 9.24,
+          "startFrame": 275,
+          "endFrame": 277
+        }
+      ]
+    },
+    {
+      "pageIndex": 12,
+      "startFrame": 277,
+      "endFrame": 289,
+      "words": [
+        {
+          "text": "money!",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 9.24,
+          "endSec": 9.62,
+          "startFrame": 277,
+          "endFrame": 289
+        }
+      ]
+    },
+    {
+      "pageIndex": 13,
+      "startFrame": 289,
+      "endFrame": 313,
+      "words": [
+        {
+          "text": "Every",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 9.62,
+          "endSec": 9.86,
+          "startFrame": 289,
+          "endFrame": 296
+        },
+        {
+          "text": "single",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 9.86,
+          "endSec": 10.18,
+          "startFrame": 296,
+          "endFrame": 305
+        },
+        {
+          "text": "bill",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 10.18,
+          "endSec": 10.42,
+          "startFrame": 305,
+          "endFrame": 313
+        }
+      ]
+    },
+    {
+      "pageIndex": 14,
+      "startFrame": 313,
+      "endFrame": 348,
+      "words": [
+        {
+          "text": "triggers",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 10.42,
+          "endSec": 10.88,
+          "startFrame": 313,
+          "endFrame": 326
+        },
+        {
+          "text": "an",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 10.88,
+          "endSec": 11.2,
+          "startFrame": 326,
+          "endFrame": 336
+        },
+        {
+          "text": "encrypted",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 11.2,
+          "endSec": 11.6,
+          "startFrame": 336,
+          "endFrame": 348
+        }
+      ]
+    },
+    {
+      "pageIndex": 15,
+      "startFrame": 348,
+      "endFrame": 377,
+      "words": [
+        {
+          "text": "silent",
+          "beatId": "b2",
+          "isHighlight": false,
+          "startSec": 11.6,
+          "endSec": 12.04,
+          "startFrame": 348,
+          "endFrame": 361
+        },
+        {
+          "text": "beacon!",
+          "beatId": "b2",
+          "isHighlight": true,
+          "startSec": 12.04,
+          "endSec": 12.56,
+          "startFrame": 361,
+          "endFrame": 377
+        }
+      ]
+    },
+    {
+      "pageIndex": 16,
+      "startFrame": 377,
+      "endFrame": 398,
+      "words": [
+        {
+          "text": "Five",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 12.56,
+          "endSec": 12.74,
+          "startFrame": 377,
+          "endFrame": 382
+        },
+        {
+          "text": "minutes",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 12.74,
+          "endSec": 12.94,
+          "startFrame": 382,
+          "endFrame": 388
+        },
+        {
+          "text": "later,",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 12.94,
+          "endSec": 13.26,
+          "startFrame": 388,
+          "endFrame": 398
+        }
+      ]
+    },
+    {
+      "pageIndex": 17,
+      "startFrame": 398,
+      "endFrame": 424,
+      "words": [
+        {
+          "text": "a",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 13.26,
+          "endSec": 13.58,
+          "startFrame": 398,
+          "endFrame": 407
+        },
+        {
+          "text": "matte",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 13.58,
+          "endSec": 13.86,
+          "startFrame": 407,
+          "endFrame": 416
+        },
+        {
+          "text": "black",
+          "beatId": "b3",
+          "isHighlight": true,
+          "startSec": 13.86,
+          "endSec": 14.14,
+          "startFrame": 416,
+          "endFrame": 424
+        }
+      ]
+    },
+    {
+      "pageIndex": 18,
+      "startFrame": 424,
+      "endFrame": 451,
+      "words": [
+        {
+          "text": "sedan",
+          "beatId": "b3",
+          "isHighlight": true,
+          "startSec": 14.14,
+          "endSec": 14.38,
+          "startFrame": 424,
+          "endFrame": 431
+        },
+        {
+          "text": "kills",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 14.38,
+          "endSec": 14.84,
+          "startFrame": 431,
+          "endFrame": 445
+        },
+        {
+          "text": "its",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 14.84,
+          "endSec": 15.04,
+          "startFrame": 445,
+          "endFrame": 451
+        }
+      ]
+    },
+    {
+      "pageIndex": 19,
+      "startFrame": 451,
+      "endFrame": 485,
+      "words": [
+        {
+          "text": "headlights",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 15.04,
+          "endSec": 15.4,
+          "startFrame": 451,
+          "endFrame": 462
+        },
+        {
+          "text": "outside",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 15.4,
+          "endSec": 15.88,
+          "startFrame": 462,
+          "endFrame": 476
+        },
+        {
+          "text": "my",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 15.88,
+          "endSec": 16.18,
+          "startFrame": 476,
+          "endFrame": 485
+        }
+      ]
+    },
+    {
+      "pageIndex": 20,
+      "startFrame": 485,
+      "endFrame": 523,
+      "words": [
+        {
+          "text": "house\u2014with",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 16.18,
+          "endSec": 17.38,
+          "startFrame": 485,
+          "endFrame": 521
+        },
+        {
+          "text": "high-frequency",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 17.38,
+          "endSec": 17.44,
+          "startFrame": 521,
+          "endFrame": 523
+        }
+      ]
+    },
+    {
+      "pageIndex": 21,
+      "startFrame": 523,
+      "endFrame": 557,
+      "words": [
+        {
+          "text": "thermal",
+          "beatId": "b3",
+          "isHighlight": true,
+          "startSec": 17.44,
+          "endSec": 17.74,
+          "startFrame": 523,
+          "endFrame": 532
+        },
+        {
+          "text": "scanners",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 17.74,
+          "endSec": 18.16,
+          "startFrame": 532,
+          "endFrame": 545
+        },
+        {
+          "text": "locking",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 18.16,
+          "endSec": 18.56,
+          "startFrame": 545,
+          "endFrame": 557
+        }
+      ]
+    },
+    {
+      "pageIndex": 22,
+      "startFrame": 557,
+      "endFrame": 581,
+      "words": [
+        {
+          "text": "onto",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 18.56,
+          "endSec": 18.78,
+          "startFrame": 557,
+          "endFrame": 563
+        },
+        {
+          "text": "the",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 18.78,
+          "endSec": 18.92,
+          "startFrame": 563,
+          "endFrame": 568
+        },
+        {
+          "text": "roof!",
+          "beatId": "b3",
+          "isHighlight": false,
+          "startSec": 18.92,
+          "endSec": 19.36,
+          "startFrame": 568,
+          "endFrame": 581
+        }
+      ]
+    },
+    {
+      "pageIndex": 23,
+      "startFrame": 581,
+      "endFrame": 605,
+      "words": [
+        {
+          "text": "Inside",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 19.36,
+          "endSec": 19.56,
+          "startFrame": 581,
+          "endFrame": 587
+        },
+        {
+          "text": "that",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 19.56,
+          "endSec": 19.88,
+          "startFrame": 587,
+          "endFrame": 596
+        },
+        {
+          "text": "rolling",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 19.88,
+          "endSec": 20.16,
+          "startFrame": 596,
+          "endFrame": 605
+        }
+      ]
+    },
+    {
+      "pageIndex": 24,
+      "startFrame": 605,
+      "endFrame": 629,
+      "words": [
+        {
+          "text": "dashboard,",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 20.16,
+          "endSec": 20.98,
+          "startFrame": 605,
+          "endFrame": 629
+        }
+      ]
+    },
+    {
+      "pageIndex": 25,
+      "startFrame": 629,
+      "endFrame": 656,
+      "words": [
+        {
+          "text": "two",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 20.98,
+          "endSec": 21.12,
+          "startFrame": 629,
+          "endFrame": 634
+        },
+        {
+          "text": "operatives",
+          "beatId": "b4",
+          "isHighlight": true,
+          "startSec": 21.12,
+          "endSec": 21.56,
+          "startFrame": 634,
+          "endFrame": 647
+        },
+        {
+          "text": "watch",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 21.56,
+          "endSec": 21.86,
+          "startFrame": 647,
+          "endFrame": 656
+        }
+      ]
+    },
+    {
+      "pageIndex": 26,
+      "startFrame": 656,
+      "endFrame": 681,
+      "words": [
+        {
+          "text": "my",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 21.86,
+          "endSec": 22.1,
+          "startFrame": 656,
+          "endFrame": 663
+        },
+        {
+          "text": "heat",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 22.1,
+          "endSec": 22.3,
+          "startFrame": 663,
+          "endFrame": 669
+        },
+        {
+          "text": "signature",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 22.3,
+          "endSec": 22.7,
+          "startFrame": 669,
+          "endFrame": 681
+        }
+      ]
+    },
+    {
+      "pageIndex": 27,
+      "startFrame": 681,
+      "endFrame": 701,
+      "words": [
+        {
+          "text": "move",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 22.7,
+          "endSec": 23.08,
+          "startFrame": 681,
+          "endFrame": 692
+        },
+        {
+          "text": "room",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 23.08,
+          "endSec": 23.24,
+          "startFrame": 692,
+          "endFrame": 697
+        },
+        {
+          "text": "to",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 23.24,
+          "endSec": 23.38,
+          "startFrame": 697,
+          "endFrame": 701
+        }
+      ]
+    },
+    {
+      "pageIndex": 28,
+      "startFrame": 701,
+      "endFrame": 710,
+      "words": [
+        {
+          "text": "room.",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 23.38,
+          "endSec": 23.66,
+          "startFrame": 701,
+          "endFrame": 710
+        }
+      ]
+    },
+    {
+      "pageIndex": 29,
+      "startFrame": 710,
+      "endFrame": 722,
+      "words": [
+        {
+          "text": "If",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 23.66,
+          "endSec": 23.84,
+          "startFrame": 710,
+          "endFrame": 715
+        },
+        {
+          "text": "I",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 23.84,
+          "endSec": 23.9,
+          "startFrame": 715,
+          "endFrame": 717
+        },
+        {
+          "text": "stay",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 23.9,
+          "endSec": 24.08,
+          "startFrame": 717,
+          "endFrame": 722
+        }
+      ]
+    },
+    {
+      "pageIndex": 30,
+      "startFrame": 722,
+      "endFrame": 742,
+      "words": [
+        {
+          "text": "with",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 24.08,
+          "endSec": 24.24,
+          "startFrame": 722,
+          "endFrame": 727
+        },
+        {
+          "text": "the",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 24.24,
+          "endSec": 24.36,
+          "startFrame": 727,
+          "endFrame": 731
+        },
+        {
+          "text": "bag,",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 24.36,
+          "endSec": 24.72,
+          "startFrame": 731,
+          "endFrame": 742
+        }
+      ]
+    },
+    {
+      "pageIndex": 31,
+      "startFrame": 742,
+      "endFrame": 767,
+      "words": [
+        {
+          "text": "I",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 24.72,
+          "endSec": 24.92,
+          "startFrame": 742,
+          "endFrame": 748
+        },
+        {
+          "text": "am",
+          "beatId": "b4",
+          "isHighlight": false,
+          "startSec": 24.92,
+          "endSec": 25.04,
+          "startFrame": 748,
+          "endFrame": 751
+        },
+        {
+          "text": "cooked.",
+          "beatId": "b4",
+          "isHighlight": true,
+          "startSec": 25.04,
+          "endSec": 25.58,
+          "startFrame": 751,
+          "endFrame": 767
+        }
+      ]
+    },
+    {
+      "pageIndex": 32,
+      "startFrame": 767,
+      "endFrame": 786,
+      "words": [
+        {
+          "text": "Six",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 25.58,
+          "endSec": 25.72,
+          "startFrame": 767,
+          "endFrame": 772
+        },
+        {
+          "text": "feet",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 25.72,
+          "endSec": 25.96,
+          "startFrame": 772,
+          "endFrame": 779
+        },
+        {
+          "text": "under",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 25.96,
+          "endSec": 26.2,
+          "startFrame": 779,
+          "endFrame": 786
+        }
+      ]
+    },
+    {
+      "pageIndex": 33,
+      "startFrame": 786,
+      "endFrame": 815,
+      "words": [
+        {
+          "text": "my",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 26.2,
+          "endSec": 26.38,
+          "startFrame": 786,
+          "endFrame": 791
+        },
+        {
+          "text": "backyard",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 26.38,
+          "endSec": 26.72,
+          "startFrame": 791,
+          "endFrame": 802
+        },
+        {
+          "text": "patio",
+          "beatId": "b5",
+          "isHighlight": true,
+          "startSec": 26.72,
+          "endSec": 27.16,
+          "startFrame": 802,
+          "endFrame": 815
+        }
+      ]
+    },
+    {
+      "pageIndex": 34,
+      "startFrame": 815,
+      "endFrame": 845,
+      "words": [
+        {
+          "text": "sits",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 27.16,
+          "endSec": 27.66,
+          "startFrame": 815,
+          "endFrame": 830
+        },
+        {
+          "text": "a",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 27.66,
+          "endSec": 27.82,
+          "startFrame": 830,
+          "endFrame": 835
+        },
+        {
+          "text": "forgotten",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 27.82,
+          "endSec": 28.16,
+          "startFrame": 835,
+          "endFrame": 845
+        }
+      ]
+    },
+    {
+      "pageIndex": 35,
+      "startFrame": 845,
+      "endFrame": 899,
+      "words": [
+        {
+          "text": "foundation",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 28.16,
+          "endSec": 28.7,
+          "startFrame": 845,
+          "endFrame": 861
+        },
+        {
+          "text": "vault\u2014cold",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 28.7,
+          "endSec": 29.98,
+          "startFrame": 861,
+          "endFrame": 899
+        }
+      ]
+    },
+    {
+      "pageIndex": 36,
+      "startFrame": 899,
+      "endFrame": 901,
+      "words": [
+        {
+          "text": "steel,",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 29.98,
+          "endSec": 30.04,
+          "startFrame": 899,
+          "endFrame": 901
+        }
+      ]
+    },
+    {
+      "pageIndex": 37,
+      "startFrame": 901,
+      "endFrame": 933,
+      "words": [
+        {
+          "text": "zero",
+          "beatId": "b5",
+          "isHighlight": true,
+          "startSec": 30.04,
+          "endSec": 30.32,
+          "startFrame": 901,
+          "endFrame": 910
+        },
+        {
+          "text": "thermal",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 30.32,
+          "endSec": 30.72,
+          "startFrame": 910,
+          "endFrame": 922
+        },
+        {
+          "text": "signal,",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 30.72,
+          "endSec": 31.1,
+          "startFrame": 922,
+          "endFrame": 933
+        }
+      ]
+    },
+    {
+      "pageIndex": 38,
+      "startFrame": 933,
+      "endFrame": 958,
+      "words": [
+        {
+          "text": "and",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 31.1,
+          "endSec": 31.44,
+          "startFrame": 933,
+          "endFrame": 943
+        },
+        {
+          "text": "one",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 31.44,
+          "endSec": 31.66,
+          "startFrame": 943,
+          "endFrame": 950
+        },
+        {
+          "text": "rusted",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 31.66,
+          "endSec": 31.94,
+          "startFrame": 950,
+          "endFrame": 958
+        }
+      ]
+    },
+    {
+      "pageIndex": 39,
+      "startFrame": 958,
+      "endFrame": 976,
+      "words": [
+        {
+          "text": "ladder",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 31.94,
+          "endSec": 32.24,
+          "startFrame": 958,
+          "endFrame": 967
+        },
+        {
+          "text": "down.",
+          "beatId": "b5",
+          "isHighlight": false,
+          "startSec": 32.24,
+          "endSec": 32.52,
+          "startFrame": 967,
+          "endFrame": 976
+        }
+      ]
+    },
+    {
+      "pageIndex": 40,
+      "startFrame": 976,
+      "endFrame": 997,
+      "words": [
+        {
+          "text": "Boots",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 32.52,
+          "endSec": 32.86,
+          "startFrame": 976,
+          "endFrame": 986
+        },
+        {
+          "text": "just",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 32.86,
+          "endSec": 33.1,
+          "startFrame": 986,
+          "endFrame": 993
+        },
+        {
+          "text": "hit",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 33.1,
+          "endSec": 33.24,
+          "startFrame": 993,
+          "endFrame": 997
+        }
+      ]
+    },
+    {
+      "pageIndex": 41,
+      "startFrame": 997,
+      "endFrame": 1018,
+      "words": [
+        {
+          "text": "my",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 33.24,
+          "endSec": 33.36,
+          "startFrame": 997,
+          "endFrame": 1001
+        },
+        {
+          "text": "porch",
+          "beatId": "b6",
+          "isHighlight": true,
+          "startSec": 33.36,
+          "endSec": 33.62,
+          "startFrame": 1001,
+          "endFrame": 1009
+        },
+        {
+          "text": "steps",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 33.62,
+          "endSec": 33.94,
+          "startFrame": 1009,
+          "endFrame": 1018
+        }
+      ]
+    },
+    {
+      "pageIndex": 42,
+      "startFrame": 1018,
+      "endFrame": 1036,
+      "words": [
+        {
+          "text": "and",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 33.94,
+          "endSec": 34.3,
+          "startFrame": 1018,
+          "endFrame": 1029
+        },
+        {
+          "text": "the",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 34.3,
+          "endSec": 34.4,
+          "startFrame": 1029,
+          "endFrame": 1032
+        },
+        {
+          "text": "front",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 34.4,
+          "endSec": 34.54,
+          "startFrame": 1032,
+          "endFrame": 1036
+        }
+      ]
+    },
+    {
+      "pageIndex": 43,
+      "startFrame": 1036,
+      "endFrame": 1058,
+      "words": [
+        {
+          "text": "knob",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 34.54,
+          "endSec": 34.8,
+          "startFrame": 1036,
+          "endFrame": 1044
+        },
+        {
+          "text": "is",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 34.8,
+          "endSec": 35.06,
+          "startFrame": 1044,
+          "endFrame": 1052
+        },
+        {
+          "text": "turning!",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 35.06,
+          "endSec": 35.28,
+          "startFrame": 1052,
+          "endFrame": 1058
+        }
+      ]
+    },
+    {
+      "pageIndex": 44,
+      "startFrame": 1058,
+      "endFrame": 1078,
+      "words": [
+        {
+          "text": "Do",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 35.28,
+          "endSec": 35.56,
+          "startFrame": 1058,
+          "endFrame": 1067
+        },
+        {
+          "text": "I",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 35.56,
+          "endSec": 35.68,
+          "startFrame": 1067,
+          "endFrame": 1070
+        },
+        {
+          "text": "hand",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 35.68,
+          "endSec": 35.94,
+          "startFrame": 1070,
+          "endFrame": 1078
+        }
+      ]
+    },
+    {
+      "pageIndex": 45,
+      "startFrame": 1078,
+      "endFrame": 1095,
+      "words": [
+        {
+          "text": "over",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 35.94,
+          "endSec": 36.12,
+          "startFrame": 1078,
+          "endFrame": 1084
+        },
+        {
+          "text": "the",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 36.12,
+          "endSec": 36.28,
+          "startFrame": 1084,
+          "endFrame": 1088
+        },
+        {
+          "text": "four",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 36.28,
+          "endSec": 36.514,
+          "startFrame": 1088,
+          "endFrame": 1095
+        }
+      ]
+    },
+    {
+      "pageIndex": 46,
+      "startFrame": 1095,
+      "endFrame": 1115,
+      "words": [
+        {
+          "text": "point",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 36.514,
+          "endSec": 36.807,
+          "startFrame": 1095,
+          "endFrame": 1104
+        },
+        {
+          "text": "eight",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 36.807,
+          "endSec": 37.1,
+          "startFrame": 1104,
+          "endFrame": 1113
+        },
+        {
+          "text": "million,",
+          "beatId": "b6",
+          "isHighlight": true,
+          "startSec": 37.1,
+          "endSec": 37.16,
+          "startFrame": 1113,
+          "endFrame": 1115
+        }
+      ]
+    },
+    {
+      "pageIndex": 47,
+      "startFrame": 1115,
+      "endFrame": 1138,
+      "words": [
+        {
+          "text": "or",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 37.16,
+          "endSec": 37.44,
+          "startFrame": 1115,
+          "endFrame": 1123
+        },
+        {
+          "text": "lock",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 37.44,
+          "endSec": 37.62,
+          "startFrame": 1123,
+          "endFrame": 1129
+        },
+        {
+          "text": "myself",
+          "beatId": "b6",
+          "isHighlight": false,
+          "startSec": 37.62,
+          "endSec": 37.92,
+          "startFrame": 1129,
+          "endFrame": 1138
+        }
+      ]
+    },
+    {
+      "pageIndex": 48,
+      "startFrame": 1138,
+      "endFrame": 1193,
+      "words": [
+        {
+          "text": "underground?",
+          "beatId": "b6",
+          "isHighlight": true,
+          "startSec": 37.92,
+          "endSec": 38.3,
+          "startFrame": 1138,
+          "endFrame": 1149
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "id": "shot_1",
+      "startFrame": 0,
+      "endFrame": 188,
+      "set": "house_patio",
+      "mood": "night_neon",
+      "dofInf": 6.0,
+      "focusPoint": [
+        -0.35,
+        1.35,
+        -3.9
+      ],
+      "flashOnEnter": true,
+      "crossfadeFrames": 0,
+      "camKeys": [
+        {
+          "frame": 0,
+          "dur": 0,
+          "pos": [
+            -3.531,
+            1.947,
+            1.357
+          ],
+          "look": [
+            -0.203,
+            1.25,
+            -4.3
+          ],
+          "fov": 45.0,
+          "pushRate": 0.002
+        },
+        {
+          "frame": 103,
+          "dur": 26,
+          "pos": [
+            -1.839,
+            1.765,
+            1.093
+          ],
+          "look": [
+            -0.18,
+            1.3,
+            -4.1
+          ],
+          "fov": 43.0,
+          "roll": 0.02
+        }
+      ],
+      "actors": [
+        {
+          "id": "leo",
+          "name": "Leo",
+          "outfit": {
+            "garment": "vest",
+            "jacket": "#334155",
+            "pants": "#1e293b",
+            "boots": "#0f172a",
+            "hat": "cap",
+            "hatColor": "#1e293b",
+            "hairColor": "#451a03",
+            "glasses": "none",
+            "build": "adult"
+          },
+          "keyframes": [
+            {
+              "frame": 0,
+              "x": 0.05,
+              "y": 0.0,
+              "z": -3.5,
+              "expr": "shock",
+              "look": -0.3,
+              "facing": 0,
+              "mode": "stand",
+              "armPose": "hold_up",
+              "prop": "flashlight",
+              "scale": 1.0,
+              "speaking": true
+            },
+            {
+              "frame": 94,
+              "x": -0.05,
+              "y": 0.0,
+              "z": -3.7,
+              "expr": "grin",
+              "look": 0.2,
+              "facing": 0,
+              "mode": "stand",
+              "armPose": "hold_up",
+              "prop": "cash",
+              "scale": 1.0,
+              "speaking": true
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "stash_duffel",
+          "kind": "duffel",
+          "x": -0.75,
+          "y": 0.05,
+          "z": -5.5,
+          "scale": 1.35,
+          "appearFrame": 0
+        }
+      ],
+      "fx": [
+        {
+          "kind": "money",
+          "startFrame": 66,
+          "durFrames": 42,
+          "x": -0.55,
+          "y": 1.45,
+          "z": -4.6,
+          "scale": 1.0,
+          "color": "#22c55e"
+        },
+        {
+          "kind": "shock",
+          "startFrame": 23,
+          "durFrames": 24,
+          "x": 0.45,
+          "y": 1.65,
+          "z": -3.5,
+          "scale": 0.85,
+          "color": "#facc15"
+        }
+      ],
+      "hudPill": {
+        "leftLabel": "STASH",
+        "leftValue": "BROKEN WALL",
+        "rightLabel": "CASH",
+        "rightValue": "$4.8M",
+        "accent": "#22c55e"
+      }
+    },
+    {
+      "id": "shot_2",
+      "startFrame": 188,
+      "endFrame": 377,
+      "set": "bedroom_night",
+      "mood": "night_neon",
+      "dofInf": 6.0,
+      "focusPoint": [
+        -0.3,
+        1.35,
+        -1.6
+      ],
+      "flashOnEnter": false,
+      "crossfadeFrames": 6,
+      "camKeys": [
+        {
+          "frame": 188,
+          "dur": 0,
+          "pos": [
+            0.364,
+            1.769,
+            5.345
+          ],
+          "look": [
+            0.309,
+            1.3,
+            -2.5
+          ],
+          "fov": 46.0,
+          "pushRate": 0.002
+        }
+      ],
+      "actors": [
+        {
+          "id": "leo",
+          "name": "Leo",
+          "outfit": {
+            "garment": "vest",
+            "jacket": "#334155",
+            "pants": "#1e293b",
+            "boots": "#0f172a",
+            "hat": "cap",
+            "hatColor": "#1e293b",
+            "hairColor": "#451a03",
+            "glasses": "none",
+            "build": "adult"
+          },
+          "keyframes": [
+            {
+              "frame": 188,
+              "x": 0.72,
+              "y": 0.0,
+              "z": -0.9,
+              "expr": "calculating",
+              "look": -0.5,
+              "facing": -1,
+              "mode": "stand",
+              "armPose": "idle",
+              "prop": "phone",
+              "scale": 1.0,
+              "speaking": true
+            },
+            {
+              "frame": 301,
+              "x": 0.65,
+              "y": 0.0,
+              "z": -0.8,
+              "expr": "shock",
+              "look": -0.7,
+              "facing": -1,
+              "mode": "stroll",
+              "armPose": "hold_up",
+              "prop": "phone",
+              "scale": 1.0,
+              "speaking": true
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "bed_duffel",
+          "kind": "duffel",
+          "x": 2.9,
+          "y": 0.68,
+          "z": -2.2,
+          "scale": 1.1
+        }
+      ],
+      "fx": [
+        {
+          "kind": "sweat",
+          "startFrame": 292,
+          "durFrames": 30,
+          "x": 1.145,
+          "y": 1.65,
+          "z": -0.8,
+          "scale": 0.85,
+          "color": "#7dd3fc"
+        }
+      ],
+      "screenData": {
+        "title": "SERIAL TRACE",
+        "value": "$4,800,000",
+        "sub": "STATUS: SILENT BEACON ACTIVE",
+        "accent": "#ef4444"
+      },
+      "hudPill": {
+        "leftLabel": "TRACE",
+        "leftValue": "PINGING",
+        "rightLabel": "ALERT",
+        "rightValue": "CRITICAL",
+        "accent": "#ef4444"
+      }
+    },
+    {
+      "id": "shot_3",
+      "startFrame": 377,
+      "endFrame": 581,
+      "set": "city_street",
+      "mood": "night_neon",
+      "dofInf": 7.0,
+      "focusPoint": [
+        -0.4,
+        1.25,
+        -4.0
+      ],
+      "flashOnEnter": true,
+      "crossfadeFrames": 0,
+      "camKeys": [
+        {
+          "frame": 377,
+          "dur": 0,
+          "pos": [
+            -2.2,
+            1.55,
+            2.0
+          ],
+          "look": [
+            -0.4,
+            1.15,
+            -4.4
+          ],
+          "fov": 46.0,
+          "pushRate": 0.002
+        },
+        {
+          "frame": 479,
+          "dur": 24,
+          "pos": [
+            -1.719,
+            1.591,
+            2.856
+          ],
+          "look": [
+            -0.945,
+            1.2,
+            -4.4
+          ],
+          "fov": 42.0
+        }
+      ],
+      "actors": [
+        {
+          "id": "agent_v",
+          "name": "Agent V",
+          "outfit": {
+            "garment": "suit",
+            "jacket": "#0f172a",
+            "pants": "#090d16",
+            "boots": "#05070c",
+            "tieColor": "#ef4444",
+            "badgeText": "OPS",
+            "hat": "fedora",
+            "hatColor": "#111827",
+            "glasses": "aviators",
+            "build": "stout"
+          },
+          "keyframes": [
+            {
+              "frame": 377,
+              "x": -1.35,
+              "y": 0.0,
+              "z": -3.2,
+              "expr": "stern",
+              "look": 0.4,
+              "facing": 1,
+              "mode": "stand",
+              "armPose": "point",
+              "prop": "scanner",
+              "scale": 1.0,
+              "speaking": false
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "sedan",
+          "kind": "car",
+          "x": 0.55,
+          "y": 0.0,
+          "z": -4.6,
+          "scale": 1.15,
+          "rotY": 0.18,
+          "color": "#111827",
+          "appearFrame": 377
+        },
+        {
+          "id": "street_scan",
+          "kind": "scanner_cone",
+          "x": -0.95,
+          "y": 0.2,
+          "z": -3.2,
+          "scale": 1.2,
+          "accent": "#ef4444"
+        }
+      ],
+      "fx": [
+        {
+          "kind": "radar",
+          "startFrame": 428,
+          "durFrames": 54,
+          "x": -0.95,
+          "y": 1.45,
+          "z": -3.1,
+          "scale": 1.4,
+          "color": "#ef4444"
+        }
+      ],
+      "hudPill": {
+        "leftLabel": "TIME",
+        "leftValue": "02:14 AM",
+        "rightLabel": "SCAN",
+        "rightValue": "THERMAL",
+        "accent": "#ef4444"
+      }
+    },
+    {
+      "id": "shot_4",
+      "startFrame": 581,
+      "endFrame": 767,
+      "set": "car_interior",
+      "mood": "night_neon",
+      "dofInf": 5.0,
+      "focusPoint": [
+        0.0,
+        1.25,
+        0.4
+      ],
+      "flashOnEnter": false,
+      "crossfadeFrames": 6,
+      "camKeys": [
+        {
+          "frame": 581,
+          "dur": 0,
+          "pos": [
+            0.0,
+            1.652,
+            5.81
+          ],
+          "look": [
+            0.0,
+            1.2,
+            -0.5
+          ],
+          "fov": 48.0,
+          "pushRate": 0.0018
+        }
+      ],
+      "actors": [
+        {
+          "id": "driver_k",
+          "name": "Driver",
+          "outfit": {
+            "garment": "coat",
+            "jacket": "#1e293b",
+            "pants": "#0f172a",
+            "boots": "#090d16",
+            "hat": "beanie",
+            "hatColor": "#334155",
+            "glasses": "nvg",
+            "build": "adult"
+          },
+          "keyframes": [
+            {
+              "frame": 581,
+              "x": -0.68,
+              "y": 0.34,
+              "z": 0.55,
+              "expr": "calculating",
+              "look": 0.2,
+              "facing": 0,
+              "mode": "sit",
+              "armPose": "idle",
+              "prop": null,
+              "scale": 1.0,
+              "speaking": false
+            }
+          ]
+        },
+        {
+          "id": "agent_v",
+          "name": "Agent V",
+          "outfit": {
+            "garment": "suit",
+            "jacket": "#0f172a",
+            "pants": "#090d16",
+            "boots": "#05070c",
+            "tieColor": "#ef4444",
+            "badgeText": "OPS",
+            "hat": "fedora",
+            "hatColor": "#111827",
+            "glasses": "aviators",
+            "build": "stout"
+          },
+          "keyframes": [
+            {
+              "frame": 581,
+              "x": 0.68,
+              "y": 0.34,
+              "z": 0.55,
+              "expr": "smirk",
+              "look": -0.4,
+              "facing": -1,
+              "mode": "sit",
+              "armPose": "idle",
+              "prop": "scanner",
+              "scale": 1.0,
+              "speaking": false
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "dash_screen",
+          "kind": "screen",
+          "x": 0.0,
+          "y": 0.82,
+          "z": -0.42,
+          "scale": 0.42,
+          "label": "TARGET",
+          "value": "BEDROOM",
+          "accent": "#ef4444"
+        }
+      ],
+      "fx": [],
+      "hudPill": {
+        "leftLabel": "HEAT LOCK",
+        "leftValue": "ACTIVE",
+        "rightLabel": "SIGNAL",
+        "rightValue": "98.6%",
+        "accent": "#38bdf8"
+      }
+    },
+    {
+      "id": "shot_5",
+      "startFrame": 767,
+      "endFrame": 976,
+      "set": "house_patio",
+      "mood": "night_neon",
+      "dofInf": 6.0,
+      "focusPoint": [
+        0.1,
+        -2.5,
+        1.4
+      ],
+      "flashOnEnter": true,
+      "crossfadeFrames": 0,
+      "camKeys": [
+        {
+          "frame": 767,
+          "dur": 0,
+          "pos": [
+            0.195,
+            -0.559,
+            7.037
+          ],
+          "look": [
+            -0.204,
+            -2.25,
+            1.4
+          ],
+          "fov": 46.0,
+          "pushRate": 0.002
+        }
+      ],
+      "actors": [
+        {
+          "id": "leo",
+          "name": "Leo",
+          "outfit": {
+            "garment": "vest",
+            "jacket": "#334155",
+            "pants": "#1e293b",
+            "boots": "#0f172a",
+            "hat": "cap",
+            "hatColor": "#1e293b",
+            "hairColor": "#451a03",
+            "glasses": "none",
+            "build": "adult"
+          },
+          "keyframes": [
+            {
+              "frame": 767,
+              "x": -0.55,
+              "y": -3.4,
+              "z": 1.3,
+              "expr": "calculating",
+              "look": 0.5,
+              "facing": 1,
+              "mode": "stand",
+              "armPose": "hold_up",
+              "prop": "briefcase",
+              "scale": 1.0,
+              "speaking": true
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "vault_safe",
+          "kind": "safe",
+          "x": 0.85,
+          "y": -3.4,
+          "z": 1.3,
+          "scale": 0.9,
+          "accent": "#38bdf8",
+          "appearFrame": 767
+        },
+        {
+          "id": "patio_scan",
+          "kind": "scanner_cone",
+          "x": 0.0,
+          "y": 0.05,
+          "z": 1.2,
+          "scale": 1.6,
+          "accent": "#38bdf8"
+        }
+      ],
+      "fx": [
+        {
+          "kind": "burst",
+          "startFrame": 830,
+          "durFrames": 27,
+          "x": 0.85,
+          "y": -2.15,
+          "z": 1.3,
+          "scale": 0.9,
+          "color": "#38bdf8"
+        }
+      ],
+      "hudPill": {
+        "leftLabel": "DEPTH",
+        "leftValue": "-6.0 FT",
+        "rightLabel": "SHIELDING",
+        "rightValue": "100% COLD",
+        "accent": "#38bdf8"
+      }
+    },
+    {
+      "id": "shot_6",
+      "startFrame": 976,
+      "endFrame": 1193,
+      "set": "corridor_vault",
+      "mood": "night_neon",
+      "dofInf": 6.0,
+      "focusPoint": [
+        0.0,
+        1.3,
+        -2.5
+      ],
+      "flashOnEnter": true,
+      "crossfadeFrames": 0,
+      "camKeys": [
+        {
+          "frame": 976,
+          "dur": 0,
+          "pos": [
+            0.25,
+            1.65,
+            3.6
+          ],
+          "look": [
+            0.0,
+            1.85,
+            -2.5
+          ],
+          "fov": 44.0,
+          "pushRate": 0.0015
+        }
+      ],
+      "actors": [
+        {
+          "id": "leo",
+          "name": "Leo",
+          "outfit": {
+            "garment": "vest",
+            "jacket": "#334155",
+            "pants": "#1e293b",
+            "boots": "#0f172a",
+            "hat": "cap",
+            "hatColor": "#1e293b",
+            "hairColor": "#451a03",
+            "glasses": "none",
+            "build": "adult"
+          },
+          "keyframes": [
+            {
+              "frame": 976,
+              "x": -0.6,
+              "y": 0.0,
+              "z": -1.8,
+              "expr": "shock",
+              "look": 0.6,
+              "facing": 1,
+              "mode": "stand",
+              "armPose": "hold_up",
+              "prop": "briefcase",
+              "scale": 1.0,
+              "speaking": true
+            }
+          ]
+        },
+        {
+          "id": "agent_v",
+          "name": "Agent V",
+          "outfit": {
+            "garment": "suit",
+            "jacket": "#0f172a",
+            "pants": "#090d16",
+            "boots": "#05070c",
+            "tieColor": "#ef4444",
+            "badgeText": "OPS",
+            "hat": "fedora",
+            "hatColor": "#111827",
+            "glasses": "aviators",
+            "build": "stout"
+          },
+          "keyframes": [
+            {
+              "frame": 976,
+              "x": 0.65,
+              "y": 0.0,
+              "z": -3.2,
+              "expr": "stern",
+              "look": -0.6,
+              "facing": -1,
+              "mode": "march",
+              "armPose": "point",
+              "prop": "scanner",
+              "scale": 1.0,
+              "speaking": false
+            }
+          ]
+        }
+      ],
+      "props": [],
+      "fx": [
+        {
+          "kind": "shock",
+          "startFrame": 1005,
+          "durFrames": 33,
+          "x": -1.05,
+          "y": 1.65,
+          "z": -1.8,
+          "scale": 0.95,
+          "color": "#ef4444"
+        }
+      ],
+      "screenData": {
+        "title": "BREACH DETECTED",
+        "value": "LOCKDOWN",
+        "sub": "DECISION WINDOW: 3 SECONDS",
+        "accent": "#facc15"
+      },
+      "hudPill": {
+        "leftLabel": "THREAT",
+        "leftValue": "AT DOOR",
+        "rightLabel": "TIME",
+        "rightValue": "00:03",
+        "accent": "#ef4444"
+      }
+    }
+  ],
+  "verdict": {
+    "enabled": true,
+    "startFrame": 976,
+    "question": "DO YOU SURRENDER?",
+    "optionA": {
+      "tag": "GIVE IT UP",
+      "title": "Hand Over the $4.8M",
+      "sub": "Walk away alive, leave empty-handed",
+      "appearFrame": 997
+    },
+    "optionB": {
+      "tag": "SEAL THE VAULT",
+      "title": "Lock Yourself Underground",
+      "sub": "Risk everything inside cold steel",
+      "appearFrame": 1049
+    },
+    "cta": "COMMENT A OR B"
+  }
+}

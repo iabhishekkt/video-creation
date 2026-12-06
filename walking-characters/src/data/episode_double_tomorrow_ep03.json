@@ -1,0 +1,331 @@
+{
+  "version": "2.0.0",
+  "episodeTitle": "The Doubler's Dilemma - Episode 3: The Creator's Trap",
+  "seriesId": "doublers_dilemma",
+  "episodeNumber": 3,
+  "totalDurationSec": 46.848,
+  "fps": 30,
+  "audioFile": "audio/dt_ep03_narration.mp3",
+  "beats": [
+    {
+      "id": "beat_01_choice_consequence",
+      "startSec": 0.0,
+      "endSec": 5.5,
+      "narrationText": "You chose Option A. You spent 50,000 euros to hire the private investigator.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "TIME",
+          "value": "01:15 AM"
+        },
+        "col2": {
+          "label": "FEE",
+          "value": "\u20ac50,000"
+        },
+        "col3": {
+          "label": "STATUS",
+          "value": "SEARCHING"
+        },
+        "popBadge": {
+          "text": "-\u20ac50,000",
+          "color": "#EF4444"
+        }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "shotAngle": "medium_center",
+        "lookX": 0.0,
+        "lookY": 0.35,
+        "useRig25D": true,
+        "environment": "bedroom",
+        "environmentProps": {
+          "clockTime": "01:15 AM",
+          "lampOn": true
+        },
+        "expression": "curious",
+        "prop": "holding_phone",
+        "characterBadge": {
+          "title": "ALEX: INVESTIGATION INITIATED",
+          "subtitle": "HIRED FORENSIC TRACKER"
+        }
+      },
+      "floatingBadges": [
+        {
+          "text": "\u20ac50,000 ESCROW SENT",
+          "color": "#EF4444",
+          "triggerFrame": 45,
+          "position": "right"
+        }
+      ],
+      "sfxCues": [
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 0.1,
+          "volume": 0.9
+        },
+        {
+          "sfxId": "cash_thud",
+          "offsetSec": 1.6,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_02_dossier_call",
+      "startSec": 5.5,
+      "endSec": 11.2,
+      "narrationText": "At 2:00 A.M., the investigator calls with a classified dossier.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "TIME",
+          "value": "02:00 AM"
+        },
+        "col2": {
+          "label": "STATUS",
+          "value": "FILE UNLOCKED"
+        },
+        "col3": {
+          "label": "DOSSIER",
+          "value": "CLASSIFIED"
+        }
+      },
+      "visualScene": {
+        "type": "device_lockscreen",
+        "timeText": "02:00",
+        "appTitle": "PRIVATE INVESTIGATOR",
+        "notificationHeader": "DOSSIER: SAMUEL VANCE",
+        "notificationBody": "Confidential records decrypted. He was never broke. Stop doubling immediately.",
+        "accentColor": "#EF4444",
+        "iconSymbol": "\u26a0\ufe0f"
+      },
+      "floatingBadges": [],
+      "sfxCues": [
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 0.1,
+          "volume": 0.95
+        },
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 1.5,
+          "volume": 0.7
+        }
+      ]
+    },
+    {
+      "id": "beat_03_the_architect_reveal",
+      "startSec": 11.2,
+      "endSec": 18.0,
+      "narrationText": "Sam was never a victim. Sam was the rogue engineer who created the Doubler app.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "TARGET",
+          "value": "SAM VANCE"
+        },
+        "col2": {
+          "label": "IDENTITY",
+          "value": "APP ARCHITECT"
+        },
+        "col3": {
+          "label": "INTENT",
+          "value": "SOCIAL EXPERIMENT"
+        }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "sam_spiky",
+        "shotAngle": "closeup_face",
+        "lookX": -0.2,
+        "lookY": -0.1,
+        "useRig25D": true,
+        "environment": "office",
+        "expression": "smirking",
+        "characterBadge": {
+          "title": "SAM VANCE",
+          "subtitle": "LEAD ARCHITECT \u2022 GREED EXPERIMENT"
+        }
+      },
+      "floatingBadges": [
+        {
+          "text": "APP CREATOR IDENTIFIED",
+          "color": "#F59E0B",
+          "triggerFrame": 15,
+          "position": "left"
+        },
+        {
+          "text": "EXPERIMENT OPERATOR",
+          "color": "#EF4444",
+          "triggerFrame": 60,
+          "position": "right"
+        }
+      ],
+      "sfxCues": [
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 0.1,
+          "volume": 0.8
+        },
+        {
+          "sfxId": "stamp_slam",
+          "offsetSec": 2.8,
+          "volume": 0.9
+        }
+      ]
+    },
+    {
+      "id": "beat_04_the_drain_mechanism",
+      "startSec": 18.0,
+      "endSec": 25.5,
+      "narrationText": "The money doesn't come from thin air. Every time you double, it drains funds from innocent savings accounts.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "MECHANISM",
+          "value": "FRAUD DRAIN"
+        },
+        "col2": {
+          "label": "ACCOUNTS",
+          "value": "400 COMPROMISED"
+        },
+        "col3": {
+          "label": "SOURCE",
+          "value": "INDEPENDENT SAVINGS"
+        }
+      },
+      "visualScene": {
+        "type": "infographic_counter",
+        "theme": "dark_grid",
+        "topKicker": "ZERO-SUM FRAUD MECHANISM",
+        "headlineLabel": "TOTAL STOLEN DRAIN",
+        "giantValue": "-\u20ac131,072",
+        "blockCount": 16,
+        "stampText": "FRAUD SYNDICATE"
+      },
+      "floatingBadges": [],
+      "sfxCues": [
+        {
+          "sfxId": "counter_ticks",
+          "offsetSec": 0.2,
+          "volume": 0.85
+        },
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 2.5,
+          "volume": 0.8
+        }
+      ]
+    },
+    {
+      "id": "beat_05_the_accumulation_trap",
+      "startSec": 25.5,
+      "endSec": 33.5,
+      "narrationText": "Tomorrow your account hits 131,072 euros. But if you withdraw it, Sam's app crashes, wiping out 400 families forever.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "TOMORROW",
+          "value": "\u20ac131,072"
+        },
+        "col2": {
+          "label": "CRASH",
+          "value": "400 FAMILIES"
+        },
+        "col3": {
+          "label": "STREAK",
+          "value": "DAY 17"
+        }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "shotAngle": "closeup_face",
+        "lookX": 0.0,
+        "lookY": 0.15,
+        "useRig25D": true,
+        "environment": "bedroom",
+        "environmentProps": {
+          "clockTime": "02:45 AM",
+          "lampOn": true
+        },
+        "expression": "panicked",
+        "prop": "holding_phone",
+        "characterBadge": {
+          "title": "MORAL IMPASSE",
+          "subtitle": "WIPEOUT OF 400 FAMILIES"
+        }
+      },
+      "floatingBadges": [
+        {
+          "text": "CRASH CONTINGENCY TRIGGERED",
+          "color": "#EF4444",
+          "triggerFrame": 30,
+          "position": "left"
+        }
+      ],
+      "sfxCues": [
+        {
+          "sfxId": "cash_thud",
+          "offsetSec": 0.1,
+          "volume": 0.9
+        },
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 2.0,
+          "volume": 0.9
+        }
+      ]
+    },
+    {
+      "id": "beat_06_the_impossible_decision",
+      "startSec": 33.5,
+      "endSec": 46.848,
+      "narrationText": "What would you do? Option A: Withdraw the 131,000 euros tonight and walk away rich. Or Option B: Delete the app, save 400 families, and reset to zero. Comment A or B.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "FINAL STAKES",
+          "value": "LIFE-OR-DEATH"
+        },
+        "col2": {
+          "label": "POT",
+          "value": "\u20ac131,072"
+        },
+        "col3": {
+          "label": "TIMER",
+          "value": "00:00:59"
+        }
+      },
+      "visualScene": {
+        "type": "binary_poll_ending",
+        "questionHeader": "THE FINAL DILEMMA: GREED VS SACRIFICE",
+        "optionA": {
+          "title": "A: CASH OUT \u20ac131,072 TONIGHT",
+          "subtitle": "Walk away rich forever \u2022 400 families lose everything",
+          "color": "#EF4444"
+        },
+        "optionB": {
+          "title": "B: DELETE APP & RESET TO \u20ac0",
+          "subtitle": "Save the 400 families \u2022 Wipe your own fortune",
+          "color": "#10B981"
+        },
+        "ctaText": "WHAT WOULD YOU DO? COMMENT A OR B"
+      },
+      "floatingBadges": [],
+      "sfxCues": [
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 0.1,
+          "volume": 0.95
+        },
+        {
+          "sfxId": "button_pop",
+          "offsetSec": 1.8,
+          "volume": 0.8
+        }
+      ]
+    }
+  ]
+}

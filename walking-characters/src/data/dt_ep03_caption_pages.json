@@ -1,0 +1,936 @@
+[
+  {
+    "pageIndex": 0,
+    "beatId": "beat_01_choice_consequence",
+    "startSec": 0.0,
+    "endSec": 1.41,
+    "startFrame": 0,
+    "endFrame": 42,
+    "fullText": "You chose Option A.",
+    "words": [
+      {
+        "text": "You",
+        "startSec": 0.0,
+        "endSec": 0.25,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "chose",
+        "startSec": 0.18,
+        "endSec": 0.52,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Option",
+        "startSec": 0.52,
+        "endSec": 0.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "A.",
+        "startSec": 0.9,
+        "endSec": 1.16,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 1,
+    "beatId": "beat_01_choice_consequence",
+    "startSec": 1.44,
+    "endSec": 3.88,
+    "startFrame": 43,
+    "endFrame": 116,
+    "fullText": "You spent 50,000 euros to hire",
+    "words": [
+      {
+        "text": "You",
+        "startSec": 1.44,
+        "endSec": 1.72,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "spent",
+        "startSec": 1.72,
+        "endSec": 2.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "50,000",
+        "startSec": 2.0,
+        "endSec": 2.42,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "euros",
+        "startSec": 2.86,
+        "endSec": 3.12,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 3.12,
+        "endSec": 3.52,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "hire",
+        "startSec": 3.52,
+        "endSec": 3.88,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 2,
+    "beatId": "beat_01_choice_consequence",
+    "startSec": 3.88,
+    "endSec": 5.5,
+    "startFrame": 116,
+    "endFrame": 165,
+    "fullText": "the private investigator.",
+    "words": [
+      {
+        "text": "the",
+        "startSec": 3.88,
+        "endSec": 4.13,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "private",
+        "startSec": 4.1,
+        "endSec": 4.46,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "investigator.",
+        "startSec": 4.46,
+        "endSec": 5.18,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 3,
+    "beatId": "beat_02_dossier_call",
+    "startSec": 5.8,
+    "endSec": 6.9,
+    "startFrame": 174,
+    "endFrame": 207,
+    "fullText": "At 2:00 A.",
+    "words": [
+      {
+        "text": "At",
+        "startSec": 5.8,
+        "endSec": 6.05,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "2:00",
+        "startSec": 6.1,
+        "endSec": 6.45,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "A.",
+        "startSec": 6.5,
+        "endSec": 6.85,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 4,
+    "beatId": "beat_02_dossier_call",
+    "startSec": 6.9,
+    "endSec": 9.3,
+    "startFrame": 207,
+    "endFrame": 279,
+    "fullText": "M., the investigator calls with a",
+    "words": [
+      {
+        "text": "M.,",
+        "startSec": 6.9,
+        "endSec": 7.25,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 7.3,
+        "endSec": 7.65,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "investigator",
+        "startSec": 7.7,
+        "endSec": 8.05,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "calls",
+        "startSec": 8.1,
+        "endSec": 8.45,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "with",
+        "startSec": 8.5,
+        "endSec": 8.85,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "a",
+        "startSec": 8.9,
+        "endSec": 9.25,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 5,
+    "beatId": "beat_02_dossier_call",
+    "startSec": 9.3,
+    "endSec": 11.2,
+    "startFrame": 279,
+    "endFrame": 336,
+    "fullText": "classified dossier.",
+    "words": [
+      {
+        "text": "classified",
+        "startSec": 9.3,
+        "endSec": 9.65,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "dossier.",
+        "startSec": 9.7,
+        "endSec": 10.05,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 6,
+    "beatId": "beat_03_the_architect_reveal",
+    "startSec": 12.1,
+    "endSec": 13.87,
+    "startFrame": 363,
+    "endFrame": 416,
+    "fullText": "Sam was never a victim.",
+    "words": [
+      {
+        "text": "Sam",
+        "startSec": 12.1,
+        "endSec": 12.36,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "was",
+        "startSec": 12.36,
+        "endSec": 12.62,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "never",
+        "startSec": 12.67,
+        "endSec": 13.02,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "a",
+        "startSec": 13.07,
+        "endSec": 13.42,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "victim.",
+        "startSec": 13.47,
+        "endSec": 13.82,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 7,
+    "beatId": "beat_03_the_architect_reveal",
+    "startSec": 13.87,
+    "endSec": 16.27,
+    "startFrame": 416,
+    "endFrame": 488,
+    "fullText": "Sam was the rogue engineer who",
+    "words": [
+      {
+        "text": "Sam",
+        "startSec": 13.87,
+        "endSec": 14.22,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "was",
+        "startSec": 14.27,
+        "endSec": 14.62,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 14.67,
+        "endSec": 15.02,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "rogue",
+        "startSec": 15.07,
+        "endSec": 15.42,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "engineer",
+        "startSec": 15.47,
+        "endSec": 15.82,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "who",
+        "startSec": 15.87,
+        "endSec": 16.22,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 8,
+    "beatId": "beat_03_the_architect_reveal",
+    "startSec": 16.27,
+    "endSec": 18.0,
+    "startFrame": 488,
+    "endFrame": 540,
+    "fullText": "created the Doubler app.",
+    "words": [
+      {
+        "text": "created",
+        "startSec": 16.27,
+        "endSec": 16.62,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 16.67,
+        "endSec": 17.02,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Doubler",
+        "startSec": 17.07,
+        "endSec": 17.42,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "app.",
+        "startSec": 17.47,
+        "endSec": 17.82,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 9,
+    "beatId": "beat_04_the_drain_mechanism",
+    "startSec": 18.05,
+    "endSec": 20.45,
+    "startFrame": 542,
+    "endFrame": 614,
+    "fullText": "The money doesn't come from thin",
+    "words": [
+      {
+        "text": "The",
+        "startSec": 18.05,
+        "endSec": 18.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "money",
+        "startSec": 18.45,
+        "endSec": 18.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "doesn't",
+        "startSec": 18.85,
+        "endSec": 19.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "come",
+        "startSec": 19.25,
+        "endSec": 19.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "from",
+        "startSec": 19.65,
+        "endSec": 20.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "thin",
+        "startSec": 20.05,
+        "endSec": 20.4,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 10,
+    "beatId": "beat_04_the_drain_mechanism",
+    "startSec": 20.45,
+    "endSec": 20.85,
+    "startFrame": 614,
+    "endFrame": 626,
+    "fullText": "air.",
+    "words": [
+      {
+        "text": "air.",
+        "startSec": 20.45,
+        "endSec": 20.8,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 11,
+    "beatId": "beat_04_the_drain_mechanism",
+    "startSec": 20.85,
+    "endSec": 23.25,
+    "startFrame": 626,
+    "endFrame": 698,
+    "fullText": "Every time you double, it drains",
+    "words": [
+      {
+        "text": "Every",
+        "startSec": 20.85,
+        "endSec": 21.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "time",
+        "startSec": 21.25,
+        "endSec": 21.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 21.65,
+        "endSec": 22.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "double,",
+        "startSec": 22.05,
+        "endSec": 22.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "it",
+        "startSec": 22.45,
+        "endSec": 22.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "drains",
+        "startSec": 22.85,
+        "endSec": 23.2,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 12,
+    "beatId": "beat_04_the_drain_mechanism",
+    "startSec": 23.25,
+    "endSec": 24.85,
+    "startFrame": 698,
+    "endFrame": 746,
+    "fullText": "funds from innocent savings",
+    "words": [
+      {
+        "text": "funds",
+        "startSec": 23.25,
+        "endSec": 23.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "from",
+        "startSec": 23.65,
+        "endSec": 24.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "innocent",
+        "startSec": 24.05,
+        "endSec": 24.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "savings",
+        "startSec": 24.45,
+        "endSec": 24.8,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 13,
+    "beatId": "beat_04_the_drain_mechanism",
+    "startSec": 24.85,
+    "endSec": 25.5,
+    "startFrame": 746,
+    "endFrame": 765,
+    "fullText": "accounts.",
+    "words": [
+      {
+        "text": "accounts.",
+        "startSec": 24.85,
+        "endSec": 25.2,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 14,
+    "beatId": "beat_05_the_accumulation_trap",
+    "startSec": 25.55,
+    "endSec": 27.55,
+    "startFrame": 766,
+    "endFrame": 826,
+    "fullText": "Tomorrow your account hits 131,072",
+    "words": [
+      {
+        "text": "Tomorrow",
+        "startSec": 25.55,
+        "endSec": 25.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "your",
+        "startSec": 25.95,
+        "endSec": 26.3,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "account",
+        "startSec": 26.35,
+        "endSec": 26.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "hits",
+        "startSec": 26.75,
+        "endSec": 27.1,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "131,072",
+        "startSec": 27.15,
+        "endSec": 27.5,
+        "isCurrencyOrNumber": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 15,
+    "beatId": "beat_05_the_accumulation_trap",
+    "startSec": 27.55,
+    "endSec": 27.95,
+    "startFrame": 826,
+    "endFrame": 838,
+    "fullText": "euros.",
+    "words": [
+      {
+        "text": "euros.",
+        "startSec": 27.55,
+        "endSec": 27.9,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 16,
+    "beatId": "beat_05_the_accumulation_trap",
+    "startSec": 27.95,
+    "endSec": 30.35,
+    "startFrame": 838,
+    "endFrame": 910,
+    "fullText": "But if you withdraw it, Sam's",
+    "words": [
+      {
+        "text": "But",
+        "startSec": 27.95,
+        "endSec": 28.3,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "if",
+        "startSec": 28.35,
+        "endSec": 28.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 28.75,
+        "endSec": 29.1,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "withdraw",
+        "startSec": 29.15,
+        "endSec": 29.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "it,",
+        "startSec": 29.55,
+        "endSec": 29.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Sam's",
+        "startSec": 29.95,
+        "endSec": 30.3,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 17,
+    "beatId": "beat_05_the_accumulation_trap",
+    "startSec": 30.35,
+    "endSec": 32.35,
+    "startFrame": 910,
+    "endFrame": 970,
+    "fullText": "app crashes, wiping out 400",
+    "words": [
+      {
+        "text": "app",
+        "startSec": 30.35,
+        "endSec": 30.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "crashes,",
+        "startSec": 30.75,
+        "endSec": 31.1,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "wiping",
+        "startSec": 31.15,
+        "endSec": 31.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "out",
+        "startSec": 31.55,
+        "endSec": 31.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "400",
+        "startSec": 31.95,
+        "endSec": 32.3,
+        "isCurrencyOrNumber": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 18,
+    "beatId": "beat_05_the_accumulation_trap",
+    "startSec": 32.35,
+    "endSec": 33.5,
+    "startFrame": 970,
+    "endFrame": 1005,
+    "fullText": "families forever.",
+    "words": [
+      {
+        "text": "families",
+        "startSec": 32.35,
+        "endSec": 32.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "forever.",
+        "startSec": 32.75,
+        "endSec": 33.1,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 19,
+    "beatId": "beat_06_the_impossible_decision",
+    "startSec": 33.72,
+    "endSec": 35.33,
+    "startFrame": 1012,
+    "endFrame": 1060,
+    "fullText": "What would you do?",
+    "words": [
+      {
+        "text": "What",
+        "startSec": 33.72,
+        "endSec": 34.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "would",
+        "startSec": 34.13,
+        "endSec": 34.48,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 34.53,
+        "endSec": 34.88,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "do?",
+        "startSec": 34.93,
+        "endSec": 35.28,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 20,
+    "beatId": "beat_06_the_impossible_decision",
+    "startSec": 35.33,
+    "endSec": 37.33,
+    "startFrame": 1060,
+    "endFrame": 1120,
+    "fullText": "Option A: Withdraw the 131,000",
+    "words": [
+      {
+        "text": "Option",
+        "startSec": 35.33,
+        "endSec": 35.68,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "A:",
+        "startSec": 35.73,
+        "endSec": 36.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Withdraw",
+        "startSec": 36.13,
+        "endSec": 36.48,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 36.53,
+        "endSec": 36.88,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "131,000",
+        "startSec": 36.93,
+        "endSec": 37.28,
+        "isCurrencyOrNumber": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 21,
+    "beatId": "beat_06_the_impossible_decision",
+    "startSec": 37.33,
+    "endSec": 39.73,
+    "startFrame": 1120,
+    "endFrame": 1192,
+    "fullText": "euros tonight and walk away rich.",
+    "words": [
+      {
+        "text": "euros",
+        "startSec": 37.33,
+        "endSec": 37.68,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "tonight",
+        "startSec": 37.73,
+        "endSec": 38.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "and",
+        "startSec": 38.13,
+        "endSec": 38.48,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "walk",
+        "startSec": 38.53,
+        "endSec": 38.88,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "away",
+        "startSec": 38.93,
+        "endSec": 39.28,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "rich.",
+        "startSec": 39.33,
+        "endSec": 39.68,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 22,
+    "beatId": "beat_06_the_impossible_decision",
+    "startSec": 39.73,
+    "endSec": 42.13,
+    "startFrame": 1192,
+    "endFrame": 1264,
+    "fullText": "Or Option B: Delete the app,",
+    "words": [
+      {
+        "text": "Or",
+        "startSec": 39.73,
+        "endSec": 40.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Option",
+        "startSec": 40.13,
+        "endSec": 40.48,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "B:",
+        "startSec": 40.53,
+        "endSec": 40.88,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Delete",
+        "startSec": 40.93,
+        "endSec": 41.28,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 41.33,
+        "endSec": 41.68,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "app,",
+        "startSec": 41.73,
+        "endSec": 42.08,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 23,
+    "beatId": "beat_06_the_impossible_decision",
+    "startSec": 42.13,
+    "endSec": 44.53,
+    "startFrame": 1264,
+    "endFrame": 1336,
+    "fullText": "save 400 families, and reset to",
+    "words": [
+      {
+        "text": "save",
+        "startSec": 42.13,
+        "endSec": 42.48,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "400",
+        "startSec": 42.53,
+        "endSec": 42.88,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "families,",
+        "startSec": 42.93,
+        "endSec": 43.28,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "and",
+        "startSec": 43.33,
+        "endSec": 43.68,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "reset",
+        "startSec": 43.73,
+        "endSec": 44.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 44.13,
+        "endSec": 44.48,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 24,
+    "beatId": "beat_06_the_impossible_decision",
+    "startSec": 44.53,
+    "endSec": 44.93,
+    "startFrame": 1336,
+    "endFrame": 1348,
+    "fullText": "zero.",
+    "words": [
+      {
+        "text": "zero.",
+        "startSec": 44.53,
+        "endSec": 44.88,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 25,
+    "beatId": "beat_06_the_impossible_decision",
+    "startSec": 44.93,
+    "endSec": 46.848,
+    "startFrame": 1348,
+    "endFrame": 1405,
+    "fullText": "Comment A or B.",
+    "words": [
+      {
+        "text": "Comment",
+        "startSec": 44.93,
+        "endSec": 45.28,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "A",
+        "startSec": 45.33,
+        "endSec": 45.68,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "or",
+        "startSec": 45.73,
+        "endSec": 46.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "B.",
+        "startSec": 46.13,
+        "endSec": 46.48,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  }
+]

@@ -1,0 +1,550 @@
+{
+  "totalDuration": 46.848,
+  "words": [
+    {
+      "word": "You",
+      "start": 0.0,
+      "end": 0.18
+    },
+    {
+      "word": "chose",
+      "start": 0.18,
+      "end": 0.52
+    },
+    {
+      "word": "option",
+      "start": 0.52,
+      "end": 0.9
+    },
+    {
+      "word": "A.",
+      "start": 0.9,
+      "end": 1.16
+    },
+    {
+      "word": "You",
+      "start": 1.44,
+      "end": 1.72
+    },
+    {
+      "word": "spent",
+      "start": 1.72,
+      "end": 2.0
+    },
+    {
+      "word": "50",
+      "start": 2.0,
+      "end": 2.42
+    },
+    {
+      "word": ",000",
+      "start": 2.42,
+      "end": 2.86
+    },
+    {
+      "word": "euros",
+      "start": 2.86,
+      "end": 3.12
+    },
+    {
+      "word": "to",
+      "start": 3.12,
+      "end": 3.52
+    },
+    {
+      "word": "hire",
+      "start": 3.52,
+      "end": 3.88
+    },
+    {
+      "word": "the",
+      "start": 3.88,
+      "end": 4.1
+    },
+    {
+      "word": "private",
+      "start": 4.1,
+      "end": 4.46
+    },
+    {
+      "word": "investigator.",
+      "start": 4.46,
+      "end": 5.18
+    },
+    {
+      "word": "At",
+      "start": 5.8,
+      "end": 5.88
+    },
+    {
+      "word": "2am,",
+      "start": 5.88,
+      "end": 6.4
+    },
+    {
+      "word": "the",
+      "start": 6.92,
+      "end": 7.06
+    },
+    {
+      "word": "investigator",
+      "start": 7.06,
+      "end": 7.6
+    },
+    {
+      "word": "calls",
+      "start": 7.6,
+      "end": 7.98
+    },
+    {
+      "word": "with",
+      "start": 7.98,
+      "end": 8.4
+    },
+    {
+      "word": "a",
+      "start": 8.4,
+      "end": 8.48
+    },
+    {
+      "word": "classified",
+      "start": 8.48,
+      "end": 8.96
+    },
+    {
+      "word": "dossier.",
+      "start": 8.96,
+      "end": 9.56
+    },
+    {
+      "word": "Sam",
+      "start": 10.16,
+      "end": 10.32
+    },
+    {
+      "word": "was",
+      "start": 10.32,
+      "end": 10.52
+    },
+    {
+      "word": "never",
+      "start": 10.52,
+      "end": 10.86
+    },
+    {
+      "word": "a",
+      "start": 10.86,
+      "end": 11.08
+    },
+    {
+      "word": "victim.",
+      "start": 11.08,
+      "end": 11.4
+    },
+    {
+      "word": "Sam",
+      "start": 12.1,
+      "end": 12.36
+    },
+    {
+      "word": "was",
+      "start": 12.36,
+      "end": 12.62
+    },
+    {
+      "word": "the",
+      "start": 12.62,
+      "end": 12.84
+    },
+    {
+      "word": "rogue",
+      "start": 12.84,
+      "end": 13.08
+    },
+    {
+      "word": "engineer",
+      "start": 13.08,
+      "end": 13.5
+    },
+    {
+      "word": "who",
+      "start": 13.5,
+      "end": 13.88
+    },
+    {
+      "word": "created",
+      "start": 13.88,
+      "end": 14.26
+    },
+    {
+      "word": "the",
+      "start": 14.26,
+      "end": 14.46
+    },
+    {
+      "word": "doubler",
+      "start": 14.46,
+      "end": 14.8
+    },
+    {
+      "word": "app.",
+      "start": 14.8,
+      "end": 15.14
+    },
+    {
+      "word": "The",
+      "start": 15.64,
+      "end": 15.74
+    },
+    {
+      "word": "money",
+      "start": 15.74,
+      "end": 16.02
+    },
+    {
+      "word": "doesn't",
+      "start": 16.02,
+      "end": 16.38
+    },
+    {
+      "word": "come",
+      "start": 16.38,
+      "end": 16.58
+    },
+    {
+      "word": "from",
+      "start": 16.58,
+      "end": 16.88
+    },
+    {
+      "word": "thin",
+      "start": 16.88,
+      "end": 17.14
+    },
+    {
+      "word": "air.",
+      "start": 17.14,
+      "end": 17.5
+    },
+    {
+      "word": "Every",
+      "start": 18.04,
+      "end": 18.26
+    },
+    {
+      "word": "time",
+      "start": 18.26,
+      "end": 18.5
+    },
+    {
+      "word": "you",
+      "start": 18.5,
+      "end": 18.72
+    },
+    {
+      "word": "double,",
+      "start": 18.72,
+      "end": 18.98
+    },
+    {
+      "word": "it",
+      "start": 19.26,
+      "end": 19.34
+    },
+    {
+      "word": "drains",
+      "start": 19.34,
+      "end": 19.6
+    },
+    {
+      "word": "funds",
+      "start": 19.6,
+      "end": 20.08
+    },
+    {
+      "word": "from",
+      "start": 20.08,
+      "end": 20.44
+    },
+    {
+      "word": "innocent",
+      "start": 20.44,
+      "end": 20.8
+    },
+    {
+      "word": "savings",
+      "start": 20.8,
+      "end": 21.32
+    },
+    {
+      "word": "accounts.",
+      "start": 21.32,
+      "end": 21.82
+    },
+    {
+      "word": "Tomorrow",
+      "start": 22.38,
+      "end": 22.62
+    },
+    {
+      "word": "your",
+      "start": 22.62,
+      "end": 22.92
+    },
+    {
+      "word": "account",
+      "start": 22.92,
+      "end": 23.24
+    },
+    {
+      "word": "hits",
+      "start": 23.24,
+      "end": 23.6
+    },
+    {
+      "word": "131",
+      "start": 23.6,
+      "end": 24.84
+    },
+    {
+      "word": ",072",
+      "start": 24.84,
+      "end": 26.04
+    },
+    {
+      "word": "euros.",
+      "start": 26.04,
+      "end": 26.4
+    },
+    {
+      "word": "But",
+      "start": 26.4,
+      "end": 27.14
+    },
+    {
+      "word": "if",
+      "start": 27.14,
+      "end": 27.34
+    },
+    {
+      "word": "you",
+      "start": 27.34,
+      "end": 27.48
+    },
+    {
+      "word": "withdraw",
+      "start": 27.48,
+      "end": 27.84
+    },
+    {
+      "word": "it,",
+      "start": 27.84,
+      "end": 28.14
+    },
+    {
+      "word": "Sam's",
+      "start": 28.54,
+      "end": 29.02
+    },
+    {
+      "word": "app",
+      "start": 29.02,
+      "end": 29.18
+    },
+    {
+      "word": "crashes,",
+      "start": 29.18,
+      "end": 29.56
+    },
+    {
+      "word": "wiping",
+      "start": 29.9,
+      "end": 30.06
+    },
+    {
+      "word": "out",
+      "start": 30.06,
+      "end": 30.28
+    },
+    {
+      "word": "400",
+      "start": 30.28,
+      "end": 30.76
+    },
+    {
+      "word": "families",
+      "start": 30.76,
+      "end": 31.2
+    },
+    {
+      "word": "forever.",
+      "start": 31.2,
+      "end": 31.62
+    },
+    {
+      "word": "What",
+      "start": 32.16,
+      "end": 32.38
+    },
+    {
+      "word": "would",
+      "start": 32.38,
+      "end": 32.52
+    },
+    {
+      "word": "you",
+      "start": 32.52,
+      "end": 32.7
+    },
+    {
+      "word": "do?",
+      "start": 32.7,
+      "end": 32.94
+    },
+    {
+      "word": "Option",
+      "start": 33.52,
+      "end": 33.72
+    },
+    {
+      "word": "A.",
+      "start": 33.72,
+      "end": 34.08
+    },
+    {
+      "word": "Withdraw",
+      "start": 34.5,
+      "end": 35.18
+    },
+    {
+      "word": "the",
+      "start": 35.18,
+      "end": 35.4
+    },
+    {
+      "word": "131",
+      "start": 35.4,
+      "end": 36.32
+    },
+    {
+      "word": ",000",
+      "start": 36.32,
+      "end": 36.82
+    },
+    {
+      "word": "euros",
+      "start": 36.82,
+      "end": 37.04
+    },
+    {
+      "word": "tonight",
+      "start": 37.04,
+      "end": 37.44
+    },
+    {
+      "word": "and",
+      "start": 37.44,
+      "end": 37.78
+    },
+    {
+      "word": "walk",
+      "start": 37.78,
+      "end": 37.98
+    },
+    {
+      "word": "away",
+      "start": 37.98,
+      "end": 38.32
+    },
+    {
+      "word": "rich.",
+      "start": 38.32,
+      "end": 38.76
+    },
+    {
+      "word": "Or",
+      "start": 39.24,
+      "end": 39.38
+    },
+    {
+      "word": "option",
+      "start": 39.38,
+      "end": 39.8
+    },
+    {
+      "word": "B.",
+      "start": 39.8,
+      "end": 40.12
+    },
+    {
+      "word": "Delete",
+      "start": 40.84,
+      "end": 41.08
+    },
+    {
+      "word": "the",
+      "start": 41.08,
+      "end": 41.34
+    },
+    {
+      "word": "app,",
+      "start": 41.34,
+      "end": 41.58
+    },
+    {
+      "word": "save",
+      "start": 42.06,
+      "end": 42.32
+    },
+    {
+      "word": "400",
+      "start": 42.32,
+      "end": 42.86
+    },
+    {
+      "word": "families,",
+      "start": 42.86,
+      "end": 43.34
+    },
+    {
+      "word": "and",
+      "start": 43.68,
+      "end": 43.9
+    },
+    {
+      "word": "reset",
+      "start": 43.9,
+      "end": 44.24
+    },
+    {
+      "word": "to",
+      "start": 44.24,
+      "end": 44.52
+    },
+    {
+      "word": "zero.",
+      "start": 44.52,
+      "end": 44.8
+    },
+    {
+      "word": "Comment",
+      "start": 45.36,
+      "end": 45.6
+    },
+    {
+      "word": "A",
+      "start": 45.6,
+      "end": 45.92
+    },
+    {
+      "word": "or",
+      "start": 45.92,
+      "end": 46.16
+    },
+    {
+      "word": "B.",
+      "start": 46.16,
+      "end": 46.38
+    }
+  ]
+}

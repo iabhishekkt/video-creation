@@ -1,0 +1,1805 @@
+{
+  "totalWords": 187,
+  "totalChunks": 75,
+  "words": [
+    {
+      "word": "At",
+      "start": 0.0,
+      "end": 0.48
+    },
+    {
+      "word": "3",
+      "start": 0.48,
+      "end": 0.82
+    },
+    {
+      "word": "am,",
+      "start": 0.82,
+      "end": 1.24
+    },
+    {
+      "word": "a",
+      "start": 1.66,
+      "end": 1.8
+    },
+    {
+      "word": "solid",
+      "start": 1.8,
+      "end": 2.0
+    },
+    {
+      "word": "black",
+      "start": 2.0,
+      "end": 2.38
+    },
+    {
+      "word": "card",
+      "start": 2.38,
+      "end": 2.58
+    },
+    {
+      "word": "appears",
+      "start": 2.58,
+      "end": 2.98
+    },
+    {
+      "word": "on",
+      "start": 2.98,
+      "end": 3.16
+    },
+    {
+      "word": "your",
+      "start": 3.16,
+      "end": 3.34
+    },
+    {
+      "word": "kitchen",
+      "start": 3.34,
+      "end": 3.6
+    },
+    {
+      "word": "counter.",
+      "start": 3.6,
+      "end": 4.3
+    },
+    {
+      "word": "No",
+      "start": 5.34,
+      "end": 5.36
+    },
+    {
+      "word": "name.",
+      "start": 5.36,
+      "end": 5.86
+    },
+    {
+      "word": "No",
+      "start": 6.86,
+      "end": 7.08
+    },
+    {
+      "word": "chip.",
+      "start": 7.08,
+      "end": 7.48
+    },
+    {
+      "word": "Just",
+      "start": 8.36,
+      "end": 8.68
+    },
+    {
+      "word": "one",
+      "start": 8.68,
+      "end": 8.92
+    },
+    {
+      "word": "rule",
+      "start": 8.92,
+      "end": 9.14
+    },
+    {
+      "word": "on",
+      "start": 9.14,
+      "end": 9.32
+    },
+    {
+      "word": "the",
+      "start": 9.32,
+      "end": 9.48
+    },
+    {
+      "word": "back.",
+      "start": 9.48,
+      "end": 9.82
+    },
+    {
+      "word": "Swipe",
+      "start": 10.14,
+      "end": 10.4
+    },
+    {
+      "word": "for",
+      "start": 10.4,
+      "end": 10.64
+    },
+    {
+      "word": "any",
+      "start": 10.64,
+      "end": 10.82
+    },
+    {
+      "word": "amount",
+      "start": 10.82,
+      "end": 11.14
+    },
+    {
+      "word": "up",
+      "start": 11.14,
+      "end": 11.4
+    },
+    {
+      "word": "to",
+      "start": 11.4,
+      "end": 11.7
+    },
+    {
+      "word": "$50",
+      "start": 11.7,
+      "end": 11.92
+    },
+    {
+      "word": ",000.",
+      "start": 11.92,
+      "end": 12.86
+    },
+    {
+      "word": "It",
+      "start": 13.68,
+      "end": 13.9
+    },
+    {
+      "word": "never",
+      "start": 13.9,
+      "end": 14.18
+    },
+    {
+      "word": "declines.",
+      "start": 14.18,
+      "end": 14.76
+    },
+    {
+      "word": "Day",
+      "start": 15.86,
+      "end": 16.14
+    },
+    {
+      "word": "1.",
+      "start": 16.14,
+      "end": 16.46
+    },
+    {
+      "word": "You",
+      "start": 16.58,
+      "end": 16.82
+    },
+    {
+      "word": "tested",
+      "start": 16.82,
+      "end": 17.1
+    },
+    {
+      "word": "at",
+      "start": 17.1,
+      "end": 17.38
+    },
+    {
+      "word": "an",
+      "start": 17.38,
+      "end": 17.64
+    },
+    {
+      "word": "ATM,",
+      "start": 17.64,
+      "end": 18.1
+    },
+    {
+      "word": "$500",
+      "start": 18.66,
+      "end": 19.12
+    },
+    {
+      "word": "cash.",
+      "start": 19.12,
+      "end": 20.06
+    },
+    {
+      "word": "For",
+      "start": 20.88,
+      "end": 21.12
+    },
+    {
+      "word": "clean",
+      "start": 21.12,
+      "end": 21.42
+    },
+    {
+      "word": "hundred",
+      "start": 21.42,
+      "end": 21.8
+    },
+    {
+      "word": "dollar",
+      "start": 21.8,
+      "end": 22.12
+    },
+    {
+      "word": "bills",
+      "start": 22.12,
+      "end": 22.44
+    },
+    {
+      "word": "spit",
+      "start": 22.44,
+      "end": 22.66
+    },
+    {
+      "word": "out.",
+      "start": 22.66,
+      "end": 23.26
+    },
+    {
+      "word": "You",
+      "start": 24.02,
+      "end": 24.26
+    },
+    {
+      "word": "laugh.",
+      "start": 24.26,
+      "end": 24.68
+    },
+    {
+      "word": "You",
+      "start": 25.56,
+      "end": 25.88
+    },
+    {
+      "word": "pay",
+      "start": 25.88,
+      "end": 26.12
+    },
+    {
+      "word": "off",
+      "start": 26.12,
+      "end": 26.34
+    },
+    {
+      "word": "your",
+      "start": 26.34,
+      "end": 26.58
+    },
+    {
+      "word": "rent,",
+      "start": 26.58,
+      "end": 26.86
+    },
+    {
+      "word": "clear",
+      "start": 27.16,
+      "end": 27.34
+    },
+    {
+      "word": "your",
+      "start": 27.34,
+      "end": 27.64
+    },
+    {
+      "word": "credit",
+      "start": 27.64,
+      "end": 27.84
+    },
+    {
+      "word": "card",
+      "start": 27.84,
+      "end": 28.2
+    },
+    {
+      "word": "debt,",
+      "start": 28.2,
+      "end": 28.54
+    },
+    {
+      "word": "and",
+      "start": 28.78,
+      "end": 28.9
+    },
+    {
+      "word": "buy",
+      "start": 28.9,
+      "end": 29.08
+    },
+    {
+      "word": "your",
+      "start": 29.08,
+      "end": 29.34
+    },
+    {
+      "word": "mom",
+      "start": 29.34,
+      "end": 29.54
+    },
+    {
+      "word": "groceries.",
+      "start": 29.54,
+      "end": 30.16
+    },
+    {
+      "word": "Day",
+      "start": 31.32,
+      "end": 31.52
+    },
+    {
+      "word": "5.",
+      "start": 31.52,
+      "end": 31.96
+    },
+    {
+      "word": "Your",
+      "start": 32.34,
+      "end": 32.4
+    },
+    {
+      "word": "phone",
+      "start": 32.4,
+      "end": 32.7
+    },
+    {
+      "word": "vibrates",
+      "start": 32.7,
+      "end": 33.24
+    },
+    {
+      "word": "with",
+      "start": 33.24,
+      "end": 33.46
+    },
+    {
+      "word": "an",
+      "start": 33.46,
+      "end": 33.58
+    },
+    {
+      "word": "alert,",
+      "start": 33.58,
+      "end": 33.98
+    },
+    {
+      "word": "total",
+      "start": 34.36,
+      "end": 34.54
+    },
+    {
+      "word": "spent",
+      "start": 34.54,
+      "end": 34.96
+    },
+    {
+      "word": "$38",
+      "start": 34.96,
+      "end": 35.7
+    },
+    {
+      "word": ",000.",
+      "start": 35.7,
+      "end": 36.3
+    },
+    {
+      "word": "But",
+      "start": 37.62,
+      "end": 37.84
+    },
+    {
+      "word": "right",
+      "start": 37.84,
+      "end": 38.1
+    },
+    {
+      "word": "below",
+      "start": 38.1,
+      "end": 38.42
+    },
+    {
+      "word": "it,",
+      "start": 38.42,
+      "end": 38.84
+    },
+    {
+      "word": "a",
+      "start": 38.98,
+      "end": 39.06
+    },
+    {
+      "word": "line",
+      "start": 39.06,
+      "end": 39.26
+    },
+    {
+      "word": "you",
+      "start": 39.26,
+      "end": 39.44
+    },
+    {
+      "word": "weren't",
+      "start": 39.44,
+      "end": 39.7
+    },
+    {
+      "word": "supposed",
+      "start": 39.7,
+      "end": 40.04
+    },
+    {
+      "word": "to",
+      "start": 40.04,
+      "end": 40.26
+    },
+    {
+      "word": "see,",
+      "start": 40.26,
+      "end": 40.64
+    },
+    {
+      "word": "deducted",
+      "start": 40.9,
+      "end": 41.22
+    },
+    {
+      "word": "silently",
+      "start": 41.22,
+      "end": 41.78
+    },
+    {
+      "word": "from",
+      "start": 41.78,
+      "end": 42.36
+    },
+    {
+      "word": "Marcus",
+      "start": 42.36,
+      "end": 42.72
+    },
+    {
+      "word": "Vance,",
+      "start": 42.72,
+      "end": 43.22
+    },
+    {
+      "word": "your",
+      "start": 43.58,
+      "end": 43.8
+    },
+    {
+      "word": "retired",
+      "start": 43.8,
+      "end": 44.18
+    },
+    {
+      "word": "father's",
+      "start": 44.18,
+      "end": 44.74
+    },
+    {
+      "word": "pension",
+      "start": 44.74,
+      "end": 45.0
+    },
+    {
+      "word": "account.",
+      "start": 45.0,
+      "end": 45.76
+    },
+    {
+      "word": "Every",
+      "start": 46.52,
+      "end": 46.88
+    },
+    {
+      "word": "single",
+      "start": 46.88,
+      "end": 47.22
+    },
+    {
+      "word": "dollar",
+      "start": 47.22,
+      "end": 47.54
+    },
+    {
+      "word": "was",
+      "start": 47.54,
+      "end": 47.86
+    },
+    {
+      "word": "stolen",
+      "start": 47.86,
+      "end": 48.12
+    },
+    {
+      "word": "from",
+      "start": 48.12,
+      "end": 48.44
+    },
+    {
+      "word": "your",
+      "start": 48.44,
+      "end": 48.7
+    },
+    {
+      "word": "sick",
+      "start": 48.7,
+      "end": 48.92
+    },
+    {
+      "word": "dad's",
+      "start": 48.92,
+      "end": 49.34
+    },
+    {
+      "word": "life",
+      "start": 49.34,
+      "end": 49.58
+    },
+    {
+      "word": "savings.",
+      "start": 49.58,
+      "end": 50.02
+    },
+    {
+      "word": "The",
+      "start": 50.76,
+      "end": 51.32
+    },
+    {
+      "word": "app",
+      "start": 51.32,
+      "end": 51.6
+    },
+    {
+      "word": "flashes",
+      "start": 51.6,
+      "end": 51.96
+    },
+    {
+      "word": "one",
+      "start": 51.96,
+      "end": 52.4
+    },
+    {
+      "word": "button,",
+      "start": 52.4,
+      "end": 52.78
+    },
+    {
+      "word": "reverse",
+      "start": 53.12,
+      "end": 53.42
+    },
+    {
+      "word": "transactions.",
+      "start": 53.42,
+      "end": 54.18
+    },
+    {
+      "word": "If",
+      "start": 55.42,
+      "end": 55.48
+    },
+    {
+      "word": "you",
+      "start": 55.48,
+      "end": 55.68
+    },
+    {
+      "word": "reverse",
+      "start": 55.68,
+      "end": 55.96
+    },
+    {
+      "word": "it",
+      "start": 55.96,
+      "end": 56.2
+    },
+    {
+      "word": "tonight,",
+      "start": 56.2,
+      "end": 56.6
+    },
+    {
+      "word": "every",
+      "start": 56.86,
+      "end": 57.12
+    },
+    {
+      "word": "dollar",
+      "start": 57.12,
+      "end": 57.44
+    },
+    {
+      "word": "returns",
+      "start": 57.44,
+      "end": 57.82
+    },
+    {
+      "word": "to",
+      "start": 57.82,
+      "end": 58.04
+    },
+    {
+      "word": "your",
+      "start": 58.04,
+      "end": 58.26
+    },
+    {
+      "word": "father's",
+      "start": 58.26,
+      "end": 58.68
+    },
+    {
+      "word": "account,",
+      "start": 58.68,
+      "end": 59.04
+    },
+    {
+      "word": "but",
+      "start": 59.36,
+      "end": 59.54
+    },
+    {
+      "word": "you",
+      "start": 59.54,
+      "end": 59.66
+    },
+    {
+      "word": "must",
+      "start": 59.66,
+      "end": 59.92
+    },
+    {
+      "word": "repay",
+      "start": 59.92,
+      "end": 60.28
+    },
+    {
+      "word": "$38",
+      "start": 60.28,
+      "end": 60.92
+    },
+    {
+      "word": ",000",
+      "start": 60.92,
+      "end": 61.38
+    },
+    {
+      "word": "to",
+      "start": 61.38,
+      "end": 61.8
+    },
+    {
+      "word": "the",
+      "start": 61.8,
+      "end": 61.98
+    },
+    {
+      "word": "bank",
+      "start": 61.98,
+      "end": 62.14
+    },
+    {
+      "word": "by",
+      "start": 62.14,
+      "end": 62.42
+    },
+    {
+      "word": "9",
+      "start": 62.42,
+      "end": 62.74
+    },
+    {
+      "word": "am",
+      "start": 62.74,
+      "end": 63.0
+    },
+    {
+      "word": "tomorrow,",
+      "start": 63.0,
+      "end": 63.5
+    },
+    {
+      "word": "or",
+      "start": 63.68,
+      "end": 63.96
+    },
+    {
+      "word": "face",
+      "start": 63.96,
+      "end": 64.24
+    },
+    {
+      "word": "prison.",
+      "start": 64.24,
+      "end": 64.58
+    },
+    {
+      "word": "If",
+      "start": 65.58,
+      "end": 65.78
+    },
+    {
+      "word": "you",
+      "start": 65.78,
+      "end": 65.96
+    },
+    {
+      "word": "keep",
+      "start": 65.96,
+      "end": 66.2
+    },
+    {
+      "word": "it,",
+      "start": 66.2,
+      "end": 66.42
+    },
+    {
+      "word": "you",
+      "start": 66.64,
+      "end": 66.74
+    },
+    {
+      "word": "are",
+      "start": 66.74,
+      "end": 66.92
+    },
+    {
+      "word": "debt",
+      "start": 66.92,
+      "end": 67.2
+    },
+    {
+      "word": "free,",
+      "start": 67.2,
+      "end": 67.54
+    },
+    {
+      "word": "but",
+      "start": 67.74,
+      "end": 67.92
+    },
+    {
+      "word": "your",
+      "start": 67.92,
+      "end": 68.12
+    },
+    {
+      "word": "dad's",
+      "start": 68.12,
+      "end": 68.5
+    },
+    {
+      "word": "pension",
+      "start": 68.5,
+      "end": 68.78
+    },
+    {
+      "word": "hit",
+      "start": 68.78,
+      "end": 69.08
+    },
+    {
+      "word": "zero",
+      "start": 69.08,
+      "end": 69.44
+    },
+    {
+      "word": "before",
+      "start": 69.44,
+      "end": 69.82
+    },
+    {
+      "word": "his",
+      "start": 69.82,
+      "end": 70.02
+    },
+    {
+      "word": "heart",
+      "start": 70.02,
+      "end": 70.32
+    },
+    {
+      "word": "surgery.",
+      "start": 70.32,
+      "end": 70.9
+    },
+    {
+      "word": "Reverse",
+      "start": 71.9,
+      "end": 72.14
+    },
+    {
+      "word": "the",
+      "start": 72.14,
+      "end": 72.44
+    },
+    {
+      "word": "card",
+      "start": 72.44,
+      "end": 72.64
+    },
+    {
+      "word": "and",
+      "start": 72.64,
+      "end": 72.9
+    },
+    {
+      "word": "face",
+      "start": 72.9,
+      "end": 73.16
+    },
+    {
+      "word": "prison.",
+      "start": 73.16,
+      "end": 73.62
+    },
+    {
+      "word": "Or",
+      "start": 74.48,
+      "end": 74.76
+    },
+    {
+      "word": "stay",
+      "start": 74.76,
+      "end": 75.0
+    },
+    {
+      "word": "silent",
+      "start": 75.0,
+      "end": 75.38
+    },
+    {
+      "word": "and",
+      "start": 75.38,
+      "end": 75.58
+    },
+    {
+      "word": "let",
+      "start": 75.58,
+      "end": 75.76
+    },
+    {
+      "word": "your",
+      "start": 75.76,
+      "end": 75.96
+    },
+    {
+      "word": "dad",
+      "start": 75.96,
+      "end": 76.2
+    },
+    {
+      "word": "lose",
+      "start": 76.2,
+      "end": 76.48
+    },
+    {
+      "word": "everything.",
+      "start": 76.48,
+      "end": 76.94
+    },
+    {
+      "word": "Comment",
+      "start": 77.86,
+      "end": 78.38
+    },
+    {
+      "word": "reverse",
+      "start": 78.38,
+      "end": 78.9
+    },
+    {
+      "word": "or",
+      "start": 78.9,
+      "end": 79.14
+    },
+    {
+      "word": "keep.",
+      "start": 79.14,
+      "end": 79.66
+    },
+    {
+      "word": "The",
+      "start": 80.4,
+      "end": 80.68
+    },
+    {
+      "word": "majority",
+      "start": 80.68,
+      "end": 81.0
+    },
+    {
+      "word": "decides",
+      "start": 81.0,
+      "end": 81.58
+    },
+    {
+      "word": "episode",
+      "start": 81.58,
+      "end": 82.02
+    },
+    {
+      "word": "2.",
+      "start": 82.02,
+      "end": 83.22
+    }
+  ],
+  "chunks": [
+    {
+      "text": "AT 3 AM,",
+      "startSec": 0.0,
+      "endSec": 1.66,
+      "startFrame": 0,
+      "endFrame": 49,
+      "words": [
+        "At",
+        "3",
+        "am,"
+      ]
+    },
+    {
+      "text": "A SOLID BLACK",
+      "startSec": 1.66,
+      "endSec": 2.38,
+      "startFrame": 49,
+      "endFrame": 71,
+      "words": [
+        "a",
+        "solid",
+        "black"
+      ]
+    },
+    {
+      "text": "CARD APPEARS ON",
+      "startSec": 2.38,
+      "endSec": 3.16,
+      "startFrame": 71,
+      "endFrame": 94,
+      "words": [
+        "card",
+        "appears",
+        "on"
+      ]
+    },
+    {
+      "text": "YOUR KITCHEN COUNTER.",
+      "startSec": 3.16,
+      "endSec": 5.34,
+      "startFrame": 94,
+      "endFrame": 160,
+      "words": [
+        "your",
+        "kitchen",
+        "counter."
+      ]
+    },
+    {
+      "text": "NO NAME.",
+      "startSec": 5.34,
+      "endSec": 6.86,
+      "startFrame": 160,
+      "endFrame": 205,
+      "words": [
+        "No",
+        "name."
+      ]
+    },
+    {
+      "text": "NO CHIP.",
+      "startSec": 6.86,
+      "endSec": 8.36,
+      "startFrame": 205,
+      "endFrame": 250,
+      "words": [
+        "No",
+        "chip."
+      ]
+    },
+    {
+      "text": "JUST ONE RULE",
+      "startSec": 8.36,
+      "endSec": 9.14,
+      "startFrame": 250,
+      "endFrame": 274,
+      "words": [
+        "Just",
+        "one",
+        "rule"
+      ]
+    },
+    {
+      "text": "ON THE BACK.",
+      "startSec": 9.14,
+      "endSec": 10.14,
+      "startFrame": 274,
+      "endFrame": 304,
+      "words": [
+        "on",
+        "the",
+        "back."
+      ]
+    },
+    {
+      "text": "SWIPE FOR ANY",
+      "startSec": 10.14,
+      "endSec": 10.82,
+      "startFrame": 304,
+      "endFrame": 324,
+      "words": [
+        "Swipe",
+        "for",
+        "any"
+      ]
+    },
+    {
+      "text": "AMOUNT UP TO",
+      "startSec": 10.82,
+      "endSec": 11.7,
+      "startFrame": 324,
+      "endFrame": 351,
+      "words": [
+        "amount",
+        "up",
+        "to"
+      ]
+    },
+    {
+      "text": "$50 ,000.",
+      "startSec": 11.7,
+      "endSec": 13.68,
+      "startFrame": 351,
+      "endFrame": 410,
+      "words": [
+        "$50",
+        ",000."
+      ]
+    },
+    {
+      "text": "IT NEVER DECLINES.",
+      "startSec": 13.68,
+      "endSec": 15.86,
+      "startFrame": 410,
+      "endFrame": 475,
+      "words": [
+        "It",
+        "never",
+        "declines."
+      ]
+    },
+    {
+      "text": "DAY 1.",
+      "startSec": 15.86,
+      "endSec": 16.58,
+      "startFrame": 475,
+      "endFrame": 497,
+      "words": [
+        "Day",
+        "1."
+      ]
+    },
+    {
+      "text": "YOU TESTED AT",
+      "startSec": 16.58,
+      "endSec": 17.38,
+      "startFrame": 497,
+      "endFrame": 521,
+      "words": [
+        "You",
+        "tested",
+        "at"
+      ]
+    },
+    {
+      "text": "AN ATM,",
+      "startSec": 17.38,
+      "endSec": 18.66,
+      "startFrame": 521,
+      "endFrame": 559,
+      "words": [
+        "an",
+        "ATM,"
+      ]
+    },
+    {
+      "text": "$500 CASH.",
+      "startSec": 18.66,
+      "endSec": 20.88,
+      "startFrame": 559,
+      "endFrame": 626,
+      "words": [
+        "$500",
+        "cash."
+      ]
+    },
+    {
+      "text": "FOR CLEAN HUNDRED",
+      "startSec": 20.88,
+      "endSec": 21.8,
+      "startFrame": 626,
+      "endFrame": 654,
+      "words": [
+        "For",
+        "clean",
+        "hundred"
+      ]
+    },
+    {
+      "text": "DOLLAR BILLS SPIT",
+      "startSec": 21.8,
+      "endSec": 22.66,
+      "startFrame": 654,
+      "endFrame": 679,
+      "words": [
+        "dollar",
+        "bills",
+        "spit"
+      ]
+    },
+    {
+      "text": "OUT.",
+      "startSec": 22.66,
+      "endSec": 24.02,
+      "startFrame": 679,
+      "endFrame": 720,
+      "words": [
+        "out."
+      ]
+    },
+    {
+      "text": "YOU LAUGH.",
+      "startSec": 24.02,
+      "endSec": 25.56,
+      "startFrame": 720,
+      "endFrame": 766,
+      "words": [
+        "You",
+        "laugh."
+      ]
+    },
+    {
+      "text": "YOU PAY OFF",
+      "startSec": 25.56,
+      "endSec": 26.34,
+      "startFrame": 766,
+      "endFrame": 790,
+      "words": [
+        "You",
+        "pay",
+        "off"
+      ]
+    },
+    {
+      "text": "YOUR RENT,",
+      "startSec": 26.34,
+      "endSec": 27.16,
+      "startFrame": 790,
+      "endFrame": 814,
+      "words": [
+        "your",
+        "rent,"
+      ]
+    },
+    {
+      "text": "CLEAR YOUR CREDIT",
+      "startSec": 27.16,
+      "endSec": 27.84,
+      "startFrame": 814,
+      "endFrame": 835,
+      "words": [
+        "clear",
+        "your",
+        "credit"
+      ]
+    },
+    {
+      "text": "CARD DEBT,",
+      "startSec": 27.84,
+      "endSec": 28.78,
+      "startFrame": 835,
+      "endFrame": 863,
+      "words": [
+        "card",
+        "debt,"
+      ]
+    },
+    {
+      "text": "AND BUY YOUR",
+      "startSec": 28.78,
+      "endSec": 29.34,
+      "startFrame": 863,
+      "endFrame": 880,
+      "words": [
+        "and",
+        "buy",
+        "your"
+      ]
+    },
+    {
+      "text": "MOM GROCERIES.",
+      "startSec": 29.34,
+      "endSec": 31.32,
+      "startFrame": 880,
+      "endFrame": 939,
+      "words": [
+        "mom",
+        "groceries."
+      ]
+    },
+    {
+      "text": "DAY 5.",
+      "startSec": 31.32,
+      "endSec": 32.34,
+      "startFrame": 939,
+      "endFrame": 970,
+      "words": [
+        "Day",
+        "5."
+      ]
+    },
+    {
+      "text": "YOUR PHONE VIBRATES",
+      "startSec": 32.34,
+      "endSec": 33.24,
+      "startFrame": 970,
+      "endFrame": 997,
+      "words": [
+        "Your",
+        "phone",
+        "vibrates"
+      ]
+    },
+    {
+      "text": "WITH AN ALERT,",
+      "startSec": 33.24,
+      "endSec": 34.36,
+      "startFrame": 997,
+      "endFrame": 1030,
+      "words": [
+        "with",
+        "an",
+        "alert,"
+      ]
+    },
+    {
+      "text": "TOTAL SPENT $38",
+      "startSec": 34.36,
+      "endSec": 35.7,
+      "startFrame": 1030,
+      "endFrame": 1071,
+      "words": [
+        "total",
+        "spent",
+        "$38"
+      ]
+    },
+    {
+      "text": ",000.",
+      "startSec": 35.7,
+      "endSec": 37.62,
+      "startFrame": 1071,
+      "endFrame": 1128,
+      "words": [
+        ",000."
+      ]
+    },
+    {
+      "text": "BUT RIGHT BELOW",
+      "startSec": 37.62,
+      "endSec": 38.42,
+      "startFrame": 1128,
+      "endFrame": 1152,
+      "words": [
+        "But",
+        "right",
+        "below"
+      ]
+    },
+    {
+      "text": "IT,",
+      "startSec": 38.42,
+      "endSec": 38.98,
+      "startFrame": 1152,
+      "endFrame": 1169,
+      "words": [
+        "it,"
+      ]
+    },
+    {
+      "text": "A LINE YOU",
+      "startSec": 38.98,
+      "endSec": 39.44,
+      "startFrame": 1169,
+      "endFrame": 1183,
+      "words": [
+        "a",
+        "line",
+        "you"
+      ]
+    },
+    {
+      "text": "WEREN'T SUPPOSED TO",
+      "startSec": 39.44,
+      "endSec": 40.26,
+      "startFrame": 1183,
+      "endFrame": 1207,
+      "words": [
+        "weren't",
+        "supposed",
+        "to"
+      ]
+    },
+    {
+      "text": "SEE,",
+      "startSec": 40.26,
+      "endSec": 40.9,
+      "startFrame": 1207,
+      "endFrame": 1227,
+      "words": [
+        "see,"
+      ]
+    },
+    {
+      "text": "DEDUCTED SILENTLY FROM",
+      "startSec": 40.9,
+      "endSec": 42.36,
+      "startFrame": 1227,
+      "endFrame": 1270,
+      "words": [
+        "deducted",
+        "silently",
+        "from"
+      ]
+    },
+    {
+      "text": "MARCUS VANCE,",
+      "startSec": 42.36,
+      "endSec": 43.58,
+      "startFrame": 1270,
+      "endFrame": 1307,
+      "words": [
+        "Marcus",
+        "Vance,"
+      ]
+    },
+    {
+      "text": "YOUR RETIRED FATHER'S",
+      "startSec": 43.58,
+      "endSec": 44.74,
+      "startFrame": 1307,
+      "endFrame": 1342,
+      "words": [
+        "your",
+        "retired",
+        "father's"
+      ]
+    },
+    {
+      "text": "PENSION ACCOUNT.",
+      "startSec": 44.74,
+      "endSec": 46.52,
+      "startFrame": 1342,
+      "endFrame": 1395,
+      "words": [
+        "pension",
+        "account."
+      ]
+    },
+    {
+      "text": "EVERY SINGLE DOLLAR",
+      "startSec": 46.52,
+      "endSec": 47.54,
+      "startFrame": 1395,
+      "endFrame": 1426,
+      "words": [
+        "Every",
+        "single",
+        "dollar"
+      ]
+    },
+    {
+      "text": "WAS STOLEN FROM",
+      "startSec": 47.54,
+      "endSec": 48.44,
+      "startFrame": 1426,
+      "endFrame": 1453,
+      "words": [
+        "was",
+        "stolen",
+        "from"
+      ]
+    },
+    {
+      "text": "YOUR SICK DAD'S",
+      "startSec": 48.44,
+      "endSec": 49.34,
+      "startFrame": 1453,
+      "endFrame": 1480,
+      "words": [
+        "your",
+        "sick",
+        "dad's"
+      ]
+    },
+    {
+      "text": "LIFE SAVINGS.",
+      "startSec": 49.34,
+      "endSec": 50.76,
+      "startFrame": 1480,
+      "endFrame": 1522,
+      "words": [
+        "life",
+        "savings."
+      ]
+    },
+    {
+      "text": "THE APP FLASHES",
+      "startSec": 50.76,
+      "endSec": 51.96,
+      "startFrame": 1522,
+      "endFrame": 1558,
+      "words": [
+        "The",
+        "app",
+        "flashes"
+      ]
+    },
+    {
+      "text": "ONE BUTTON,",
+      "startSec": 51.96,
+      "endSec": 53.12,
+      "startFrame": 1558,
+      "endFrame": 1593,
+      "words": [
+        "one",
+        "button,"
+      ]
+    },
+    {
+      "text": "REVERSE TRANSACTIONS.",
+      "startSec": 53.12,
+      "endSec": 55.42,
+      "startFrame": 1593,
+      "endFrame": 1662,
+      "words": [
+        "reverse",
+        "transactions."
+      ]
+    },
+    {
+      "text": "IF YOU REVERSE",
+      "startSec": 55.42,
+      "endSec": 55.96,
+      "startFrame": 1662,
+      "endFrame": 1678,
+      "words": [
+        "If",
+        "you",
+        "reverse"
+      ]
+    },
+    {
+      "text": "IT TONIGHT,",
+      "startSec": 55.96,
+      "endSec": 56.86,
+      "startFrame": 1678,
+      "endFrame": 1705,
+      "words": [
+        "it",
+        "tonight,"
+      ]
+    },
+    {
+      "text": "EVERY DOLLAR RETURNS",
+      "startSec": 56.86,
+      "endSec": 57.82,
+      "startFrame": 1705,
+      "endFrame": 1734,
+      "words": [
+        "every",
+        "dollar",
+        "returns"
+      ]
+    },
+    {
+      "text": "TO YOUR FATHER'S",
+      "startSec": 57.82,
+      "endSec": 58.68,
+      "startFrame": 1734,
+      "endFrame": 1760,
+      "words": [
+        "to",
+        "your",
+        "father's"
+      ]
+    },
+    {
+      "text": "ACCOUNT,",
+      "startSec": 58.68,
+      "endSec": 59.36,
+      "startFrame": 1760,
+      "endFrame": 1780,
+      "words": [
+        "account,"
+      ]
+    },
+    {
+      "text": "BUT YOU MUST",
+      "startSec": 59.36,
+      "endSec": 59.92,
+      "startFrame": 1780,
+      "endFrame": 1797,
+      "words": [
+        "but",
+        "you",
+        "must"
+      ]
+    },
+    {
+      "text": "REPAY $38 ,000",
+      "startSec": 59.92,
+      "endSec": 61.38,
+      "startFrame": 1797,
+      "endFrame": 1841,
+      "words": [
+        "repay",
+        "$38",
+        ",000"
+      ]
+    },
+    {
+      "text": "TO THE BANK",
+      "startSec": 61.38,
+      "endSec": 62.14,
+      "startFrame": 1841,
+      "endFrame": 1864,
+      "words": [
+        "to",
+        "the",
+        "bank"
+      ]
+    },
+    {
+      "text": "BY 9 AM",
+      "startSec": 62.14,
+      "endSec": 63.0,
+      "startFrame": 1864,
+      "endFrame": 1890,
+      "words": [
+        "by",
+        "9",
+        "am"
+      ]
+    },
+    {
+      "text": "TOMORROW,",
+      "startSec": 63.0,
+      "endSec": 63.68,
+      "startFrame": 1890,
+      "endFrame": 1910,
+      "words": [
+        "tomorrow,"
+      ]
+    },
+    {
+      "text": "OR FACE PRISON.",
+      "startSec": 63.68,
+      "endSec": 65.58,
+      "startFrame": 1910,
+      "endFrame": 1967,
+      "words": [
+        "or",
+        "face",
+        "prison."
+      ]
+    },
+    {
+      "text": "IF YOU KEEP",
+      "startSec": 65.58,
+      "endSec": 66.2,
+      "startFrame": 1967,
+      "endFrame": 1986,
+      "words": [
+        "If",
+        "you",
+        "keep"
+      ]
+    },
+    {
+      "text": "IT,",
+      "startSec": 66.2,
+      "endSec": 66.64,
+      "startFrame": 1986,
+      "endFrame": 1999,
+      "words": [
+        "it,"
+      ]
+    },
+    {
+      "text": "YOU ARE DEBT",
+      "startSec": 66.64,
+      "endSec": 67.2,
+      "startFrame": 1999,
+      "endFrame": 2016,
+      "words": [
+        "you",
+        "are",
+        "debt"
+      ]
+    },
+    {
+      "text": "FREE,",
+      "startSec": 67.2,
+      "endSec": 67.74,
+      "startFrame": 2016,
+      "endFrame": 2032,
+      "words": [
+        "free,"
+      ]
+    },
+    {
+      "text": "BUT YOUR DAD'S",
+      "startSec": 67.74,
+      "endSec": 68.5,
+      "startFrame": 2032,
+      "endFrame": 2055,
+      "words": [
+        "but",
+        "your",
+        "dad's"
+      ]
+    },
+    {
+      "text": "PENSION HIT ZERO",
+      "startSec": 68.5,
+      "endSec": 69.44,
+      "startFrame": 2055,
+      "endFrame": 2083,
+      "words": [
+        "pension",
+        "hit",
+        "zero"
+      ]
+    },
+    {
+      "text": "BEFORE HIS HEART",
+      "startSec": 69.44,
+      "endSec": 70.32,
+      "startFrame": 2083,
+      "endFrame": 2109,
+      "words": [
+        "before",
+        "his",
+        "heart"
+      ]
+    },
+    {
+      "text": "SURGERY.",
+      "startSec": 70.32,
+      "endSec": 71.9,
+      "startFrame": 2109,
+      "endFrame": 2157,
+      "words": [
+        "surgery."
+      ]
+    },
+    {
+      "text": "REVERSE THE CARD",
+      "startSec": 71.9,
+      "endSec": 72.64,
+      "startFrame": 2157,
+      "endFrame": 2179,
+      "words": [
+        "Reverse",
+        "the",
+        "card"
+      ]
+    },
+    {
+      "text": "AND FACE PRISON.",
+      "startSec": 72.64,
+      "endSec": 74.48,
+      "startFrame": 2179,
+      "endFrame": 2234,
+      "words": [
+        "and",
+        "face",
+        "prison."
+      ]
+    },
+    {
+      "text": "OR STAY SILENT",
+      "startSec": 74.48,
+      "endSec": 75.38,
+      "startFrame": 2234,
+      "endFrame": 2261,
+      "words": [
+        "Or",
+        "stay",
+        "silent"
+      ]
+    },
+    {
+      "text": "AND LET YOUR",
+      "startSec": 75.38,
+      "endSec": 75.96,
+      "startFrame": 2261,
+      "endFrame": 2278,
+      "words": [
+        "and",
+        "let",
+        "your"
+      ]
+    },
+    {
+      "text": "DAD LOSE EVERYTHING.",
+      "startSec": 75.96,
+      "endSec": 77.86,
+      "startFrame": 2278,
+      "endFrame": 2335,
+      "words": [
+        "dad",
+        "lose",
+        "everything."
+      ]
+    },
+    {
+      "text": "COMMENT REVERSE OR",
+      "startSec": 77.86,
+      "endSec": 79.14,
+      "startFrame": 2335,
+      "endFrame": 2374,
+      "words": [
+        "Comment",
+        "reverse",
+        "or"
+      ]
+    },
+    {
+      "text": "KEEP.",
+      "startSec": 79.14,
+      "endSec": 80.4,
+      "startFrame": 2374,
+      "endFrame": 2412,
+      "words": [
+        "keep."
+      ]
+    },
+    {
+      "text": "THE MAJORITY DECIDES",
+      "startSec": 80.4,
+      "endSec": 81.58,
+      "startFrame": 2412,
+      "endFrame": 2447,
+      "words": [
+        "The",
+        "majority",
+        "decides"
+      ]
+    },
+    {
+      "text": "EPISODE 2.",
+      "startSec": 81.58,
+      "endSec": 83.22,
+      "startFrame": 2447,
+      "endFrame": 2499,
+      "words": [
+        "episode",
+        "2."
+      ]
+    }
+  ]
+}

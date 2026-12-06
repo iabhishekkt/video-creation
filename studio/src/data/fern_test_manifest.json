@@ -1,0 +1,255 @@
+{
+  "title": "CORRIDOR B2 \u00b7 FERN STYLE TEST",
+  "fps": 30,
+  "totalDurationSec": 6.044,
+  "totalFrames": 181,
+  "splitFrame": 107,
+  "audioMixFile": "audio/fern_test_mix.wav",
+  "words": [
+    {
+      "text": "At",
+      "startSec": 0.1,
+      "endSec": 0.284,
+      "startFrame": 3,
+      "endFrame": 9,
+      "isHighlight": false
+    },
+    {
+      "text": "2:14",
+      "startSec": 0.284,
+      "endSec": 0.597,
+      "startFrame": 9,
+      "endFrame": 18,
+      "isHighlight": true
+    },
+    {
+      "text": "AM,",
+      "startSec": 0.597,
+      "endSec": 0.832,
+      "startFrame": 18,
+      "endFrame": 25,
+      "isHighlight": true
+    },
+    {
+      "text": "he",
+      "startSec": 1.082,
+      "endSec": 1.718,
+      "startFrame": 32,
+      "endFrame": 52,
+      "isHighlight": false
+    },
+    {
+      "text": "stepped",
+      "startSec": 1.73,
+      "endSec": 2.012,
+      "startFrame": 52,
+      "endFrame": 60,
+      "isHighlight": false
+    },
+    {
+      "text": "into",
+      "startSec": 2.145,
+      "endSec": 2.225,
+      "startFrame": 64,
+      "endFrame": 67,
+      "isHighlight": false
+    },
+    {
+      "text": "Corridor",
+      "startSec": 2.458,
+      "endSec": 2.661,
+      "startFrame": 74,
+      "endFrame": 80,
+      "isHighlight": false
+    },
+    {
+      "text": "B2...",
+      "startSec": 3.084,
+      "endSec": 3.176,
+      "startFrame": 93,
+      "endFrame": 95,
+      "isHighlight": true
+    },
+    {
+      "text": "and",
+      "startSec": 3.482,
+      "endSec": 3.605,
+      "startFrame": 104,
+      "endFrame": 108,
+      "isHighlight": false
+    },
+    {
+      "text": "vanished",
+      "startSec": 3.71,
+      "endSec": 4.046,
+      "startFrame": 111,
+      "endFrame": 121,
+      "isHighlight": true
+    },
+    {
+      "text": "for",
+      "startSec": 4.336,
+      "endSec": 4.416,
+      "startFrame": 130,
+      "endFrame": 132,
+      "isHighlight": false
+    },
+    {
+      "text": "nineteen",
+      "startSec": 4.571,
+      "endSec": 4.651,
+      "startFrame": 137,
+      "endFrame": 140,
+      "isHighlight": true
+    },
+    {
+      "text": "seconds.",
+      "startSec": 5.197,
+      "endSec": 5.277,
+      "startFrame": 156,
+      "endFrame": 158,
+      "isHighlight": true
+    }
+  ],
+  "captionPages": [
+    {
+      "pageIndex": 0,
+      "startFrame": 3,
+      "endFrame": 32,
+      "words": [
+        {
+          "text": "At",
+          "startSec": 0.1,
+          "endSec": 0.284,
+          "startFrame": 3,
+          "endFrame": 9,
+          "isHighlight": false
+        },
+        {
+          "text": "2:14",
+          "startSec": 0.284,
+          "endSec": 0.597,
+          "startFrame": 9,
+          "endFrame": 18,
+          "isHighlight": true
+        },
+        {
+          "text": "AM,",
+          "startSec": 0.597,
+          "endSec": 0.832,
+          "startFrame": 18,
+          "endFrame": 25,
+          "isHighlight": true
+        }
+      ]
+    },
+    {
+      "pageIndex": 1,
+      "startFrame": 32,
+      "endFrame": 74,
+      "words": [
+        {
+          "text": "he",
+          "startSec": 1.082,
+          "endSec": 1.718,
+          "startFrame": 32,
+          "endFrame": 52,
+          "isHighlight": false
+        },
+        {
+          "text": "stepped",
+          "startSec": 1.73,
+          "endSec": 2.012,
+          "startFrame": 52,
+          "endFrame": 60,
+          "isHighlight": false
+        },
+        {
+          "text": "into",
+          "startSec": 2.145,
+          "endSec": 2.225,
+          "startFrame": 64,
+          "endFrame": 67,
+          "isHighlight": false
+        }
+      ]
+    },
+    {
+      "pageIndex": 2,
+      "startFrame": 74,
+      "endFrame": 104,
+      "words": [
+        {
+          "text": "Corridor",
+          "startSec": 2.458,
+          "endSec": 2.661,
+          "startFrame": 74,
+          "endFrame": 80,
+          "isHighlight": false
+        },
+        {
+          "text": "B2...",
+          "startSec": 3.084,
+          "endSec": 3.176,
+          "startFrame": 93,
+          "endFrame": 95,
+          "isHighlight": true
+        }
+      ]
+    },
+    {
+      "pageIndex": 3,
+      "startFrame": 104,
+      "endFrame": 137,
+      "words": [
+        {
+          "text": "and",
+          "startSec": 3.482,
+          "endSec": 3.605,
+          "startFrame": 104,
+          "endFrame": 108,
+          "isHighlight": false
+        },
+        {
+          "text": "vanished",
+          "startSec": 3.71,
+          "endSec": 4.046,
+          "startFrame": 111,
+          "endFrame": 121,
+          "isHighlight": true
+        },
+        {
+          "text": "for",
+          "startSec": 4.336,
+          "endSec": 4.416,
+          "startFrame": 130,
+          "endFrame": 132,
+          "isHighlight": false
+        }
+      ]
+    },
+    {
+      "pageIndex": 4,
+      "startFrame": 137,
+      "endFrame": 181,
+      "words": [
+        {
+          "text": "nineteen",
+          "startSec": 4.571,
+          "endSec": 4.651,
+          "startFrame": 137,
+          "endFrame": 140,
+          "isHighlight": true
+        },
+        {
+          "text": "seconds.",
+          "startSec": 5.197,
+          "endSec": 5.277,
+          "startFrame": 156,
+          "endFrame": 158,
+          "isHighlight": true
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1011 @@
+[
+  {
+    "pageIndex": 0,
+    "beatId": "beat_01",
+    "startSec": 0.0,
+    "endSec": 1.58,
+    "startFrame": 0,
+    "endFrame": 47,
+    "fullText": "Your phone just notified you",
+    "words": [
+      {
+        "text": "Your",
+        "startSec": 0.0,
+        "endSec": 0.22,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "phone",
+        "startSec": 0.22,
+        "endSec": 0.52,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "just",
+        "startSec": 0.52,
+        "endSec": 0.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "notified",
+        "startSec": 0.8,
+        "endSec": 1.28,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 1.28,
+        "endSec": 1.58,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 1,
+    "beatId": "beat_01",
+    "startSec": 1.58,
+    "endSec": 2.8,
+    "startFrame": 47,
+    "endFrame": 84,
+    "fullText": "that your six-year-old daughter",
+    "words": [
+      {
+        "text": "that",
+        "startSec": 1.58,
+        "endSec": 1.76,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "your",
+        "startSec": 1.76,
+        "endSec": 1.92,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "six-year-old",
+        "startSec": 1.92,
+        "endSec": 2.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "daughter",
+        "startSec": 2.5,
+        "endSec": 2.8,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 2,
+    "beatId": "beat_01",
+    "startSec": 2.8,
+    "endSec": 4.06,
+    "startFrame": 84,
+    "endFrame": 122,
+    "fullText": "has sixty seconds to",
+    "words": [
+      {
+        "text": "has",
+        "startSec": 2.8,
+        "endSec": 3.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "sixty",
+        "startSec": 3.08,
+        "endSec": 3.38,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "seconds",
+        "startSec": 3.44,
+        "endSec": 3.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 3.8,
+        "endSec": 4.06,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 3,
+    "beatId": "beat_01",
+    "startSec": 4.06,
+    "endSec": 6.06,
+    "startFrame": 122,
+    "endFrame": 182,
+    "fullText": "live\u2014unless you steal ten years",
+    "words": [
+      {
+        "text": "live\u2014unless",
+        "startSec": 4.06,
+        "endSec": 4.38,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 5.0,
+        "endSec": 5.24,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "steal",
+        "startSec": 5.24,
+        "endSec": 5.48,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "ten",
+        "startSec": 5.48,
+        "endSec": 5.78,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "years",
+        "startSec": 5.84,
+        "endSec": 6.06,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 4,
+    "beatId": "beat_01",
+    "startSec": 6.06,
+    "endSec": 7.48,
+    "startFrame": 182,
+    "endFrame": 224,
+    "fullText": "from a stranger.",
+    "words": [
+      {
+        "text": "from",
+        "startSec": 6.06,
+        "endSec": 6.34,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "a",
+        "startSec": 6.34,
+        "endSec": 6.46,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "stranger.",
+        "startSec": 6.46,
+        "endSec": 6.84,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 5,
+    "beatId": "beat_02",
+    "startSec": 7.48,
+    "endSec": 9.12,
+    "startFrame": 224,
+    "endFrame": 274,
+    "fullText": "Leo\u2019s neural app predicted her",
+    "words": [
+      {
+        "text": "Leo\u2019s",
+        "startSec": 7.48,
+        "endSec": 7.82,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "neural",
+        "startSec": 7.82,
+        "endSec": 8.04,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "app",
+        "startSec": 8.04,
+        "endSec": 8.36,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "predicted",
+        "startSec": 8.36,
+        "endSec": 8.86,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "her",
+        "startSec": 8.86,
+        "endSec": 9.12,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 6,
+    "beatId": "beat_02",
+    "startSec": 9.12,
+    "endSec": 10.6,
+    "startFrame": 274,
+    "endFrame": 318,
+    "fullText": "heart stopping before doctors",
+    "words": [
+      {
+        "text": "heart",
+        "startSec": 9.12,
+        "endSec": 9.36,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "stopping",
+        "startSec": 9.36,
+        "endSec": 9.86,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "before",
+        "startSec": 9.86,
+        "endSec": 10.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "doctors",
+        "startSec": 10.16,
+        "endSec": 10.6,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 7,
+    "beatId": "beat_02",
+    "startSec": 10.6,
+    "endSec": 12.0,
+    "startFrame": 318,
+    "endFrame": 360,
+    "fullText": "even arrived.",
+    "words": [
+      {
+        "text": "even",
+        "startSec": 10.6,
+        "endSec": 11.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "arrived.",
+        "startSec": 11.0,
+        "endSec": 11.4,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 8,
+    "beatId": "beat_02",
+    "startSec": 12.0,
+    "endSec": 13.26,
+    "startFrame": 360,
+    "endFrame": 398,
+    "fullText": "To reboot her pulse, he",
+    "words": [
+      {
+        "text": "To",
+        "startSec": 12.0,
+        "endSec": 12.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "reboot",
+        "startSec": 12.08,
+        "endSec": 12.42,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "her",
+        "startSec": 12.42,
+        "endSec": 12.64,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "pulse,",
+        "startSec": 12.64,
+        "endSec": 12.94,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "he",
+        "startSec": 13.24,
+        "endSec": 13.26,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 9,
+    "beatId": "beat_02",
+    "startSec": 13.26,
+    "endSec": 15.18,
+    "startFrame": 398,
+    "endFrame": 455,
+    "fullText": "only had to tap TRANSFER.",
+    "words": [
+      {
+        "text": "only",
+        "startSec": 13.26,
+        "endSec": 13.54,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "had",
+        "startSec": 13.54,
+        "endSec": 13.72,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 13.72,
+        "endSec": 13.86,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "tap",
+        "startSec": 13.86,
+        "endSec": 14.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "TRANSFER.",
+        "startSec": 14.08,
+        "endSec": 14.62,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 10,
+    "beatId": "beat_03",
+    "startSec": 15.18,
+    "endSec": 16.3,
+    "startFrame": 455,
+    "endFrame": 489,
+    "fullText": "He tapped it.",
+    "words": [
+      {
+        "text": "He",
+        "startSec": 15.18,
+        "endSec": 15.28,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "tapped",
+        "startSec": 15.28,
+        "endSec": 15.58,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "it.",
+        "startSec": 15.58,
+        "endSec": 15.76,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 11,
+    "beatId": "beat_03",
+    "startSec": 16.3,
+    "endSec": 17.64,
+    "startFrame": 489,
+    "endFrame": 529,
+    "fullText": "Her monitor beeped back to",
+    "words": [
+      {
+        "text": "Her",
+        "startSec": 16.3,
+        "endSec": 16.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "monitor",
+        "startSec": 16.4,
+        "endSec": 16.78,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "beeped",
+        "startSec": 16.78,
+        "endSec": 17.26,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "back",
+        "startSec": 17.26,
+        "endSec": 17.44,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 17.44,
+        "endSec": 17.64,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 12,
+    "beatId": "beat_03",
+    "startSec": 17.64,
+    "endSec": 18.42,
+    "startFrame": 529,
+    "endFrame": 553,
+    "fullText": "life.",
+    "words": [
+      {
+        "text": "life.",
+        "startSec": 17.64,
+        "endSec": 17.9,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 13,
+    "beatId": "beat_03",
+    "startSec": 18.42,
+    "endSec": 19.8,
+    "startFrame": 553,
+    "endFrame": 594,
+    "fullText": "But the screen revealed the",
+    "words": [
+      {
+        "text": "But",
+        "startSec": 18.42,
+        "endSec": 18.64,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 18.64,
+        "endSec": 18.76,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "screen",
+        "startSec": 18.76,
+        "endSec": 19.08,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "revealed",
+        "startSec": 19.08,
+        "endSec": 19.56,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 19.56,
+        "endSec": 19.8,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 14,
+    "beatId": "beat_03",
+    "startSec": 19.8,
+    "endSec": 21.7,
+    "startFrame": 594,
+    "endFrame": 651,
+    "fullText": "donor source: his pregnant",
+    "words": [
+      {
+        "text": "donor",
+        "startSec": 19.8,
+        "endSec": 20.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "source:",
+        "startSec": 20.0,
+        "endSec": 20.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "his",
+        "startSec": 21.06,
+        "endSec": 21.32,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "pregnant",
+        "startSec": 21.32,
+        "endSec": 21.7,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 15,
+    "beatId": "beat_03",
+    "startSec": 21.7,
+    "endSec": 23.48,
+    "startFrame": 651,
+    "endFrame": 704,
+    "fullText": "next-door neighbor, currently",
+    "words": [
+      {
+        "text": "next-door",
+        "startSec": 21.7,
+        "endSec": 22.04,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "neighbor,",
+        "startSec": 22.26,
+        "endSec": 22.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "currently",
+        "startSec": 22.6,
+        "endSec": 23.48,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 16,
+    "beatId": "beat_03",
+    "startSec": 23.48,
+    "endSec": 25.42,
+    "startFrame": 704,
+    "endFrame": 763,
+    "fullText": "collapsing on her balcony.",
+    "words": [
+      {
+        "text": "collapsing",
+        "startSec": 23.48,
+        "endSec": 24.04,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "on",
+        "startSec": 24.04,
+        "endSec": 24.34,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "her",
+        "startSec": 24.34,
+        "endSec": 24.48,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "balcony.",
+        "startSec": 24.48,
+        "endSec": 24.84,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 17,
+    "beatId": "beat_04",
+    "startSec": 25.42,
+    "endSec": 26.98,
+    "startFrame": 763,
+    "endFrame": 809,
+    "fullText": "The app offers a five-second",
+    "words": [
+      {
+        "text": "The",
+        "startSec": 25.42,
+        "endSec": 25.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "app",
+        "startSec": 25.5,
+        "endSec": 25.78,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "offers",
+        "startSec": 25.78,
+        "endSec": 26.14,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "a",
+        "startSec": 26.14,
+        "endSec": 26.34,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "five-second",
+        "startSec": 26.34,
+        "endSec": 26.64,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 18,
+    "beatId": "beat_04",
+    "startSec": 26.98,
+    "endSec": 28.38,
+    "startFrame": 809,
+    "endFrame": 851,
+    "fullText": "undo window.",
+    "words": [
+      {
+        "text": "undo",
+        "startSec": 26.98,
+        "endSec": 27.34,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "window.",
+        "startSec": 27.34,
+        "endSec": 27.9,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 19,
+    "beatId": "beat_04",
+    "startSec": 28.38,
+    "endSec": 29.9,
+    "startFrame": 851,
+    "endFrame": 897,
+    "fullText": "Reversing the transfer saves",
+    "words": [
+      {
+        "text": "Reversing",
+        "startSec": 28.38,
+        "endSec": 28.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 28.9,
+        "endSec": 29.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "transfer",
+        "startSec": 29.0,
+        "endSec": 29.46,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "saves",
+        "startSec": 29.46,
+        "endSec": 29.9,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 20,
+    "beatId": "beat_04",
+    "startSec": 29.9,
+    "endSec": 31.9,
+    "startFrame": 897,
+    "endFrame": 957,
+    "fullText": "the pregnant mother, but kills",
+    "words": [
+      {
+        "text": "the",
+        "startSec": 29.9,
+        "endSec": 30.12,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "pregnant",
+        "startSec": 30.12,
+        "endSec": 30.42,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "mother,",
+        "startSec": 30.42,
+        "endSec": 30.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "but",
+        "startSec": 31.2,
+        "endSec": 31.58,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "kills",
+        "startSec": 31.58,
+        "endSec": 31.9,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 21,
+    "beatId": "beat_04",
+    "startSec": 31.9,
+    "endSec": 33.78,
+    "startFrame": 957,
+    "endFrame": 1013,
+    "fullText": "his child instantly.",
+    "words": [
+      {
+        "text": "his",
+        "startSec": 31.9,
+        "endSec": 32.12,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "child",
+        "startSec": 32.12,
+        "endSec": 32.58,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "instantly.",
+        "startSec": 32.58,
+        "endSec": 33.16,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 22,
+    "beatId": "beat_05",
+    "startSec": 33.78,
+    "endSec": 34.94,
+    "startFrame": 1013,
+    "endFrame": 1048,
+    "fullText": "If you were Leo, do",
+    "words": [
+      {
+        "text": "If",
+        "startSec": 33.78,
+        "endSec": 33.88,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 33.88,
+        "endSec": 33.98,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "were",
+        "startSec": 33.98,
+        "endSec": 34.12,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Leo,",
+        "startSec": 34.12,
+        "endSec": 34.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "do",
+        "startSec": 34.84,
+        "endSec": 34.94,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 23,
+    "beatId": "beat_05",
+    "startSec": 34.94,
+    "endSec": 36.0,
+    "startFrame": 1048,
+    "endFrame": 1080,
+    "fullText": "you hit Undo and lose",
+    "words": [
+      {
+        "text": "you",
+        "startSec": 34.94,
+        "endSec": 35.04,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "hit",
+        "startSec": 35.04,
+        "endSec": 35.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Undo",
+        "startSec": 35.2,
+        "endSec": 35.5,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "and",
+        "startSec": 35.5,
+        "endSec": 35.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "lose",
+        "startSec": 35.8,
+        "endSec": 36.0,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 24,
+    "beatId": "beat_05",
+    "startSec": 36.0,
+    "endSec": 37.76,
+    "startFrame": 1080,
+    "endFrame": 1133,
+    "fullText": "your child, or let an",
+    "words": [
+      {
+        "text": "your",
+        "startSec": 36.0,
+        "endSec": 36.22,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "child,",
+        "startSec": 36.22,
+        "endSec": 36.62,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "or",
+        "startSec": 37.28,
+        "endSec": 37.42,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "let",
+        "startSec": 37.42,
+        "endSec": 37.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "an",
+        "startSec": 37.6,
+        "endSec": 37.76,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 25,
+    "beatId": "beat_05",
+    "startSec": 37.76,
+    "endSec": 39.04,
+    "startFrame": 1133,
+    "endFrame": 1171,
+    "fullText": "innocent mother die to keep",
+    "words": [
+      {
+        "text": "innocent",
+        "startSec": 37.76,
+        "endSec": 38.06,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "mother",
+        "startSec": 38.06,
+        "endSec": 38.38,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "die",
+        "startSec": 38.38,
+        "endSec": 38.68,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 38.68,
+        "endSec": 38.88,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "keep",
+        "startSec": 38.88,
+        "endSec": 39.04,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 26,
+    "beatId": "beat_05",
+    "startSec": 39.04,
+    "endSec": 40.36,
+    "startFrame": 1171,
+    "endFrame": 1211,
+    "fullText": "your daughter alive?",
+    "words": [
+      {
+        "text": "your",
+        "startSec": 39.04,
+        "endSec": 39.22,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "daughter",
+        "startSec": 39.22,
+        "endSec": 39.46,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "alive?",
+        "startSec": 39.46,
+        "endSec": 39.82,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 27,
+    "beatId": "beat_05",
+    "startSec": 40.36,
+    "endSec": 41.6,
+    "startFrame": 1211,
+    "endFrame": 1248,
+    "fullText": "Comment A or B right",
+    "words": [
+      {
+        "text": "Comment",
+        "startSec": 40.36,
+        "endSec": 40.68,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "A",
+        "startSec": 40.68,
+        "endSec": 41.0,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "or",
+        "startSec": 41.0,
+        "endSec": 41.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "B",
+        "startSec": 41.2,
+        "endSec": 41.38,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "right",
+        "startSec": 41.38,
+        "endSec": 41.6,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 28,
+    "beatId": "beat_05",
+    "startSec": 41.6,
+    "endSec": 42.41,
+    "startFrame": 1248,
+    "endFrame": 1272,
+    "fullText": "now.",
+    "words": [
+      {
+        "text": "now.",
+        "startSec": 41.6,
+        "endSec": 41.92,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  }
+]

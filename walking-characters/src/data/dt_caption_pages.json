@@ -1,0 +1,916 @@
+[
+  {
+    "pageIndex": 0,
+    "beatId": "beat_01_hook",
+    "startSec": 0.0,
+    "endSec": 1.675,
+    "startFrame": 0,
+    "endFrame": 50,
+    "fullText": "An app you never downloaded appears",
+    "words": [
+      {
+        "text": "An",
+        "startSec": 0.0,
+        "endSec": 0.28,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "app",
+        "startSec": 0.28,
+        "endSec": 0.56,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 0.56,
+        "endSec": 0.84,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "never",
+        "startSec": 0.84,
+        "endSec": 1.12,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "downloaded",
+        "startSec": 1.12,
+        "endSec": 1.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "appears",
+        "startSec": 1.4,
+        "endSec": 1.675,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 1,
+    "beatId": "beat_01_hook",
+    "startSec": 1.675,
+    "endSec": 2.5,
+    "startFrame": 50,
+    "endFrame": 75,
+    "fullText": "on your phone.",
+    "words": [
+      {
+        "text": "on",
+        "startSec": 1.675,
+        "endSec": 1.95,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "your",
+        "startSec": 1.95,
+        "endSec": 2.225,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "phone.",
+        "startSec": 2.225,
+        "endSec": 2.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 2,
+    "beatId": "beat_02_lockscreen",
+    "startSec": 2.5,
+    "endSec": 4.75,
+    "startFrame": 75,
+    "endFrame": 142,
+    "fullText": "Every morning at 9:00 A.",
+    "words": [
+      {
+        "text": "Every",
+        "startSec": 2.5,
+        "endSec": 2.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "morning",
+        "startSec": 2.9,
+        "endSec": 3.3,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "at",
+        "startSec": 3.3,
+        "endSec": 3.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "9:00",
+        "startSec": 3.7,
+        "endSec": 4.1,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "A.",
+        "startSec": 4.1,
+        "endSec": 4.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 3,
+    "beatId": "beat_02_lockscreen",
+    "startSec": 4.95,
+    "endSec": 6.5,
+    "startFrame": 148,
+    "endFrame": 195,
+    "fullText": "M., whatever money inside doubles.",
+    "words": [
+      {
+        "text": "M.,",
+        "startSec": 4.95,
+        "endSec": 5.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "whatever",
+        "startSec": 5.45,
+        "endSec": 5.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "money",
+        "startSec": 5.85,
+        "endSec": 6.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "inside",
+        "startSec": 6.25,
+        "endSec": 6.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "doubles.",
+        "startSec": 6.55,
+        "endSec": 6.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 4,
+    "beatId": "beat_03a_day1",
+    "startSec": 6.5,
+    "endSec": 7.8,
+    "startFrame": 195,
+    "endFrame": 234,
+    "fullText": "Day 1: \u20ac1.00.",
+    "words": [
+      {
+        "text": "Day",
+        "startSec": 6.5,
+        "endSec": 6.933,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "1:",
+        "startSec": 6.933,
+        "endSec": 7.366,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac1.00.",
+        "startSec": 7.367,
+        "endSec": 7.8,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 5,
+    "beatId": "beat_03b_day2",
+    "startSec": 7.8,
+    "endSec": 9.7,
+    "startFrame": 234,
+    "endFrame": 291,
+    "fullText": "Day 2: \u20ac2.00.",
+    "words": [
+      {
+        "text": "Day",
+        "startSec": 7.8,
+        "endSec": 8.367,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "2:",
+        "startSec": 8.367,
+        "endSec": 8.934,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac2.00.",
+        "startSec": 8.933,
+        "endSec": 9.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 6,
+    "beatId": "beat_04_blocks",
+    "startSec": 9.7,
+    "endSec": 12.2,
+    "startFrame": 291,
+    "endFrame": 366,
+    "fullText": "By Day 7: \u20ac128.",
+    "words": [
+      {
+        "text": "By",
+        "startSec": 9.7,
+        "endSec": 10.175,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Day",
+        "startSec": 10.175,
+        "endSec": 10.85,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "7:",
+        "startSec": 10.85,
+        "endSec": 11.525,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac128.",
+        "startSec": 11.525,
+        "endSec": 12.2,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 7,
+    "beatId": "beat_04_blocks",
+    "startSec": 12.2,
+    "endSec": 13.5,
+    "startFrame": 366,
+    "endFrame": 405,
+    "fullText": "Not funny yet.",
+    "words": [
+      {
+        "text": "Not",
+        "startSec": 12.2,
+        "endSec": 12.633,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "funny",
+        "startSec": 12.633,
+        "endSec": 13.066,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "yet.",
+        "startSec": 13.067,
+        "endSec": 13.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 8,
+    "beatId": "beat_05_day11",
+    "startSec": 13.5,
+    "endSec": 16.7,
+    "startFrame": 405,
+    "endFrame": 501,
+    "fullText": "By Day 11: You have \u20ac1,024.",
+    "words": [
+      {
+        "text": "By",
+        "startSec": 13.5,
+        "endSec": 13.933,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Day",
+        "startSec": 13.933,
+        "endSec": 14.366,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "11:",
+        "startSec": 14.367,
+        "endSec": 14.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "You",
+        "startSec": 14.8,
+        "endSec": 15.367,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "have",
+        "startSec": 15.367,
+        "endSec": 15.934,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac1,024.",
+        "startSec": 15.933,
+        "endSec": 16.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 9,
+    "beatId": "beat_06_knock",
+    "startSec": 16.7,
+    "endSec": 18.2,
+    "startFrame": 501,
+    "endFrame": 546,
+    "fullText": "Then, a knock on your door.",
+    "words": [
+      {
+        "text": "Then,",
+        "startSec": 16.7,
+        "endSec": 16.95,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "a",
+        "startSec": 16.783,
+        "endSec": 17.066,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "knock",
+        "startSec": 17.067,
+        "endSec": 17.35,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "on",
+        "startSec": 17.35,
+        "endSec": 17.633,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "your",
+        "startSec": 17.633,
+        "endSec": 17.916,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "door.",
+        "startSec": 17.917,
+        "endSec": 18.2,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 10,
+    "beatId": "beat_06_knock",
+    "startSec": 18.2,
+    "endSec": 20.2,
+    "startFrame": 546,
+    "endFrame": 606,
+    "fullText": "It's your best friend Sam, crying.",
+    "words": [
+      {
+        "text": "It's",
+        "startSec": 18.2,
+        "endSec": 18.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "your",
+        "startSec": 18.5,
+        "endSec": 18.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "best",
+        "startSec": 18.8,
+        "endSec": 19.1,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "friend",
+        "startSec": 19.1,
+        "endSec": 19.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Sam,",
+        "startSec": 19.4,
+        "endSec": 19.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "crying.",
+        "startSec": 19.7,
+        "endSec": 20.0,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 11,
+    "beatId": "beat_07_dilemma",
+    "startSec": 20.2,
+    "endSec": 22.6,
+    "startFrame": 606,
+    "endFrame": 678,
+    "fullText": "He needs \u20ac800 tonight, or he",
+    "words": [
+      {
+        "text": "He",
+        "startSec": 20.2,
+        "endSec": 20.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "needs",
+        "startSec": 20.5,
+        "endSec": 21.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac800",
+        "startSec": 21.0,
+        "endSec": 21.5,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "tonight,",
+        "startSec": 21.5,
+        "endSec": 22.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "or",
+        "startSec": 22.0,
+        "endSec": 22.3,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "he",
+        "startSec": 22.3,
+        "endSec": 22.6,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 12,
+    "beatId": "beat_07_dilemma",
+    "startSec": 22.6,
+    "endSec": 24.5,
+    "startFrame": 678,
+    "endFrame": 735,
+    "fullText": "loses his car and his job.",
+    "words": [
+      {
+        "text": "loses",
+        "startSec": 22.6,
+        "endSec": 22.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "his",
+        "startSec": 22.9,
+        "endSec": 23.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "car",
+        "startSec": 23.2,
+        "endSec": 23.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "and",
+        "startSec": 23.5,
+        "endSec": 23.833,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "his",
+        "startSec": 23.833,
+        "endSec": 24.166,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "job.",
+        "startSec": 24.167,
+        "endSec": 24.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 13,
+    "beatId": "beat_07_dilemma",
+    "startSec": 24.5,
+    "endSec": 26.3,
+    "startFrame": 735,
+    "endFrame": 789,
+    "fullText": "You have \u20ac1,024 right now.",
+    "words": [
+      {
+        "text": "You",
+        "startSec": 24.5,
+        "endSec": 24.86,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "have",
+        "startSec": 24.86,
+        "endSec": 25.22,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac1,024",
+        "startSec": 25.22,
+        "endSec": 25.58,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "right",
+        "startSec": 25.58,
+        "endSec": 25.94,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "now.",
+        "startSec": 25.94,
+        "endSec": 26.3,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 14,
+    "beatId": "beat_08_math",
+    "startSec": 26.3,
+    "endSec": 28.2,
+    "startFrame": 789,
+    "endFrame": 846,
+    "fullText": "If you give him the money,",
+    "words": [
+      {
+        "text": "If",
+        "startSec": 26.3,
+        "endSec": 26.617,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 26.617,
+        "endSec": 26.934,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "give",
+        "startSec": 26.933,
+        "endSec": 27.25,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "him",
+        "startSec": 27.25,
+        "endSec": 27.567,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 27.567,
+        "endSec": 27.884,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "money,",
+        "startSec": 27.883,
+        "endSec": 28.2,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 15,
+    "beatId": "beat_08_math",
+    "startSec": 28.2,
+    "endSec": 30.5,
+    "startFrame": 846,
+    "endFrame": 915,
+    "fullText": "your account resets to \u20ac1 tomorrow.",
+    "words": [
+      {
+        "text": "your",
+        "startSec": 28.2,
+        "endSec": 28.633,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "account",
+        "startSec": 28.633,
+        "endSec": 29.066,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "resets",
+        "startSec": 29.067,
+        "endSec": 29.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 29.5,
+        "endSec": 29.833,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac1",
+        "startSec": 29.833,
+        "endSec": 30.166,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "tomorrow.",
+        "startSec": 30.167,
+        "endSec": 30.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 16,
+    "beatId": "beat_08_math",
+    "startSec": 30.5,
+    "endSec": 32.5,
+    "startFrame": 915,
+    "endFrame": 975,
+    "fullText": "If you wait just 7 days,",
+    "words": [
+      {
+        "text": "If",
+        "startSec": 30.5,
+        "endSec": 30.833,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 30.833,
+        "endSec": 31.166,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "wait",
+        "startSec": 31.167,
+        "endSec": 31.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "just",
+        "startSec": 31.5,
+        "endSec": 31.833,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "7",
+        "startSec": 31.833,
+        "endSec": 32.166,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "days,",
+        "startSec": 32.167,
+        "endSec": 32.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 17,
+    "beatId": "beat_08_math",
+    "startSec": 32.5,
+    "endSec": 34.65,
+    "startFrame": 975,
+    "endFrame": 1040,
+    "fullText": "it compounds to \u20ac65,000, and you",
+    "words": [
+      {
+        "text": "it",
+        "startSec": 32.5,
+        "endSec": 32.925,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "compounds",
+        "startSec": 32.925,
+        "endSec": 33.35,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 33.35,
+        "endSec": 33.775,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac65,000,",
+        "startSec": 33.775,
+        "endSec": 34.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "and",
+        "startSec": 34.2,
+        "endSec": 34.45,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 34.425,
+        "endSec": 34.675,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 18,
+    "beatId": "beat_08_math",
+    "startSec": 34.65,
+    "endSec": 35.7,
+    "startFrame": 1040,
+    "endFrame": 1071,
+    "fullText": "can buy him a new car.",
+    "words": [
+      {
+        "text": "can",
+        "startSec": 34.65,
+        "endSec": 34.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "buy",
+        "startSec": 34.875,
+        "endSec": 35.125,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "him",
+        "startSec": 35.1,
+        "endSec": 35.35,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "a",
+        "startSec": 35.325,
+        "endSec": 35.575,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "new",
+        "startSec": 35.55,
+        "endSec": 35.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "car.",
+        "startSec": 35.775,
+        "endSec": 35.7,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 19,
+    "beatId": "beat_09_poll",
+    "startSec": 35.8,
+    "endSec": 37.0,
+    "startFrame": 1074,
+    "endFrame": 1110,
+    "fullText": "What would you do?",
+    "words": [
+      {
+        "text": "What",
+        "startSec": 35.8,
+        "endSec": 36.1,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "would",
+        "startSec": 36.1,
+        "endSec": 36.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 36.4,
+        "endSec": 36.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "do?",
+        "startSec": 36.7,
+        "endSec": 37.0,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 20,
+    "beatId": "beat_09_poll",
+    "startSec": 37.0,
+    "endSec": 38.833,
+    "startFrame": 1110,
+    "endFrame": 1165,
+    "fullText": "Comment A to give \u20ac800, or",
+    "words": [
+      {
+        "text": "Comment",
+        "startSec": 37.0,
+        "endSec": 37.32,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "A",
+        "startSec": 37.32,
+        "endSec": 37.64,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 37.64,
+        "endSec": 37.96,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "give",
+        "startSec": 37.96,
+        "endSec": 38.28,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "\u20ac800,",
+        "startSec": 38.28,
+        "endSec": 38.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "or",
+        "startSec": 38.6,
+        "endSec": 38.85,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 21,
+    "beatId": "beat_09_poll",
+    "startSec": 38.833,
+    "endSec": 40.0,
+    "startFrame": 1165,
+    "endFrame": 1200,
+    "fullText": "B to wait 7 days.",
+    "words": [
+      {
+        "text": "B",
+        "startSec": 38.833,
+        "endSec": 39.083,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 39.067,
+        "endSec": 39.317,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "wait",
+        "startSec": 39.3,
+        "endSec": 39.55,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "7",
+        "startSec": 39.533,
+        "endSec": 39.783,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "days.",
+        "startSec": 39.767,
+        "endSec": 40.0,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  }
+]

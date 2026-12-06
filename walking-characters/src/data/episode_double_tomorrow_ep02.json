@@ -1,0 +1,344 @@
+{
+  "id": "double_tomorrow_ep02",
+  "title": "Double Tomorrow - Episode 2: The Option B Consequence",
+  "audioFile": "audio/dt_ep02_narration.mp3",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalDurationSec": 51.16,
+  "beats": [
+    {
+      "id": "beat_01_choice_consequence",
+      "startSec": 0.0,
+      "endSec": 4.0,
+      "narrationText": "You chose Option B. You refused Sam and kept your compounding streak.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "DAY 12",
+          "value": "9:00 AM"
+        },
+        "col2": {
+          "label": "BALANCE",
+          "value": "\u20ac2,048.00"
+        },
+        "col3": {
+          "label": "STREAK",
+          "value": "ACTIVE"
+        },
+        "popBadge": {
+          "text": "+\u20ac1,024",
+          "color": "#22C55E"
+        }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "bedroom_neon",
+        "environmentProps": {
+          "clockTime": "09:00",
+          "lampOn": true
+        },
+        "expression": "worried",
+        "prop": "holding_phone",
+        "floatingDeltaText": "+\u20ac1,024"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 0.05,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_02_sam_towed",
+      "startSec": 4.0,
+      "endSec": 9.4,
+      "narrationText": "At 2:00 PM, a text arrives. Sam's car was towed. He lost his job and blocked your number.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "DAY 12",
+          "value": "2:00 PM"
+        },
+        "col2": {
+          "label": "BALANCE",
+          "value": "\u20ac2,048.00"
+        },
+        "col3": {
+          "label": "STATUS",
+          "value": "BLOCKED"
+        },
+        "popBadge": {
+          "text": "EMERGENCY",
+          "color": "#EF4444"
+        }
+      },
+      "visualScene": {
+        "type": "device_lockscreen",
+        "timeText": "14:00",
+        "appTitle": "MESSAGES \u2022 NOW",
+        "notificationHeader": "Sam: Lost everything.",
+        "notificationBody": "Car towed. Boss fired me. Don't contact me.",
+        "accentColor": "#EF4444",
+        "iconSymbol": "!"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "stamp_slam",
+          "offsetSec": 0.1,
+          "volume": 0.75
+        }
+      ]
+    },
+    {
+      "id": "beat_03_compounding_burn",
+      "startSec": 9.4,
+      "endSec": 24.5,
+      "narrationText": "The guilt burns, but the math doesn't stop. Day 13: 4,096 euros. Day 14: 8,192 euros. By Day 16: 32,768 euros.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "DAY 16",
+          "value": "9:00 AM"
+        },
+        "col2": {
+          "label": "BALANCE",
+          "value": "\u20ac32,768.00"
+        },
+        "col3": {
+          "label": "STREAK",
+          "value": "16 DAYS"
+        },
+        "popBadge": {
+          "text": "x32,768",
+          "color": "#3B82F6"
+        }
+      },
+      "visualScene": {
+        "type": "infographic_counter",
+        "theme": "cream_paper",
+        "topKicker": "THE COMPOUNDING MULTIPLIER",
+        "headlineLabel": "DAY 16 ACCUMULATION",
+        "giantValue": "\u20ac32,768",
+        "blockCount": 128,
+        "stampText": "ASTRONOMICAL"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "counter_ticks",
+          "offsetSec": 0.2,
+          "volume": 0.65
+        },
+        {
+          "sfxId": "stamp_slam",
+          "offsetSec": 5.0,
+          "volume": 0.75
+        }
+      ]
+    },
+    {
+      "id": "beat_04_day18_jackpot",
+      "startSec": 24.5,
+      "endSec": 31.0,
+      "narrationText": "Then, on Day 18 at 9:00 AM, you check your balance: 65,536 euros. You can buy him two new cars in cash.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "DAY 18",
+          "value": "9:00 AM"
+        },
+        "col2": {
+          "label": "BALANCE",
+          "value": "\u20ac65,536.00"
+        },
+        "col3": {
+          "label": "CASH READY",
+          "value": "YES"
+        },
+        "popBadge": {
+          "text": "\u20ac65,536",
+          "color": "#22C55E"
+        }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "bedroom_neon",
+        "environmentProps": {
+          "clockTime": "09:00",
+          "lampOn": true
+        },
+        "expression": "hyped_joy",
+        "prop": "holding_phone",
+        "floatingDeltaText": "+\u20ac32,768"
+      },
+      "floatingBadges": [
+        {
+          "text": "BUY 2 CARS",
+          "icon": "car",
+          "color": "#22C55E",
+          "triggerFrame": 40,
+          "position": "left"
+        }
+      ],
+      "sfxCues": [
+        {
+          "sfxId": "button_pop",
+          "offsetSec": 0.1,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_05_sprint_to_door",
+      "startSec": 31.0,
+      "endSec": 35.5,
+      "narrationText": "You sprint to his apartment and knock on Door 402.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "DAY 18",
+          "value": "9:45 AM"
+        },
+        "col2": {
+          "label": "LOCATION",
+          "value": "APT 402"
+        },
+        "col3": {
+          "label": "ACTION",
+          "value": "KNOCK"
+        }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "hallway_door",
+        "environmentProps": {
+          "roomNumber": "402"
+        },
+        "expression": "excited_smirk",
+        "characterBadge": {
+          "title": "SAM'S APARTMENT",
+          "subtitle": "UNIT 402"
+        }
+      },
+      "sfxCues": [
+        {
+          "sfxId": "door_knock",
+          "offsetSec": 1.2,
+          "volume": 1.0
+        }
+      ]
+    },
+    {
+      "id": "beat_06_landlord_revelation",
+      "startSec": 35.5,
+      "endSec": 39.5,
+      "narrationText": "An old landlord answers. Sam packed his bags and moved to another city three days ago. No address.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "DAY 18",
+          "value": "9:46 AM"
+        },
+        "col2": {
+          "label": "LANDLORD",
+          "value": "VACANT"
+        },
+        "col3": {
+          "label": "SAM",
+          "value": "GONE"
+        },
+        "popBadge": {
+          "text": "EVACUATED",
+          "color": "#EF4444"
+        }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "hallway_door",
+        "environmentProps": {
+          "roomNumber": "402"
+        },
+        "expression": "shock",
+        "characterBadge": {
+          "title": "SAM PACKED & LEFT",
+          "subtitle": "NO FORWARDING ADDRESS"
+        }
+      },
+      "floatingBadges": [
+        {
+          "text": "NO ADDRESS",
+          "icon": "warning",
+          "color": "#EF4444",
+          "triggerFrame": 20,
+          "position": "right"
+        }
+      ],
+      "sfxCues": [
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 0.1,
+          "volume": 0.75
+        }
+      ]
+    },
+    {
+      "id": "beat_07_dilemma_investigator",
+      "startSec": 39.5,
+      "endSec": 51.16,
+      "narrationText": "Then your phone chimes. Spend 50,000 euros to hire an investigator to find him, or keep doubling to 131,000 euros tomorrow. What would you do? Comment A to find Sam, or B to double tomorrow.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "DAY 18",
+          "value": "9:50 AM"
+        },
+        "col2": {
+          "label": "BALANCE",
+          "value": "\u20ac65,536.00"
+        },
+        "col3": {
+          "label": "DILEMMA 2",
+          "value": "ACTIVE"
+        },
+        "popBadge": {
+          "text": "VOTE NOW",
+          "color": "#F59E0B"
+        }
+      },
+      "visualScene": {
+        "type": "binary_poll_ending",
+        "questionHeader": "DILEMMA 2: WHAT WOULD YOU DO?",
+        "optionA": {
+          "label": "OPTION A",
+          "title": "PAY \u20ac50,000 FIND SAM",
+          "subtitle": "HIRE INVESTIGATOR \u2022 TRACK HIS LOCATION",
+          "color": "#EF4444"
+        },
+        "optionB": {
+          "label": "OPTION B",
+          "title": "DOUBLE TO \u20ac131,072",
+          "subtitle": "IGNORE GUILT \u2022 COMPOUND TO $100K+",
+          "color": "#2563EB"
+        },
+        "ctaText": "COMMENT A OR B BELOW"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 0.05,
+          "volume": 0.85
+        },
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 1.2,
+          "volume": 0.65
+        }
+      ]
+    }
+  ]
+}

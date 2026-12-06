@@ -1,0 +1,856 @@
+{
+  "duration": 40.0,
+  "totalFrames": 1200,
+  "chunks": [
+    {
+      "startFrame": 0,
+      "endFrame": 42,
+      "text": "An app you never downloaded",
+      "words": [
+        "An",
+        "app",
+        "you",
+        "never",
+        "downloaded"
+      ]
+    },
+    {
+      "startFrame": 42,
+      "endFrame": 75,
+      "text": "appears on your phone.",
+      "words": [
+        "appears",
+        "on",
+        "your",
+        "phone."
+      ]
+    },
+    {
+      "startFrame": 75,
+      "endFrame": 135,
+      "text": "Every morning at 9:00 A.M.,",
+      "words": [
+        "Every",
+        "morning",
+        "at",
+        "9:00",
+        "A.M.,"
+      ]
+    },
+    {
+      "startFrame": 135,
+      "endFrame": 189,
+      "text": "whatever money inside doubles.",
+      "words": [
+        "whatever",
+        "money",
+        "inside",
+        "doubles."
+      ]
+    },
+    {
+      "startFrame": 195,
+      "endFrame": 234,
+      "text": "Day 1: \u20ac1.00.",
+      "words": [
+        "Day",
+        "1:",
+        "\u20ac1.00."
+      ]
+    },
+    {
+      "startFrame": 234,
+      "endFrame": 285,
+      "text": "Day 2: \u20ac2.00.",
+      "words": [
+        "Day",
+        "2:",
+        "\u20ac2.00."
+      ]
+    },
+    {
+      "startFrame": 285,
+      "endFrame": 366,
+      "text": "By Day 7: \u20ac128.",
+      "words": [
+        "By",
+        "Day",
+        "7:",
+        "\u20ac128."
+      ]
+    },
+    {
+      "startFrame": 366,
+      "endFrame": 405,
+      "text": "Not funny yet.",
+      "words": [
+        "Not",
+        "funny",
+        "yet."
+      ]
+    },
+    {
+      "startFrame": 405,
+      "endFrame": 444,
+      "text": "By Day 11:",
+      "words": [
+        "By",
+        "Day",
+        "11:"
+      ]
+    },
+    {
+      "startFrame": 444,
+      "endFrame": 495,
+      "text": "You have \u20ac1,024.",
+      "words": [
+        "You",
+        "have",
+        "\u20ac1,024."
+      ]
+    },
+    {
+      "startFrame": 495,
+      "endFrame": 546,
+      "text": "Then, a knock on your door.",
+      "words": [
+        "Then,",
+        "a",
+        "knock",
+        "on",
+        "your",
+        "door."
+      ]
+    },
+    {
+      "startFrame": 546,
+      "endFrame": 600,
+      "text": "It's your best friend Sam, crying.",
+      "words": [
+        "It's",
+        "your",
+        "best",
+        "friend",
+        "Sam,",
+        "crying."
+      ]
+    },
+    {
+      "startFrame": 600,
+      "endFrame": 660,
+      "text": "He needs \u20ac800 tonight,",
+      "words": [
+        "He",
+        "needs",
+        "\u20ac800",
+        "tonight,"
+      ]
+    },
+    {
+      "startFrame": 660,
+      "endFrame": 705,
+      "text": "or he loses his car",
+      "words": [
+        "or",
+        "he",
+        "loses",
+        "his",
+        "car"
+      ]
+    },
+    {
+      "startFrame": 705,
+      "endFrame": 735,
+      "text": "and his job.",
+      "words": [
+        "and",
+        "his",
+        "job."
+      ]
+    },
+    {
+      "startFrame": 735,
+      "endFrame": 789,
+      "text": "You have \u20ac1,024 right now.",
+      "words": [
+        "You",
+        "have",
+        "\u20ac1,024",
+        "right",
+        "now."
+      ]
+    },
+    {
+      "startFrame": 789,
+      "endFrame": 846,
+      "text": "If you give him the money,",
+      "words": [
+        "If",
+        "you",
+        "give",
+        "him",
+        "the",
+        "money,"
+      ]
+    },
+    {
+      "startFrame": 846,
+      "endFrame": 885,
+      "text": "your account resets",
+      "words": [
+        "your",
+        "account",
+        "resets"
+      ]
+    },
+    {
+      "startFrame": 885,
+      "endFrame": 915,
+      "text": "to \u20ac1 tomorrow.",
+      "words": [
+        "to",
+        "\u20ac1",
+        "tomorrow."
+      ]
+    },
+    {
+      "startFrame": 915,
+      "endFrame": 975,
+      "text": "If you wait just 7 days,",
+      "words": [
+        "If",
+        "you",
+        "wait",
+        "just",
+        "7",
+        "days,"
+      ]
+    },
+    {
+      "startFrame": 975,
+      "endFrame": 1026,
+      "text": "it compounds to \u20ac65,000,",
+      "words": [
+        "it",
+        "compounds",
+        "to",
+        "\u20ac65,000,"
+      ]
+    },
+    {
+      "startFrame": 1026,
+      "endFrame": 1053,
+      "text": "and you can buy",
+      "words": [
+        "and",
+        "you",
+        "can",
+        "buy"
+      ]
+    },
+    {
+      "startFrame": 1053,
+      "endFrame": 1074,
+      "text": "him a new car.",
+      "words": [
+        "him",
+        "a",
+        "new",
+        "car."
+      ]
+    },
+    {
+      "startFrame": 1074,
+      "endFrame": 1110,
+      "text": "What would you do?",
+      "words": [
+        "What",
+        "would",
+        "you",
+        "do?"
+      ]
+    },
+    {
+      "startFrame": 1110,
+      "endFrame": 1158,
+      "text": "Comment A to give \u20ac800,",
+      "words": [
+        "Comment",
+        "A",
+        "to",
+        "give",
+        "\u20ac800,"
+      ]
+    },
+    {
+      "startFrame": 1158,
+      "endFrame": 1200,
+      "text": "or B to wait 7 days.",
+      "words": [
+        "or",
+        "B",
+        "to",
+        "wait",
+        "7",
+        "days."
+      ]
+    }
+  ],
+  "words": [
+    {
+      "word": "An",
+      "start": 0.0,
+      "end": 0.28
+    },
+    {
+      "word": "app",
+      "start": 0.28,
+      "end": 0.56
+    },
+    {
+      "word": "you",
+      "start": 0.56,
+      "end": 0.84
+    },
+    {
+      "word": "never",
+      "start": 0.84,
+      "end": 1.12
+    },
+    {
+      "word": "downloaded",
+      "start": 1.12,
+      "end": 1.4
+    },
+    {
+      "word": "appears",
+      "start": 1.4,
+      "end": 1.675
+    },
+    {
+      "word": "on",
+      "start": 1.675,
+      "end": 1.95
+    },
+    {
+      "word": "your",
+      "start": 1.95,
+      "end": 2.225
+    },
+    {
+      "word": "phone.",
+      "start": 2.225,
+      "end": 2.5
+    },
+    {
+      "word": "Every",
+      "start": 2.5,
+      "end": 2.9
+    },
+    {
+      "word": "morning",
+      "start": 2.9,
+      "end": 3.3
+    },
+    {
+      "word": "at",
+      "start": 3.3,
+      "end": 3.7
+    },
+    {
+      "word": "9:00",
+      "start": 3.7,
+      "end": 4.1
+    },
+    {
+      "word": "A.M.,",
+      "start": 4.1,
+      "end": 4.5
+    },
+    {
+      "word": "whatever",
+      "start": 4.5,
+      "end": 4.95
+    },
+    {
+      "word": "money",
+      "start": 4.95,
+      "end": 5.4
+    },
+    {
+      "word": "inside",
+      "start": 5.4,
+      "end": 5.85
+    },
+    {
+      "word": "doubles.",
+      "start": 5.85,
+      "end": 6.3
+    },
+    {
+      "word": "Day",
+      "start": 6.5,
+      "end": 6.933
+    },
+    {
+      "word": "1:",
+      "start": 6.933,
+      "end": 7.366
+    },
+    {
+      "word": "\u20ac1.00.",
+      "start": 7.367,
+      "end": 7.8
+    },
+    {
+      "word": "Day",
+      "start": 7.8,
+      "end": 8.367
+    },
+    {
+      "word": "2:",
+      "start": 8.367,
+      "end": 8.934
+    },
+    {
+      "word": "\u20ac2.00.",
+      "start": 8.933,
+      "end": 9.5
+    },
+    {
+      "word": "By",
+      "start": 9.5,
+      "end": 10.175
+    },
+    {
+      "word": "Day",
+      "start": 10.175,
+      "end": 10.85
+    },
+    {
+      "word": "7:",
+      "start": 10.85,
+      "end": 11.525
+    },
+    {
+      "word": "\u20ac128.",
+      "start": 11.525,
+      "end": 12.2
+    },
+    {
+      "word": "Not",
+      "start": 12.2,
+      "end": 12.633
+    },
+    {
+      "word": "funny",
+      "start": 12.633,
+      "end": 13.066
+    },
+    {
+      "word": "yet.",
+      "start": 13.067,
+      "end": 13.5
+    },
+    {
+      "word": "By",
+      "start": 13.5,
+      "end": 13.933
+    },
+    {
+      "word": "Day",
+      "start": 13.933,
+      "end": 14.366
+    },
+    {
+      "word": "11:",
+      "start": 14.367,
+      "end": 14.8
+    },
+    {
+      "word": "You",
+      "start": 14.8,
+      "end": 15.367
+    },
+    {
+      "word": "have",
+      "start": 15.367,
+      "end": 15.934
+    },
+    {
+      "word": "\u20ac1,024.",
+      "start": 15.933,
+      "end": 16.5
+    },
+    {
+      "word": "Then,",
+      "start": 16.5,
+      "end": 16.783
+    },
+    {
+      "word": "a",
+      "start": 16.783,
+      "end": 17.066
+    },
+    {
+      "word": "knock",
+      "start": 17.067,
+      "end": 17.35
+    },
+    {
+      "word": "on",
+      "start": 17.35,
+      "end": 17.633
+    },
+    {
+      "word": "your",
+      "start": 17.633,
+      "end": 17.916
+    },
+    {
+      "word": "door.",
+      "start": 17.917,
+      "end": 18.2
+    },
+    {
+      "word": "It's",
+      "start": 18.2,
+      "end": 18.5
+    },
+    {
+      "word": "your",
+      "start": 18.5,
+      "end": 18.8
+    },
+    {
+      "word": "best",
+      "start": 18.8,
+      "end": 19.1
+    },
+    {
+      "word": "friend",
+      "start": 19.1,
+      "end": 19.4
+    },
+    {
+      "word": "Sam,",
+      "start": 19.4,
+      "end": 19.7
+    },
+    {
+      "word": "crying.",
+      "start": 19.7,
+      "end": 20.0
+    },
+    {
+      "word": "He",
+      "start": 20.0,
+      "end": 20.5
+    },
+    {
+      "word": "needs",
+      "start": 20.5,
+      "end": 21.0
+    },
+    {
+      "word": "\u20ac800",
+      "start": 21.0,
+      "end": 21.5
+    },
+    {
+      "word": "tonight,",
+      "start": 21.5,
+      "end": 22.0
+    },
+    {
+      "word": "or",
+      "start": 22.0,
+      "end": 22.3
+    },
+    {
+      "word": "he",
+      "start": 22.3,
+      "end": 22.6
+    },
+    {
+      "word": "loses",
+      "start": 22.6,
+      "end": 22.9
+    },
+    {
+      "word": "his",
+      "start": 22.9,
+      "end": 23.2
+    },
+    {
+      "word": "car",
+      "start": 23.2,
+      "end": 23.5
+    },
+    {
+      "word": "and",
+      "start": 23.5,
+      "end": 23.833
+    },
+    {
+      "word": "his",
+      "start": 23.833,
+      "end": 24.166
+    },
+    {
+      "word": "job.",
+      "start": 24.167,
+      "end": 24.5
+    },
+    {
+      "word": "You",
+      "start": 24.5,
+      "end": 24.86
+    },
+    {
+      "word": "have",
+      "start": 24.86,
+      "end": 25.22
+    },
+    {
+      "word": "\u20ac1,024",
+      "start": 25.22,
+      "end": 25.58
+    },
+    {
+      "word": "right",
+      "start": 25.58,
+      "end": 25.94
+    },
+    {
+      "word": "now.",
+      "start": 25.94,
+      "end": 26.3
+    },
+    {
+      "word": "If",
+      "start": 26.3,
+      "end": 26.617
+    },
+    {
+      "word": "you",
+      "start": 26.617,
+      "end": 26.934
+    },
+    {
+      "word": "give",
+      "start": 26.933,
+      "end": 27.25
+    },
+    {
+      "word": "him",
+      "start": 27.25,
+      "end": 27.567
+    },
+    {
+      "word": "the",
+      "start": 27.567,
+      "end": 27.884
+    },
+    {
+      "word": "money,",
+      "start": 27.883,
+      "end": 28.2
+    },
+    {
+      "word": "your",
+      "start": 28.2,
+      "end": 28.633
+    },
+    {
+      "word": "account",
+      "start": 28.633,
+      "end": 29.066
+    },
+    {
+      "word": "resets",
+      "start": 29.067,
+      "end": 29.5
+    },
+    {
+      "word": "to",
+      "start": 29.5,
+      "end": 29.833
+    },
+    {
+      "word": "\u20ac1",
+      "start": 29.833,
+      "end": 30.166
+    },
+    {
+      "word": "tomorrow.",
+      "start": 30.167,
+      "end": 30.5
+    },
+    {
+      "word": "If",
+      "start": 30.5,
+      "end": 30.833
+    },
+    {
+      "word": "you",
+      "start": 30.833,
+      "end": 31.166
+    },
+    {
+      "word": "wait",
+      "start": 31.167,
+      "end": 31.5
+    },
+    {
+      "word": "just",
+      "start": 31.5,
+      "end": 31.833
+    },
+    {
+      "word": "7",
+      "start": 31.833,
+      "end": 32.166
+    },
+    {
+      "word": "days,",
+      "start": 32.167,
+      "end": 32.5
+    },
+    {
+      "word": "it",
+      "start": 32.5,
+      "end": 32.925
+    },
+    {
+      "word": "compounds",
+      "start": 32.925,
+      "end": 33.35
+    },
+    {
+      "word": "to",
+      "start": 33.35,
+      "end": 33.775
+    },
+    {
+      "word": "\u20ac65,000,",
+      "start": 33.775,
+      "end": 34.2
+    },
+    {
+      "word": "and",
+      "start": 34.2,
+      "end": 34.425
+    },
+    {
+      "word": "you",
+      "start": 34.425,
+      "end": 34.65
+    },
+    {
+      "word": "can",
+      "start": 34.65,
+      "end": 34.875
+    },
+    {
+      "word": "buy",
+      "start": 34.875,
+      "end": 35.1
+    },
+    {
+      "word": "him",
+      "start": 35.1,
+      "end": 35.325
+    },
+    {
+      "word": "a",
+      "start": 35.325,
+      "end": 35.55
+    },
+    {
+      "word": "new",
+      "start": 35.55,
+      "end": 35.775
+    },
+    {
+      "word": "car.",
+      "start": 35.775,
+      "end": 36.0
+    },
+    {
+      "word": "What",
+      "start": 35.8,
+      "end": 36.1
+    },
+    {
+      "word": "would",
+      "start": 36.1,
+      "end": 36.4
+    },
+    {
+      "word": "you",
+      "start": 36.4,
+      "end": 36.7
+    },
+    {
+      "word": "do?",
+      "start": 36.7,
+      "end": 37.0
+    },
+    {
+      "word": "Comment",
+      "start": 37.0,
+      "end": 37.32
+    },
+    {
+      "word": "A",
+      "start": 37.32,
+      "end": 37.64
+    },
+    {
+      "word": "to",
+      "start": 37.64,
+      "end": 37.96
+    },
+    {
+      "word": "give",
+      "start": 37.96,
+      "end": 38.28
+    },
+    {
+      "word": "\u20ac800,",
+      "start": 38.28,
+      "end": 38.6
+    },
+    {
+      "word": "or",
+      "start": 38.6,
+      "end": 38.833
+    },
+    {
+      "word": "B",
+      "start": 38.833,
+      "end": 39.066
+    },
+    {
+      "word": "to",
+      "start": 39.067,
+      "end": 39.3
+    },
+    {
+      "word": "wait",
+      "start": 39.3,
+      "end": 39.533
+    },
+    {
+      "word": "7",
+      "start": 39.533,
+      "end": 39.766
+    },
+    {
+      "word": "days.",
+      "start": 39.767,
+      "end": 40.0
+    }
+  ]
+}

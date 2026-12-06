@@ -1,0 +1,157 @@
+{
+  "episodeId": "tactical_pilot_v2",
+  "title": "The $100M Micro-Drive Dilemma",
+  "totalDurationSec": 46.68,
+  "fps": 30,
+  "audio": {
+    "narration": "audio/tactical_narration.wav",
+    "soundscape": "audio/tactical_soundscape.wav",
+    "timestampsFile": "data/tactical_timestamps.json",
+    "captionsFile": "data/tactical_captions.json"
+  },
+  "beats": [
+    {
+      "id": "beat_1",
+      "stageType": "bounty_contract_stage",
+      "theme": "obsidian",
+      "secCode": "// SEC_01 · THE $100M CONTRACT",
+      "rightMetric": "AGENTS: 10,000",
+      "startWord": "You",
+      "endWord": "Ninety-nine",
+      "data": {
+        "bountyLabel": "CLASSIFIED BOUNTY // TAX-FREE",
+        "bountyAmount": 100000000,
+        "bountySub": "TARGET ASSET: 24K GOLD CRYPTO MICRO-DRIVE",
+        "countdownTime": "00:60:00",
+        "actor": {
+          "role": "protagonist",
+          "expression": "sweat_panic",
+          "heldItem": "gold_drive"
+        },
+        "agentTotal": 10000,
+        "gridWord": "thousand"
+      }
+    },
+    {
+      "id": "beat_2",
+      "stageType": "blueprint_radar_stage",
+      "theme": "editorial_paper",
+      "secCode": "// SEC_02 · 99% FAILURE ZONES",
+      "rightMetric": "AVG FAIL: 12M",
+      "startWord": "Ninety-nine",
+      "endWord": "Even",
+      "data": {
+        "titleTop": "STATISTICAL OUTCOME // 99% ELIMINATED",
+        "titleMain": "Why Amateur Spots Fail in 12 Minutes",
+        "targetLocks": [
+          { "id": "vent", "label": "01 // HVAC AIR VENT", "timeText": "FOUND: 4 MIN", "word": "vent" },
+          { "id": "outlet", "label": "02 // FALSE WALL OUTLET", "timeText": "FOUND: 6 MIN", "word": "outlet" },
+          { "id": "toilet", "label": "03 // TOILET RESERVOIR", "timeText": "FOUND: 11 MIN", "word": "toilet" }
+        ],
+        "swatActor": {
+          "role": "swat_agent"
+        },
+        "protagonistReaction": {
+          "role": "protagonist",
+          "expression": "shock"
+        }
+      }
+    },
+    {
+      "id": "beat_3",
+      "stageType": "forensic_layers_stage",
+      "theme": "obsidian",
+      "secCode": "// SEC_03 · THERMAL & K9 TRACE",
+      "rightMetric": "DELTA: +1.8°C",
+      "startWord": "Even",
+      "endWord": "To",
+      "data": {
+        "titleTop": "FORENSIC VULNERABILITY ANALYSIS",
+        "titleMain": "3 Signatures You Cannot Hide",
+        "layers": [
+          { "num": "01", "name": "24K GOLD RF SHELL", "sub": "Reflects 2.4GHz ground-penetrating radar", "color": "#FACC15", "word": "lithium" },
+          { "num": "02", "name": "LITHIUM NAND CORE (+1.8°C)", "sub": "Emits continuous infrared micro-heat plume", "color": "#EF4444", "word": "heat" },
+          { "num": "03", "name": "EPOXY SOLDER FLUX", "sub": "Releases volatile molecules detected by K9 units", "color": "#38BDF8", "word": "trace" }
+        ],
+        "traps": [
+          { "tag": "TRAP A // BACKYARD SOIL", "text": "3D Soil Density Anomaly" },
+          { "tag": "TRAP B // BLOCK OF ICE", "text": "FLIR Thermal Core Contrast" }
+        ]
+      }
+    },
+    {
+      "id": "beat_4",
+      "stageType": "underground_loupe_stage",
+      "theme": "editorial_paper",
+      "secCode": "// SEC_04 · DECOY SINKHOLE",
+      "rightMetric": "BURNED: 20 HRS",
+      "startWord": "To",
+      "endWord": "Second",
+      "data": {
+        "titleTop": "THE 1% GRANDMASTER PLAYBOOK // STEP 01",
+        "titleMain": "Weaponize False Positives",
+        "scannerActor": {
+          "role": "swat_agent"
+        },
+        "safeWord": "safe",
+        "hoursWord": "twenty",
+        "burnedHours": 20,
+        "totalHours": 24
+      }
+    },
+    {
+      "id": "beat_5",
+      "stageType": "character_confrontation_stage",
+      "theme": "obsidian",
+      "secCode": "// SEC_05 · THE BLIND SPOT",
+      "rightMetric": "DISTANCE: 0.0M",
+      "startWord": "Second",
+      "endWord": "Where",
+      "data": {
+        "titleTop": "THE 1% GRANDMASTER PLAYBOOK // STEP 02",
+        "titleMain": "The Moving Blind Spot",
+        "protagonist": {
+          "role": "protagonist",
+          "expression": "smirk",
+          "heldItem": "battery"
+        },
+        "commander": {
+          "role": "fbi_commander",
+          "scale": 1.25
+        },
+        "actionWord": "vest",
+        "bannerText": "THE HUNTER NEVER SEARCHES HIMSELF",
+        "victoryWord": "Twenty-four",
+        "stampText": "24:00:00 EXPIRED // $100M WON"
+      }
+    },
+    {
+      "id": "beat_6",
+      "stageType": "binary_verdict_poll",
+      "theme": "obsidian",
+      "secCode": "// SEC_06 · FINAL VERDICT",
+      "rightMetric": "TIMER: 00:00:00",
+      "startWord": "Where",
+      "endWord": "vest?",
+      "data": {
+        "titleTop": "24:00:00 EXPIRED // $100,000,000 UNLOCKED",
+        "question": "WHERE DO YOU HIDE IT?",
+        "triggerWordA": "Option",
+        "triggerWordAIndex": 0,
+        "triggerWordB": "Option",
+        "triggerWordBIndex": 1,
+        "optionA": {
+          "tag": "OPTION A // THE SINKHOLE",
+          "headline": "6-Foot Patio Decoy Safe",
+          "sub": "Burn 20 hours of FBI excavation time with heavy steel decoys."
+        },
+        "optionB": {
+          "tag": "OPTION B // THE BLIND SPOT",
+          "headline": "Commander's Vest Battery",
+          "sub": "Clip the lead-shielded drive directly onto the lead investigator."
+        },
+        "ctaText": "COMMENT \"A\" OR \"B\" BELOW"
+      }
+    }
+  ]
+}

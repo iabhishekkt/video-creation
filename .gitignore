@@ -1,0 +1,28 @@
+# Secrets & local environment
+.env
+.env.local
+.env.*.local
+
+# Python virtual environment & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Node dependencies & Remotion build/render caches
+node_modules/
+studio/.remotion/
+studio/out/
+viral_studio/node_modules/
+viral_studio/out/
+
+# Local runtime state & rolling backups
+fern_studio/backups/
+fern_studio/work/
+fern_studio/data/jobs.json
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log

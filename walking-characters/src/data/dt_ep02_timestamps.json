@@ -1,0 +1,942 @@
+{
+  "duration": 51.16,
+  "totalFrames": 1534,
+  "chunks": [
+    {
+      "startFrame": 0,
+      "endFrame": 109,
+      "text": "You chose Option B, you refused Sam and kept your compounding streak.",
+      "words": [
+        "You",
+        "chose",
+        "Option",
+        "B,",
+        "you",
+        "refused",
+        "Sam",
+        "and",
+        "kept",
+        "your",
+        "compounding",
+        "streak."
+      ]
+    },
+    {
+      "startFrame": 120,
+      "endFrame": 274,
+      "text": "At 2 p.m., a text arrives. Sam's car was towed. He lost his job and blocked your number.",
+      "words": [
+        "At",
+        "2",
+        "p",
+        ".m.,",
+        "a",
+        "text",
+        "arrives.",
+        "Sam's",
+        "car",
+        "was",
+        "towed.",
+        "He",
+        "lost",
+        "his",
+        "job",
+        "and",
+        "blocked",
+        "your",
+        "number."
+      ]
+    },
+    {
+      "startFrame": 284,
+      "endFrame": 421,
+      "text": "The guilt burns, but the math doesn't stop. Day 13, for $1,096.",
+      "words": [
+        "The",
+        "guilt",
+        "burns,",
+        "but",
+        "the",
+        "math",
+        "doesn't",
+        "stop.",
+        "Day",
+        "13,",
+        "for",
+        "$1",
+        ",096."
+      ]
+    },
+    {
+      "startFrame": 440,
+      "endFrame": 741,
+      "text": "Day 14, 8,192 euros. By Day 16, 32,768 euros. Then, on Day 18 at 9 a.m.,",
+      "words": [
+        "Day",
+        "14,",
+        "8",
+        ",192",
+        "euros.",
+        "By",
+        "Day",
+        "16,",
+        "32",
+        ",768",
+        "euros.",
+        "Then,",
+        "on",
+        "Day",
+        "18",
+        "at",
+        "9",
+        "a",
+        ".m.,"
+      ]
+    },
+    {
+      "startFrame": 741,
+      "endFrame": 919,
+      "text": "you check your balance, 65,536 euros. You can buy him two new cars and cash.",
+      "words": [
+        "you",
+        "check",
+        "your",
+        "balance,",
+        "65",
+        ",536",
+        "euros.",
+        "You",
+        "can",
+        "buy",
+        "him",
+        "two",
+        "new",
+        "cars",
+        "and",
+        "cash."
+      ]
+    },
+    {
+      "startFrame": 934,
+      "endFrame": 1051,
+      "text": "You sprint to his apartment and knock on door 402, an old landlord answers.",
+      "words": [
+        "You",
+        "sprint",
+        "to",
+        "his",
+        "apartment",
+        "and",
+        "knock",
+        "on",
+        "door",
+        "402,",
+        "an",
+        "old",
+        "landlord",
+        "answers."
+      ]
+    },
+    {
+      "startFrame": 1071,
+      "endFrame": 1180,
+      "text": "Sam packed his bags and moved to another city three days ago. No address.",
+      "words": [
+        "Sam",
+        "packed",
+        "his",
+        "bags",
+        "and",
+        "moved",
+        "to",
+        "another",
+        "city",
+        "three",
+        "days",
+        "ago.",
+        "No",
+        "address."
+      ]
+    },
+    {
+      "startFrame": 1192,
+      "endFrame": 1332,
+      "text": "Then your phone shines. Spend 50,000 euros to hire an investigator to find him",
+      "words": [
+        "Then",
+        "your",
+        "phone",
+        "shines.",
+        "Spend",
+        "50",
+        ",000",
+        "euros",
+        "to",
+        "hire",
+        "an",
+        "investigator",
+        "to",
+        "find",
+        "him"
+      ]
+    },
+    {
+      "startFrame": 1332,
+      "endFrame": 1494,
+      "text": "or keep doubling to 131,000 euros tomorrow. What would you do? Comment 8 of Find Sam",
+      "words": [
+        "or",
+        "keep",
+        "doubling",
+        "to",
+        "131",
+        ",000",
+        "euros",
+        "tomorrow.",
+        "What",
+        "would",
+        "you",
+        "do?",
+        "Comment",
+        "8",
+        "of",
+        "Find",
+        "Sam"
+      ]
+    },
+    {
+      "startFrame": 1494,
+      "endFrame": 1534,
+      "text": "or be to double tomorrow.",
+      "words": [
+        "or",
+        "be",
+        "to",
+        "double",
+        "tomorrow."
+      ]
+    }
+  ],
+  "words": [
+    {
+      "word": "You",
+      "start": 0.0,
+      "end": 0.3
+    },
+    {
+      "word": "chose",
+      "start": 0.3,
+      "end": 0.52
+    },
+    {
+      "word": "Option",
+      "start": 0.52,
+      "end": 0.8
+    },
+    {
+      "word": "B,",
+      "start": 0.8,
+      "end": 1.2
+    },
+    {
+      "word": "you",
+      "start": 1.42,
+      "end": 1.62
+    },
+    {
+      "word": "refused",
+      "start": 1.62,
+      "end": 1.94
+    },
+    {
+      "word": "Sam",
+      "start": 1.94,
+      "end": 2.26
+    },
+    {
+      "word": "and",
+      "start": 2.26,
+      "end": 2.54
+    },
+    {
+      "word": "kept",
+      "start": 2.54,
+      "end": 2.68
+    },
+    {
+      "word": "your",
+      "start": 2.68,
+      "end": 2.96
+    },
+    {
+      "word": "compounding",
+      "start": 2.96,
+      "end": 3.3
+    },
+    {
+      "word": "streak.",
+      "start": 3.3,
+      "end": 3.66
+    },
+    {
+      "word": "At",
+      "start": 4.02,
+      "end": 4.16
+    },
+    {
+      "word": "2",
+      "start": 4.16,
+      "end": 4.4
+    },
+    {
+      "word": "p",
+      "start": 4.4,
+      "end": 4.56
+    },
+    {
+      "word": ".m.,",
+      "start": 4.56,
+      "end": 5.0
+    },
+    {
+      "word": "a",
+      "start": 5.0,
+      "end": 5.12
+    },
+    {
+      "word": "text",
+      "start": 5.12,
+      "end": 5.3
+    },
+    {
+      "word": "arrives.",
+      "start": 5.3,
+      "end": 5.72
+    },
+    {
+      "word": "Sam's",
+      "start": 6.34,
+      "end": 6.48
+    },
+    {
+      "word": "car",
+      "start": 6.48,
+      "end": 6.56
+    },
+    {
+      "word": "was",
+      "start": 6.56,
+      "end": 6.74
+    },
+    {
+      "word": "towed.",
+      "start": 6.74,
+      "end": 7.04
+    },
+    {
+      "word": "He",
+      "start": 7.4,
+      "end": 7.48
+    },
+    {
+      "word": "lost",
+      "start": 7.48,
+      "end": 7.68
+    },
+    {
+      "word": "his",
+      "start": 7.68,
+      "end": 7.9
+    },
+    {
+      "word": "job",
+      "start": 7.9,
+      "end": 8.26
+    },
+    {
+      "word": "and",
+      "start": 8.26,
+      "end": 8.5
+    },
+    {
+      "word": "blocked",
+      "start": 8.5,
+      "end": 8.68
+    },
+    {
+      "word": "your",
+      "start": 8.68,
+      "end": 8.88
+    },
+    {
+      "word": "number.",
+      "start": 8.88,
+      "end": 9.14
+    },
+    {
+      "word": "The",
+      "start": 9.48,
+      "end": 9.62
+    },
+    {
+      "word": "guilt",
+      "start": 9.62,
+      "end": 9.84
+    },
+    {
+      "word": "burns,",
+      "start": 9.84,
+      "end": 10.18
+    },
+    {
+      "word": "but",
+      "start": 10.44,
+      "end": 10.56
+    },
+    {
+      "word": "the",
+      "start": 10.56,
+      "end": 10.76
+    },
+    {
+      "word": "math",
+      "start": 10.76,
+      "end": 11.0
+    },
+    {
+      "word": "doesn't",
+      "start": 11.0,
+      "end": 11.36
+    },
+    {
+      "word": "stop.",
+      "start": 11.36,
+      "end": 11.74
+    },
+    {
+      "word": "Day",
+      "start": 12.18,
+      "end": 12.26
+    },
+    {
+      "word": "13,",
+      "start": 12.26,
+      "end": 12.72
+    },
+    {
+      "word": "for",
+      "start": 13.14,
+      "end": 13.16
+    },
+    {
+      "word": "$1",
+      "start": 13.16,
+      "end": 13.58
+    },
+    {
+      "word": ",096.",
+      "start": 13.58,
+      "end": 14.04
+    },
+    {
+      "word": "Day",
+      "start": 14.68,
+      "end": 15.06
+    },
+    {
+      "word": "14,",
+      "start": 15.06,
+      "end": 15.5
+    },
+    {
+      "word": "8",
+      "start": 16.36,
+      "end": 16.46
+    },
+    {
+      "word": ",192",
+      "start": 16.46,
+      "end": 17.14
+    },
+    {
+      "word": "euros.",
+      "start": 17.14,
+      "end": 17.78
+    },
+    {
+      "word": "By",
+      "start": 18.18,
+      "end": 18.36
+    },
+    {
+      "word": "Day",
+      "start": 18.36,
+      "end": 18.58
+    },
+    {
+      "word": "16,",
+      "start": 18.58,
+      "end": 19.16
+    },
+    {
+      "word": "32",
+      "start": 19.68,
+      "end": 20.04
+    },
+    {
+      "word": ",768",
+      "start": 20.04,
+      "end": 21.34
+    },
+    {
+      "word": "euros.",
+      "start": 21.34,
+      "end": 21.92
+    },
+    {
+      "word": "Then,",
+      "start": 22.32,
+      "end": 22.62
+    },
+    {
+      "word": "on",
+      "start": 22.92,
+      "end": 23.1
+    },
+    {
+      "word": "Day",
+      "start": 23.1,
+      "end": 23.24
+    },
+    {
+      "word": "18",
+      "start": 23.24,
+      "end": 23.66
+    },
+    {
+      "word": "at",
+      "start": 23.66,
+      "end": 23.84
+    },
+    {
+      "word": "9",
+      "start": 23.84,
+      "end": 24.14
+    },
+    {
+      "word": "a",
+      "start": 24.14,
+      "end": 24.36
+    },
+    {
+      "word": ".m.,",
+      "start": 24.36,
+      "end": 24.72
+    },
+    {
+      "word": "you",
+      "start": 24.72,
+      "end": 24.96
+    },
+    {
+      "word": "check",
+      "start": 24.96,
+      "end": 25.12
+    },
+    {
+      "word": "your",
+      "start": 25.12,
+      "end": 25.38
+    },
+    {
+      "word": "balance,",
+      "start": 25.38,
+      "end": 25.7
+    },
+    {
+      "word": "65",
+      "start": 26.24,
+      "end": 26.7
+    },
+    {
+      "word": ",536",
+      "start": 26.7,
+      "end": 27.96
+    },
+    {
+      "word": "euros.",
+      "start": 27.96,
+      "end": 28.54
+    },
+    {
+      "word": "You",
+      "start": 28.96,
+      "end": 29.08
+    },
+    {
+      "word": "can",
+      "start": 29.08,
+      "end": 29.16
+    },
+    {
+      "word": "buy",
+      "start": 29.16,
+      "end": 29.32
+    },
+    {
+      "word": "him",
+      "start": 29.32,
+      "end": 29.5
+    },
+    {
+      "word": "two",
+      "start": 29.5,
+      "end": 29.68
+    },
+    {
+      "word": "new",
+      "start": 29.68,
+      "end": 29.88
+    },
+    {
+      "word": "cars",
+      "start": 29.88,
+      "end": 30.06
+    },
+    {
+      "word": "and",
+      "start": 30.06,
+      "end": 30.3
+    },
+    {
+      "word": "cash.",
+      "start": 30.3,
+      "end": 30.66
+    },
+    {
+      "word": "You",
+      "start": 31.14,
+      "end": 31.16
+    },
+    {
+      "word": "sprint",
+      "start": 31.16,
+      "end": 31.34
+    },
+    {
+      "word": "to",
+      "start": 31.34,
+      "end": 31.46
+    },
+    {
+      "word": "his",
+      "start": 31.46,
+      "end": 31.6
+    },
+    {
+      "word": "apartment",
+      "start": 31.6,
+      "end": 32.0
+    },
+    {
+      "word": "and",
+      "start": 32.0,
+      "end": 32.44
+    },
+    {
+      "word": "knock",
+      "start": 32.44,
+      "end": 32.62
+    },
+    {
+      "word": "on",
+      "start": 32.62,
+      "end": 32.8
+    },
+    {
+      "word": "door",
+      "start": 32.8,
+      "end": 33.06
+    },
+    {
+      "word": "402,",
+      "start": 33.06,
+      "end": 33.6
+    },
+    {
+      "word": "an",
+      "start": 33.98,
+      "end": 34.14
+    },
+    {
+      "word": "old",
+      "start": 34.14,
+      "end": 34.32
+    },
+    {
+      "word": "landlord",
+      "start": 34.32,
+      "end": 34.64
+    },
+    {
+      "word": "answers.",
+      "start": 34.64,
+      "end": 35.06
+    },
+    {
+      "word": "Sam",
+      "start": 35.72,
+      "end": 35.76
+    },
+    {
+      "word": "packed",
+      "start": 35.76,
+      "end": 35.96
+    },
+    {
+      "word": "his",
+      "start": 35.96,
+      "end": 36.16
+    },
+    {
+      "word": "bags",
+      "start": 36.16,
+      "end": 36.5
+    },
+    {
+      "word": "and",
+      "start": 36.5,
+      "end": 36.86
+    },
+    {
+      "word": "moved",
+      "start": 36.86,
+      "end": 37.1
+    },
+    {
+      "word": "to",
+      "start": 37.1,
+      "end": 37.26
+    },
+    {
+      "word": "another",
+      "start": 37.26,
+      "end": 37.48
+    },
+    {
+      "word": "city",
+      "start": 37.48,
+      "end": 37.78
+    },
+    {
+      "word": "three",
+      "start": 37.78,
+      "end": 37.98
+    },
+    {
+      "word": "days",
+      "start": 37.98,
+      "end": 38.24
+    },
+    {
+      "word": "ago.",
+      "start": 38.24,
+      "end": 38.56
+    },
+    {
+      "word": "No",
+      "start": 38.86,
+      "end": 39.0
+    },
+    {
+      "word": "address.",
+      "start": 39.0,
+      "end": 39.34
+    },
+    {
+      "word": "Then",
+      "start": 39.76,
+      "end": 39.86
+    },
+    {
+      "word": "your",
+      "start": 39.86,
+      "end": 40.04
+    },
+    {
+      "word": "phone",
+      "start": 40.04,
+      "end": 40.22
+    },
+    {
+      "word": "shines.",
+      "start": 40.22,
+      "end": 40.54
+    },
+    {
+      "word": "Spend",
+      "start": 41.04,
+      "end": 41.24
+    },
+    {
+      "word": "50",
+      "start": 41.24,
+      "end": 41.7
+    },
+    {
+      "word": ",000",
+      "start": 41.7,
+      "end": 41.98
+    },
+    {
+      "word": "euros",
+      "start": 41.98,
+      "end": 42.28
+    },
+    {
+      "word": "to",
+      "start": 42.28,
+      "end": 42.66
+    },
+    {
+      "word": "hire",
+      "start": 42.66,
+      "end": 42.9
+    },
+    {
+      "word": "an",
+      "start": 42.9,
+      "end": 43.12
+    },
+    {
+      "word": "investigator",
+      "start": 43.12,
+      "end": 43.48
+    },
+    {
+      "word": "to",
+      "start": 43.48,
+      "end": 43.82
+    },
+    {
+      "word": "find",
+      "start": 43.82,
+      "end": 43.96
+    },
+    {
+      "word": "him",
+      "start": 43.96,
+      "end": 44.4
+    },
+    {
+      "word": "or",
+      "start": 44.4,
+      "end": 44.56
+    },
+    {
+      "word": "keep",
+      "start": 44.56,
+      "end": 44.82
+    },
+    {
+      "word": "doubling",
+      "start": 44.82,
+      "end": 45.04
+    },
+    {
+      "word": "to",
+      "start": 45.04,
+      "end": 45.64
+    },
+    {
+      "word": "131",
+      "start": 45.64,
+      "end": 46.08
+    },
+    {
+      "word": ",000",
+      "start": 46.08,
+      "end": 46.68
+    },
+    {
+      "word": "euros",
+      "start": 46.68,
+      "end": 46.94
+    },
+    {
+      "word": "tomorrow.",
+      "start": 46.94,
+      "end": 47.34
+    },
+    {
+      "word": "What",
+      "start": 47.74,
+      "end": 47.82
+    },
+    {
+      "word": "would",
+      "start": 47.82,
+      "end": 47.96
+    },
+    {
+      "word": "you",
+      "start": 47.96,
+      "end": 48.06
+    },
+    {
+      "word": "do?",
+      "start": 48.06,
+      "end": 48.38
+    },
+    {
+      "word": "Comment",
+      "start": 48.9,
+      "end": 48.9
+    },
+    {
+      "word": "8",
+      "start": 48.9,
+      "end": 49.1
+    },
+    {
+      "word": "of",
+      "start": 49.1,
+      "end": 49.26
+    },
+    {
+      "word": "Find",
+      "start": 49.26,
+      "end": 49.52
+    },
+    {
+      "word": "Sam",
+      "start": 49.52,
+      "end": 49.8
+    },
+    {
+      "word": "or",
+      "start": 49.8,
+      "end": 50.26
+    },
+    {
+      "word": "be",
+      "start": 50.26,
+      "end": 50.46
+    },
+    {
+      "word": "to",
+      "start": 50.46,
+      "end": 50.64
+    },
+    {
+      "word": "double",
+      "start": 50.64,
+      "end": 50.84
+    },
+    {
+      "word": "tomorrow.",
+      "start": 50.84,
+      "end": 51.16
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "audioMaster": {
+    "scoreStyle": "thriller_heist",
+    "sfxEvents": 42,
+    "mixLufs": -14.87,
+    "truePeakDbtp": -1.2,
+    "outWav": "e:\\Reels\\studio\\public\\audio\\mix.wav"
+  },
+  "qa": {
+    "passed": true,
+    "failures": [],
+    "durationSec": 39.829333,
+    "sizeMB": 33.6,
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "audioSampleRate": "48000",
+    "ebur128": {
+      "integrated_lufs": -14.9,
+      "lra_lu": 1.8,
+      "true_peak_dbfs": -1.2
+    },
+    "visual": {
+      "sampleCount": 80,
+      "minLuma": 0.155,
+      "maxLuma": 0.439,
+      "meanLuma": 0.234,
+      "blackFrames": [],
+      "whiteFrames": [],
+      "maxFrozenSec": 0.0,
+      "stillPaths": [
+        "e:\\Reels\\studio\\out\\drywall_jackpot_heist_qa\\mp4_shot_1.jpg",
+        "e:\\Reels\\studio\\out\\drywall_jackpot_heist_qa\\mp4_shot_2.jpg",
+        "e:\\Reels\\studio\\out\\drywall_jackpot_heist_qa\\mp4_shot_3.jpg",
+        "e:\\Reels\\studio\\out\\drywall_jackpot_heist_qa\\mp4_shot_4.jpg",
+        "e:\\Reels\\studio\\out\\drywall_jackpot_heist_qa\\mp4_shot_5.jpg",
+        "e:\\Reels\\studio\\out\\drywall_jackpot_heist_qa\\mp4_shot_6.jpg"
+      ],
+      "contactSheet": "e:\\Reels\\studio\\out\\drywall_jackpot_heist_qa\\contact_sheet.jpg"
+    }
+  }
+}

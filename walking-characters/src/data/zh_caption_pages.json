@@ -1,0 +1,924 @@
+[
+  {
+    "pageIndex": 0,
+    "startSec": 0.0,
+    "endSec": 1.08,
+    "startFrame": 0,
+    "endFrame": 32,
+    "fullText": "At 3am in the",
+    "words": [
+      {
+        "text": "At",
+        "startSec": 0.0,
+        "endSec": 0.22,
+        "isHighlight": true
+      },
+      {
+        "text": "3am",
+        "startSec": 0.22,
+        "endSec": 0.76,
+        "isHighlight": true
+      },
+      {
+        "text": "in",
+        "startSec": 0.76,
+        "endSec": 0.98,
+        "isHighlight": false
+      },
+      {
+        "text": "the",
+        "startSec": 0.98,
+        "endSec": 1.08,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 1,
+    "startSec": 1.08,
+    "endSec": 2.7,
+    "startFrame": 32,
+    "endFrame": 81,
+    "fullText": "rain, my banking app",
+    "words": [
+      {
+        "text": "rain,",
+        "startSec": 1.08,
+        "endSec": 1.36,
+        "isHighlight": true
+      },
+      {
+        "text": "my",
+        "startSec": 1.9,
+        "endSec": 2.08,
+        "isHighlight": false
+      },
+      {
+        "text": "banking",
+        "startSec": 2.08,
+        "endSec": 2.42,
+        "isHighlight": true
+      },
+      {
+        "text": "app",
+        "startSec": 2.42,
+        "endSec": 2.7,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 2,
+    "startSec": 2.7,
+    "endSec": 3.9,
+    "startFrame": 81,
+    "endFrame": 117,
+    "fullText": "pinged with a transaction",
+    "words": [
+      {
+        "text": "pinged",
+        "startSec": 2.7,
+        "endSec": 3.16,
+        "isHighlight": false
+      },
+      {
+        "text": "with",
+        "startSec": 3.16,
+        "endSec": 3.26,
+        "isHighlight": false
+      },
+      {
+        "text": "a",
+        "startSec": 3.26,
+        "endSec": 3.38,
+        "isHighlight": true
+      },
+      {
+        "text": "transaction",
+        "startSec": 3.38,
+        "endSec": 3.9,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 3,
+    "startSec": 3.9,
+    "endSec": 5.52,
+    "startFrame": 117,
+    "endFrame": 166,
+    "fullText": "I never made.",
+    "words": [
+      {
+        "text": "I",
+        "startSec": 3.9,
+        "endSec": 4.16,
+        "isHighlight": false
+      },
+      {
+        "text": "never",
+        "startSec": 4.16,
+        "endSec": 4.4,
+        "isHighlight": false
+      },
+      {
+        "text": "made.",
+        "startSec": 4.4,
+        "endSec": 4.78,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 4,
+    "startSec": 5.52,
+    "endSec": 7.1,
+    "startFrame": 166,
+    "endFrame": 213,
+    "fullText": "Minus $50,000.",
+    "words": [
+      {
+        "text": "Minus",
+        "startSec": 5.52,
+        "endSec": 5.82,
+        "isHighlight": false
+      },
+      {
+        "text": "$50,000.",
+        "startSec": 5.82,
+        "endSec": 6.76,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 5,
+    "startSec": 7.1,
+    "endSec": 8.68,
+    "startFrame": 213,
+    "endFrame": 260,
+    "fullText": "The GPS tracker led",
+    "words": [
+      {
+        "text": "The",
+        "startSec": 7.1,
+        "endSec": 7.52,
+        "isHighlight": false
+      },
+      {
+        "text": "GPS",
+        "startSec": 7.52,
+        "endSec": 7.84,
+        "isHighlight": false
+      },
+      {
+        "text": "tracker",
+        "startSec": 7.84,
+        "endSec": 8.4,
+        "isHighlight": true
+      },
+      {
+        "text": "led",
+        "startSec": 8.4,
+        "endSec": 8.68,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 6,
+    "startSec": 8.68,
+    "endSec": 10.2,
+    "startFrame": 260,
+    "endFrame": 306,
+    "fullText": "straight to apartment 4B",
+    "words": [
+      {
+        "text": "straight",
+        "startSec": 8.68,
+        "endSec": 9.02,
+        "isHighlight": true
+      },
+      {
+        "text": "to",
+        "startSec": 9.02,
+        "endSec": 9.24,
+        "isHighlight": false
+      },
+      {
+        "text": "apartment",
+        "startSec": 9.24,
+        "endSec": 9.64,
+        "isHighlight": true
+      },
+      {
+        "text": "4B",
+        "startSec": 9.64,
+        "endSec": 10.2,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 7,
+    "startSec": 10.2,
+    "endSec": 11.88,
+    "startFrame": 306,
+    "endFrame": 356,
+    "fullText": "down my own hallway.",
+    "words": [
+      {
+        "text": "down",
+        "startSec": 10.2,
+        "endSec": 10.48,
+        "isHighlight": false
+      },
+      {
+        "text": "my",
+        "startSec": 10.48,
+        "endSec": 10.72,
+        "isHighlight": false
+      },
+      {
+        "text": "own",
+        "startSec": 10.72,
+        "endSec": 10.94,
+        "isHighlight": false
+      },
+      {
+        "text": "hallway.",
+        "startSec": 10.94,
+        "endSec": 11.32,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 8,
+    "startSec": 11.88,
+    "endSec": 12.68,
+    "startFrame": 356,
+    "endFrame": 380,
+    "fullText": "The door was cracked",
+    "words": [
+      {
+        "text": "The",
+        "startSec": 11.88,
+        "endSec": 11.98,
+        "isHighlight": false
+      },
+      {
+        "text": "door",
+        "startSec": 11.98,
+        "endSec": 12.22,
+        "isHighlight": false
+      },
+      {
+        "text": "was",
+        "startSec": 12.22,
+        "endSec": 12.44,
+        "isHighlight": true
+      },
+      {
+        "text": "cracked",
+        "startSec": 12.44,
+        "endSec": 12.68,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 9,
+    "startSec": 12.68,
+    "endSec": 14.68,
+    "startFrame": 380,
+    "endFrame": 440,
+    "fullText": "open, glowing under red",
+    "words": [
+      {
+        "text": "open,",
+        "startSec": 12.68,
+        "endSec": 13.18,
+        "isHighlight": false
+      },
+      {
+        "text": "glowing",
+        "startSec": 13.74,
+        "endSec": 14.04,
+        "isHighlight": false
+      },
+      {
+        "text": "under",
+        "startSec": 14.04,
+        "endSec": 14.4,
+        "isHighlight": false
+      },
+      {
+        "text": "red",
+        "startSec": 14.4,
+        "endSec": 14.68,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 10,
+    "startSec": 14.68,
+    "endSec": 16.16,
+    "startFrame": 440,
+    "endFrame": 485,
+    "fullText": "emergency lights.",
+    "words": [
+      {
+        "text": "emergency",
+        "startSec": 14.68,
+        "endSec": 15.18,
+        "isHighlight": false
+      },
+      {
+        "text": "lights.",
+        "startSec": 15.18,
+        "endSec": 15.54,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 11,
+    "startSec": 16.16,
+    "endSec": 17.52,
+    "startFrame": 485,
+    "endFrame": 526,
+    "fullText": "Inside sat my missing",
+    "words": [
+      {
+        "text": "Inside",
+        "startSec": 16.16,
+        "endSec": 16.58,
+        "isHighlight": false
+      },
+      {
+        "text": "sat",
+        "startSec": 16.58,
+        "endSec": 16.92,
+        "isHighlight": true
+      },
+      {
+        "text": "my",
+        "startSec": 16.92,
+        "endSec": 17.22,
+        "isHighlight": false
+      },
+      {
+        "text": "missing",
+        "startSec": 17.22,
+        "endSec": 17.52,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 12,
+    "startSec": 17.52,
+    "endSec": 19.6,
+    "startFrame": 526,
+    "endFrame": 588,
+    "fullText": "brother, surrounded by humming",
+    "words": [
+      {
+        "text": "brother,",
+        "startSec": 17.52,
+        "endSec": 17.96,
+        "isHighlight": true
+      },
+      {
+        "text": "surrounded",
+        "startSec": 18.6,
+        "endSec": 19.1,
+        "isHighlight": false
+      },
+      {
+        "text": "by",
+        "startSec": 19.1,
+        "endSec": 19.34,
+        "isHighlight": true
+      },
+      {
+        "text": "humming",
+        "startSec": 19.34,
+        "endSec": 19.6,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 13,
+    "startSec": 19.6,
+    "endSec": 20.64,
+    "startFrame": 588,
+    "endFrame": 619,
+    "fullText": "servers.",
+    "words": [
+      {
+        "text": "servers.",
+        "startSec": 19.6,
+        "endSec": 20.02,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 14,
+    "startSec": 20.64,
+    "endSec": 22.18,
+    "startFrame": 619,
+    "endFrame": 665,
+    "fullText": "He wasn't kidnapped.",
+    "words": [
+      {
+        "text": "He",
+        "startSec": 20.64,
+        "endSec": 20.78,
+        "isHighlight": false
+      },
+      {
+        "text": "wasn't",
+        "startSec": 20.78,
+        "endSec": 21.2,
+        "isHighlight": true
+      },
+      {
+        "text": "kidnapped.",
+        "startSec": 21.2,
+        "endSec": 21.5,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 15,
+    "startSec": 22.18,
+    "endSec": 23.26,
+    "startFrame": 665,
+    "endFrame": 698,
+    "fullText": "He built the algorithm",
+    "words": [
+      {
+        "text": "He",
+        "startSec": 22.18,
+        "endSec": 22.32,
+        "isHighlight": false
+      },
+      {
+        "text": "built",
+        "startSec": 22.32,
+        "endSec": 22.6,
+        "isHighlight": true
+      },
+      {
+        "text": "the",
+        "startSec": 22.6,
+        "endSec": 22.82,
+        "isHighlight": false
+      },
+      {
+        "text": "algorithm",
+        "startSec": 22.82,
+        "endSec": 23.26,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 16,
+    "startSec": 23.26,
+    "endSec": 24.66,
+    "startFrame": 698,
+    "endFrame": 740,
+    "fullText": "that drains funds from",
+    "words": [
+      {
+        "text": "that",
+        "startSec": 23.26,
+        "endSec": 23.58,
+        "isHighlight": true
+      },
+      {
+        "text": "drains",
+        "startSec": 23.58,
+        "endSec": 23.84,
+        "isHighlight": true
+      },
+      {
+        "text": "funds",
+        "startSec": 23.84,
+        "endSec": 24.28,
+        "isHighlight": false
+      },
+      {
+        "text": "from",
+        "startSec": 24.28,
+        "endSec": 24.66,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 17,
+    "startSec": 24.66,
+    "endSec": 26.28,
+    "startFrame": 740,
+    "endFrame": 788,
+    "fullText": "children's hospitals.",
+    "words": [
+      {
+        "text": "children's",
+        "startSec": 24.66,
+        "endSec": 25.2,
+        "isHighlight": false
+      },
+      {
+        "text": "hospitals.",
+        "startSec": 25.2,
+        "endSec": 25.66,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 18,
+    "startSec": 26.28,
+    "endSec": 27.14,
+    "startFrame": 788,
+    "endFrame": 814,
+    "fullText": "He offered me an",
+    "words": [
+      {
+        "text": "He",
+        "startSec": 26.28,
+        "endSec": 26.36,
+        "isHighlight": false
+      },
+      {
+        "text": "offered",
+        "startSec": 26.36,
+        "endSec": 26.64,
+        "isHighlight": false
+      },
+      {
+        "text": "me",
+        "startSec": 26.64,
+        "endSec": 26.9,
+        "isHighlight": false
+      },
+      {
+        "text": "an",
+        "startSec": 26.9,
+        "endSec": 27.14,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 19,
+    "startSec": 27.14,
+    "endSec": 28.64,
+    "startFrame": 814,
+    "endFrame": 859,
+    "fullText": "override drive.",
+    "words": [
+      {
+        "text": "override",
+        "startSec": 27.14,
+        "endSec": 27.56,
+        "isHighlight": false
+      },
+      {
+        "text": "drive.",
+        "startSec": 27.56,
+        "endSec": 28.14,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 20,
+    "startSec": 28.64,
+    "endSec": 29.54,
+    "startFrame": 859,
+    "endFrame": 886,
+    "fullText": "Option A.",
+    "words": [
+      {
+        "text": "Option",
+        "startSec": 28.64,
+        "endSec": 28.88,
+        "isHighlight": true
+      },
+      {
+        "text": "A.",
+        "startSec": 28.88,
+        "endSec": 29.16,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 21,
+    "startSec": 29.54,
+    "endSec": 31.5,
+    "startFrame": 886,
+    "endFrame": 945,
+    "fullText": "Keep $50 million and",
+    "words": [
+      {
+        "text": "Keep",
+        "startSec": 29.54,
+        "endSec": 30.1,
+        "isHighlight": false
+      },
+      {
+        "text": "$50",
+        "startSec": 30.1,
+        "endSec": 30.5,
+        "isHighlight": true
+      },
+      {
+        "text": "million",
+        "startSec": 30.5,
+        "endSec": 30.78,
+        "isHighlight": true
+      },
+      {
+        "text": "and",
+        "startSec": 30.78,
+        "endSec": 31.5,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 22,
+    "startSec": 31.5,
+    "endSec": 33.24,
+    "startFrame": 945,
+    "endFrame": 997,
+    "fullText": "flee the country together.",
+    "words": [
+      {
+        "text": "flee",
+        "startSec": 31.5,
+        "endSec": 31.76,
+        "isHighlight": false
+      },
+      {
+        "text": "the",
+        "startSec": 31.76,
+        "endSec": 31.94,
+        "isHighlight": false
+      },
+      {
+        "text": "country",
+        "startSec": 31.94,
+        "endSec": 32.22,
+        "isHighlight": false
+      },
+      {
+        "text": "together.",
+        "startSec": 32.22,
+        "endSec": 32.66,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 23,
+    "startSec": 33.24,
+    "endSec": 34.68,
+    "startFrame": 997,
+    "endFrame": 1040,
+    "fullText": "Option B.",
+    "words": [
+      {
+        "text": "Option",
+        "startSec": 33.24,
+        "endSec": 33.5,
+        "isHighlight": true
+      },
+      {
+        "text": "B.",
+        "startSec": 33.5,
+        "endSec": 33.8,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 24,
+    "startSec": 34.68,
+    "endSec": 36.18,
+    "startFrame": 1040,
+    "endFrame": 1085,
+    "fullText": "Smash the server, destroy",
+    "words": [
+      {
+        "text": "Smash",
+        "startSec": 34.68,
+        "endSec": 35.06,
+        "isHighlight": true
+      },
+      {
+        "text": "the",
+        "startSec": 35.06,
+        "endSec": 35.32,
+        "isHighlight": false
+      },
+      {
+        "text": "server,",
+        "startSec": 35.32,
+        "endSec": 35.66,
+        "isHighlight": false
+      },
+      {
+        "text": "destroy",
+        "startSec": 35.88,
+        "endSec": 36.18,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 25,
+    "startSec": 36.18,
+    "endSec": 37.54,
+    "startFrame": 1085,
+    "endFrame": 1126,
+    "fullText": "the money, and send",
+    "words": [
+      {
+        "text": "the",
+        "startSec": 36.18,
+        "endSec": 36.4,
+        "isHighlight": false
+      },
+      {
+        "text": "money,",
+        "startSec": 36.4,
+        "endSec": 36.66,
+        "isHighlight": false
+      },
+      {
+        "text": "and",
+        "startSec": 36.94,
+        "endSec": 37.32,
+        "isHighlight": true
+      },
+      {
+        "text": "send",
+        "startSec": 37.32,
+        "endSec": 37.54,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 26,
+    "startSec": 37.54,
+    "endSec": 38.42,
+    "startFrame": 1126,
+    "endFrame": 1153,
+    "fullText": "your own brother to",
+    "words": [
+      {
+        "text": "your",
+        "startSec": 37.54,
+        "endSec": 37.78,
+        "isHighlight": false
+      },
+      {
+        "text": "own",
+        "startSec": 37.78,
+        "endSec": 37.94,
+        "isHighlight": false
+      },
+      {
+        "text": "brother",
+        "startSec": 37.94,
+        "endSec": 38.2,
+        "isHighlight": true
+      },
+      {
+        "text": "to",
+        "startSec": 38.2,
+        "endSec": 38.42,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 27,
+    "startSec": 38.42,
+    "endSec": 39.2,
+    "startFrame": 1153,
+    "endFrame": 1176,
+    "fullText": "prison.",
+    "words": [
+      {
+        "text": "prison.",
+        "startSec": 38.42,
+        "endSec": 38.72,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 28,
+    "startSec": 39.2,
+    "endSec": 40.52,
+    "startFrame": 1176,
+    "endFrame": 1216,
+    "fullText": "What would you do?",
+    "words": [
+      {
+        "text": "What",
+        "startSec": 39.2,
+        "endSec": 39.4,
+        "isHighlight": true
+      },
+      {
+        "text": "would",
+        "startSec": 39.4,
+        "endSec": 39.56,
+        "isHighlight": false
+      },
+      {
+        "text": "you",
+        "startSec": 39.56,
+        "endSec": 39.72,
+        "isHighlight": false
+      },
+      {
+        "text": "do?",
+        "startSec": 39.72,
+        "endSec": 39.98,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 29,
+    "startSec": 40.52,
+    "endSec": 41.46,
+    "startFrame": 1216,
+    "endFrame": 1244,
+    "fullText": "Comment A or B",
+    "words": [
+      {
+        "text": "Comment",
+        "startSec": 40.52,
+        "endSec": 40.74,
+        "isHighlight": false
+      },
+      {
+        "text": "A",
+        "startSec": 40.74,
+        "endSec": 41.08,
+        "isHighlight": true
+      },
+      {
+        "text": "or",
+        "startSec": 41.08,
+        "endSec": 41.26,
+        "isHighlight": false
+      },
+      {
+        "text": "B",
+        "startSec": 41.26,
+        "endSec": 41.46,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 30,
+    "startSec": 41.46,
+    "endSec": 42.48,
+    "startFrame": 1244,
+    "endFrame": 1274,
+    "fullText": "right now.",
+    "words": [
+      {
+        "text": "right",
+        "startSec": 41.46,
+        "endSec": 41.68,
+        "isHighlight": false
+      },
+      {
+        "text": "now.",
+        "startSec": 41.68,
+        "endSec": 42.02,
+        "isHighlight": false
+      }
+    ]
+  }
+]

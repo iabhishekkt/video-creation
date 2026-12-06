@@ -1,0 +1,303 @@
+{
+  "id": "double_tomorrow_ep01",
+  "title": "Double Tomorrow - Episode 1",
+  "audioFile": "audio/double_tomorrow_narration.mp3",
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "totalDurationSec": 40.0,
+  "beats": [
+    {
+      "id": "beat_01_hook",
+      "startSec": 0.0,
+      "endSec": 2.5,
+      "narrationText": "An app you never downloaded appears on your phone.",
+      "hudState": {
+        "visible": true,
+        "col1": { "label": "DAY 1", "value": "9:00 AM" },
+        "col2": { "label": "BALANCE", "value": "€1.00" },
+        "col3": { "label": "STREAK", "value": "ACTIVE" }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "bedroom_neon",
+        "expression": "curious_neutral",
+        "prop": "holding_phone"
+      },
+      "sfxCues": []
+    },
+    {
+      "id": "beat_02_lockscreen",
+      "startSec": 2.5,
+      "endSec": 6.5,
+      "narrationText": "Every morning at 9:00 A.M., whatever money inside doubles.",
+      "hudState": {
+        "visible": false,
+        "col1": { "label": "", "value": "" },
+        "col2": { "label": "", "value": "" }
+      },
+      "visualScene": {
+        "type": "device_lockscreen",
+        "timeText": "09:00",
+        "appTitle": "DOUBLE TOMORROW • NOW",
+        "notificationHeader": "+ €1.00 deposited",
+        "notificationBody": "Your account doubles every day at 9:00 AM",
+        "accentColor": "#EC4899",
+        "iconSymbol": "×2"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 0.0,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_03a_day1",
+      "startSec": 6.5,
+      "endSec": 7.8,
+      "narrationText": "Day 1: €1.00.",
+      "hudState": {
+        "visible": true,
+        "col1": { "label": "DAY 1", "value": "9:00 AM" },
+        "col2": { "label": "BALANCE", "value": "€1.00" },
+        "col3": { "label": "STREAK", "value": "1 DAY" },
+        "popBadge": { "text": "+€1", "color": "#22C55E" }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "bedroom_neon",
+        "expression": "curious_neutral",
+        "prop": "holding_phone"
+      },
+      "sfxCues": []
+    },
+    {
+      "id": "beat_03b_day2",
+      "startSec": 7.8,
+      "endSec": 9.7,
+      "narrationText": "Day 2: €2.00.",
+      "hudState": {
+        "visible": true,
+        "col1": { "label": "DAY 2", "value": "9:00 AM" },
+        "col2": { "label": "BALANCE", "value": "€2.00" },
+        "col3": { "label": "STREAK", "value": "2 DAYS" },
+        "popBadge": { "text": "+€2", "color": "#22C55E" }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "bedroom_neon",
+        "expression": "excited_smirk",
+        "prop": "holding_phone"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "button_pop",
+          "offsetSec": 0.0,
+          "volume": 0.7
+        }
+      ]
+    },
+    {
+      "id": "beat_04_blocks",
+      "startSec": 9.7,
+      "endSec": 13.5,
+      "narrationText": "By Day 7: €128. Not funny yet.",
+      "hudState": {
+        "visible": false,
+        "col1": { "label": "", "value": "" },
+        "col2": { "label": "", "value": "" }
+      },
+      "visualScene": {
+        "type": "infographic_counter",
+        "theme": "cream_paper",
+        "topKicker": "EVERY MORNING • ×2",
+        "headlineLabel": "DAY 7",
+        "giantValue": "€128",
+        "blockCount": 128,
+        "stampText": "NOT FUNNY YET"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "stamp_slam",
+          "offsetSec": 0.0,
+          "volume": 0.8
+        }
+      ]
+    },
+    {
+      "id": "beat_05_day11",
+      "startSec": 13.5,
+      "endSec": 16.7,
+      "narrationText": "By Day 11: You have €1,024.",
+      "hudState": {
+        "visible": true,
+        "col1": { "label": "DAY 11", "value": "9:00 AM" },
+        "col2": { "label": "BALANCE", "value": "€1,024.00" },
+        "col3": { "label": "STREAK", "value": "11 DAYS" }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "bedroom_neon",
+        "expression": "hyped_joy",
+        "prop": "holding_phone"
+      },
+      "sfxCues": []
+    },
+    {
+      "id": "beat_06_knock",
+      "startSec": 16.7,
+      "endSec": 20.2,
+      "narrationText": "Then, a knock on your door. It's your best friend Sam, crying.",
+      "hudState": {
+        "visible": true,
+        "col1": { "label": "DAY 11", "value": "11:45 PM" },
+        "col2": { "label": "BALANCE", "value": "€1,024.00" },
+        "col3": { "label": "ALERT", "value": "DOOR KNOCK" }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "sam_spiky",
+        "environment": "hallway_door",
+        "expression": "crying",
+        "characterBadge": {
+          "title": "SAM",
+          "subtitle": "BEST FRIEND"
+        }
+      },
+      "sfxCues": [
+        {
+          "sfxId": "door_knock",
+          "offsetSec": 0.1,
+          "volume": 1.0
+        }
+      ]
+    },
+    {
+      "id": "beat_07_dilemma",
+      "startSec": 20.2,
+      "endSec": 26.3,
+      "narrationText": "He needs €800 tonight, or he loses his car and his job. You have €1,024 right now.",
+      "hudState": {
+        "visible": true,
+        "col1": { "label": "DAY 11", "value": "11:50 PM" },
+        "col2": { "label": "NEEDS", "value": "€800.00" },
+        "col3": { "label": "BALANCE", "value": "€1,024.00" }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "environment": "bedroom_neon",
+        "expression": "worried",
+        "prop": "holding_phone"
+      },
+      "floatingBadges": [
+        {
+          "text": "CAR AT RISK",
+          "icon": "car",
+          "color": "#DC2626",
+          "triggerFrame": 40,
+          "position": "left"
+        },
+        {
+          "text": "JOB AT RISK",
+          "icon": "job",
+          "color": "#D97706",
+          "triggerFrame": 85,
+          "position": "right"
+        }
+      ],
+      "sfxCues": []
+    },
+    {
+      "id": "beat_08_math",
+      "startSec": 26.3,
+      "endSec": 35.7,
+      "narrationText": "If you give him the money, your account resets to €1 tomorrow. If you wait just 7 days, it compounds to €65,000, and you can buy him a new car.",
+      "hudState": {
+        "visible": false,
+        "col1": { "label": "", "value": "" },
+        "col2": { "label": "", "value": "" }
+      },
+      "visualScene": {
+        "type": "math_comparison_cards",
+        "theme": "cream_paper",
+        "headerText": "THE MATH • IN YOUR APP",
+        "cardA": {
+          "badge": "HELP SAM",
+          "badgeColor": "#EC4899",
+          "line1": "€1,024 − €800 = €224 left",
+          "outcomeText": "Withdrawal Penalty: Reset to €1.00",
+          "outcomeColor": "#DC2626",
+          "isPenalty": true
+        },
+        "cardB": {
+          "badge": "WAIT 7 DAYS",
+          "badgeColor": "#0F172A",
+          "line1": "€1,024 tonight",
+          "line2": "Tomorrow: €2,048",
+          "outcomeText": "Day 17: €65,536",
+          "outcomeColor": "#16A34A",
+          "isCompounding": true
+        }
+      },
+      "sfxCues": [
+        {
+          "sfxId": "stamp_slam",
+          "offsetSec": 0.0,
+          "volume": 0.7
+        }
+      ]
+    },
+    {
+      "id": "beat_09_poll",
+      "startSec": 35.7,
+      "endSec": 40.0,
+      "narrationText": "What would you do? Comment A to give €800, or B to wait 7 days.",
+      "hudState": {
+        "visible": false,
+        "col1": { "label": "", "value": "" },
+        "col2": { "label": "", "value": "" }
+      },
+      "visualScene": {
+        "type": "binary_poll_ending",
+        "questionHeader": "WHAT WOULD YOU DO?",
+        "optionA": {
+          "label": "A",
+          "title": "A: GIVE €800 TONIGHT",
+          "subtitle": "Save Sam's job, but reset your streak to €1 tomorrow",
+          "color": "#DC2626"
+        },
+        "optionB": {
+          "label": "B",
+          "title": "B: LIE & WAIT 7 DAYS",
+          "subtitle": "Compound to €65,000 and buy him a whole new car",
+          "color": "#2563EB"
+        },
+        "ctaText": "COMMENT \"A\" OR \"B\" • MAJORITY DECIDES EPISODE 2"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 0.0,
+          "volume": 0.65
+        },
+        {
+          "sfxId": "button_pop",
+          "offsetSec": 0.4,
+          "volume": 0.8
+        },
+        {
+          "sfxId": "button_pop",
+          "offsetSec": 1.4,
+          "volume": 0.8
+        }
+      ]
+    }
+  ]
+}

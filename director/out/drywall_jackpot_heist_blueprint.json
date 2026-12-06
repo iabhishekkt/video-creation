@@ -1,0 +1,737 @@
+{
+  "episodeId": "drywall_jackpot_heist",
+  "title": "The 4.8 Million Drywall Trap",
+  "scoreStyle": "thriller_heist",
+  "topic": "You accidentally tear down a drywalled closet in your newly bought house and find $4.8 million in vacuum-sealed cash\u2014five minutes later a dark sedan pulls up outside with thermal scanners.",
+  "beats": [
+    {
+      "beatId": "b1",
+      "narration": "I only swung the hammer to fix a pipe, and this drywall crumbled into four point eight million dollars in vacuum-sealed cash!",
+      "highlightWords": [
+        "CRUMBLED",
+        "MILLION",
+        "CASH"
+      ]
+    },
+    {
+      "beatId": "b2",
+      "narration": "Then I ran the serial numbers on my desk terminal\u2014federal witness money! Every single bill triggers an encrypted silent beacon!",
+      "highlightWords": [
+        "WITNESS",
+        "BEACON"
+      ]
+    },
+    {
+      "beatId": "b3",
+      "narration": "Five minutes later, a matte black sedan kills its headlights outside my house\u2014with high-frequency thermal scanners locking onto the roof!",
+      "highlightWords": [
+        "BLACK",
+        "SEDAN",
+        "THERMAL"
+      ]
+    },
+    {
+      "beatId": "b4",
+      "narration": "Inside that rolling dashboard, two operatives watch my heat signature move room to room. If I stay with the bag, I am cooked.",
+      "highlightWords": [
+        "OPERATIVES",
+        "COOKED"
+      ]
+    },
+    {
+      "beatId": "b5",
+      "narration": "Six feet under my backyard patio sits a forgotten foundation vault\u2014cold steel, zero thermal signal, and one rusted ladder down.",
+      "highlightWords": [
+        "PATIO",
+        "VAULT",
+        "ZERO"
+      ]
+    },
+    {
+      "beatId": "b6",
+      "narration": "Boots just hit my porch steps and the front knob is turning! Do I hand over the four point eight million, or lock myself underground?",
+      "highlightWords": [
+        "PORCH",
+        "MILLION",
+        "UNDERGROUND"
+      ]
+    }
+  ],
+  "cast": {
+    "leo": {
+      "name": "Leo",
+      "outfit": {
+        "garment": "vest",
+        "jacket": "#334155",
+        "pants": "#1e293b",
+        "boots": "#0f172a",
+        "hat": "cap",
+        "hatColor": "#1e293b",
+        "hairColor": "#451a03",
+        "glasses": "none",
+        "build": "adult"
+      }
+    },
+    "agent_v": {
+      "name": "Agent V",
+      "outfit": {
+        "garment": "suit",
+        "jacket": "#0f172a",
+        "pants": "#090d16",
+        "boots": "#05070c",
+        "tieColor": "#ef4444",
+        "badgeText": "OPS",
+        "hat": "fedora",
+        "hatColor": "#111827",
+        "glasses": "aviators",
+        "build": "stout"
+      }
+    },
+    "driver_k": {
+      "name": "Driver",
+      "outfit": {
+        "garment": "coat",
+        "jacket": "#1e293b",
+        "pants": "#0f172a",
+        "boots": "#090d16",
+        "hat": "beanie",
+        "hatColor": "#334155",
+        "glasses": "nvg",
+        "build": "adult"
+      }
+    }
+  },
+  "shots": [
+    {
+      "id": "shot_1",
+      "beatIds": [
+        "b1"
+      ],
+      "set": "house_patio",
+      "mood": "night_neon",
+      "dofInf": 6,
+      "focusPoint": [
+        -0.35,
+        1.35,
+        -3.9
+      ],
+      "flashOnEnter": true,
+      "hudPill": {
+        "leftLabel": "STASH",
+        "leftValue": "BROKEN WALL",
+        "rightLabel": "CASH",
+        "rightValue": "$4.8M",
+        "accent": "#22c55e"
+      },
+      "camKeys": [
+        {
+          "tNorm": 0.0,
+          "dur": 0,
+          "pos": [
+            -2.35,
+            1.7,
+            -0.65
+          ],
+          "look": [
+            -0.45,
+            1.25,
+            -4.3
+          ],
+          "fov": 45,
+          "pushRate": 0.002
+        },
+        {
+          "tNorm": 0.55,
+          "dur": 26,
+          "pos": [
+            -1.25,
+            1.6,
+            -0.75
+          ],
+          "look": [
+            -0.4,
+            1.3,
+            -4.1
+          ],
+          "fov": 43,
+          "roll": 0.02
+        }
+      ],
+      "actors": [
+        {
+          "castId": "leo",
+          "keyframes": [
+            {
+              "tNorm": 0.0,
+              "x": 0.05,
+              "y": 0,
+              "z": -3.5,
+              "expr": "shock",
+              "look": -0.3,
+              "facing": 0,
+              "mode": "stand",
+              "prop": "flashlight",
+              "armPose": "hold_up",
+              "speaking": true
+            },
+            {
+              "tNorm": 0.5,
+              "x": -0.05,
+              "y": 0,
+              "z": -3.7,
+              "expr": "grin",
+              "look": 0.2,
+              "facing": 0,
+              "mode": "stand",
+              "prop": "cash",
+              "armPose": "hold_up",
+              "speaking": true
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "stash_duffel",
+          "kind": "duffel",
+          "x": -0.75,
+          "y": 0.05,
+          "z": -5.5,
+          "scale": 1.35,
+          "appearNorm": 0.0
+        }
+      ],
+      "fx": [
+        {
+          "kind": "money",
+          "tNorm": 0.35,
+          "durSec": 1.4,
+          "x": -0.55,
+          "y": 1.45,
+          "z": -4.6,
+          "scale": 1.0,
+          "color": "#22c55e"
+        },
+        {
+          "kind": "shock",
+          "tNorm": 0.12,
+          "durSec": 0.8,
+          "x": 0.45,
+          "y": 1.65,
+          "z": -3.5,
+          "scale": 0.85,
+          "color": "#facc15"
+        }
+      ]
+    },
+    {
+      "id": "shot_2",
+      "beatIds": [
+        "b2"
+      ],
+      "set": "bedroom_night",
+      "mood": "night_neon",
+      "dofInf": 6,
+      "focusPoint": [
+        -0.3,
+        1.35,
+        -1.6
+      ],
+      "flashOnEnter": false,
+      "crossfadeFrames": 6,
+      "screenData": {
+        "title": "SERIAL TRACE",
+        "value": "$4,800,000",
+        "sub": "STATUS: SILENT BEACON ACTIVE",
+        "accent": "#ef4444"
+      },
+      "hudPill": {
+        "leftLabel": "TRACE",
+        "leftValue": "PINGING",
+        "rightLabel": "ALERT",
+        "rightValue": "CRITICAL",
+        "accent": "#ef4444"
+      },
+      "camKeys": [
+        {
+          "tNorm": 0.0,
+          "dur": 0,
+          "pos": [
+            0.35,
+            1.65,
+            3.35
+          ],
+          "look": [
+            -0.15,
+            1.3,
+            -2.5
+          ],
+          "fov": 46,
+          "pushRate": 0.002
+        }
+      ],
+      "actors": [
+        {
+          "castId": "leo",
+          "keyframes": [
+            {
+              "tNorm": 0.0,
+              "x": 0.72,
+              "y": 0,
+              "z": -0.9,
+              "expr": "calculating",
+              "look": -0.5,
+              "facing": -1,
+              "mode": "stand",
+              "prop": "phone",
+              "armPose": "idle",
+              "speaking": true
+            },
+            {
+              "tNorm": 0.6,
+              "x": 0.65,
+              "y": 0,
+              "z": -0.8,
+              "expr": "shock",
+              "look": -0.7,
+              "facing": -1,
+              "mode": "stroll",
+              "prop": "phone",
+              "armPose": "hold_up",
+              "speaking": true
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "bed_duffel",
+          "kind": "duffel",
+          "x": 2.9,
+          "y": 0.68,
+          "z": -2.2,
+          "scale": 1.1
+        }
+      ],
+      "fx": [
+        {
+          "kind": "sweat",
+          "tNorm": 0.55,
+          "durSec": 1.0,
+          "x": 0.55,
+          "y": 1.65,
+          "z": -0.8,
+          "scale": 0.85,
+          "color": "#7dd3fc"
+        }
+      ]
+    },
+    {
+      "id": "shot_3",
+      "beatIds": [
+        "b3"
+      ],
+      "set": "city_street",
+      "mood": "night_neon",
+      "dofInf": 7,
+      "focusPoint": [
+        -0.4,
+        1.25,
+        -4.0
+      ],
+      "flashOnEnter": true,
+      "hudPill": {
+        "leftLabel": "TIME",
+        "leftValue": "02:14 AM",
+        "rightLabel": "SCAN",
+        "rightValue": "THERMAL",
+        "accent": "#ef4444"
+      },
+      "camKeys": [
+        {
+          "tNorm": 0.0,
+          "dur": 0,
+          "pos": [
+            -2.2,
+            1.55,
+            2.0
+          ],
+          "look": [
+            -0.4,
+            1.15,
+            -4.4
+          ],
+          "fov": 46,
+          "pushRate": 0.002
+        },
+        {
+          "tNorm": 0.5,
+          "dur": 24,
+          "pos": [
+            -1.5,
+            1.48,
+            0.8
+          ],
+          "look": [
+            -0.45,
+            1.2,
+            -4.4
+          ],
+          "fov": 42
+        }
+      ],
+      "actors": [
+        {
+          "castId": "agent_v",
+          "keyframes": [
+            {
+              "tNorm": 0.0,
+              "x": -1.35,
+              "y": 0,
+              "z": -3.2,
+              "expr": "stern",
+              "look": 0.4,
+              "facing": 1,
+              "mode": "stand",
+              "prop": "scanner",
+              "armPose": "point",
+              "speaking": false
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "sedan",
+          "kind": "car",
+          "x": 0.55,
+          "y": 0,
+          "z": -4.6,
+          "scale": 1.15,
+          "rotY": 0.18,
+          "color": "#111827",
+          "appearNorm": 0.0
+        },
+        {
+          "id": "street_scan",
+          "kind": "scanner_cone",
+          "x": -0.95,
+          "y": 0.2,
+          "z": -3.2,
+          "scale": 1.2,
+          "accent": "#ef4444"
+        }
+      ],
+      "fx": [
+        {
+          "kind": "radar",
+          "tNorm": 0.25,
+          "durSec": 1.8,
+          "x": -0.95,
+          "y": 1.45,
+          "z": -3.1,
+          "scale": 1.4,
+          "color": "#ef4444"
+        }
+      ]
+    },
+    {
+      "id": "shot_4",
+      "beatIds": [
+        "b4"
+      ],
+      "set": "car_interior",
+      "mood": "night_neon",
+      "dofInf": 5,
+      "focusPoint": [
+        0.0,
+        1.25,
+        0.4
+      ],
+      "flashOnEnter": false,
+      "crossfadeFrames": 6,
+      "hudPill": {
+        "leftLabel": "HEAT LOCK",
+        "leftValue": "ACTIVE",
+        "rightLabel": "SIGNAL",
+        "rightValue": "98.6%",
+        "accent": "#38bdf8"
+      },
+      "camKeys": [
+        {
+          "tNorm": 0.0,
+          "dur": 0,
+          "pos": [
+            0.0,
+            1.44,
+            2.85
+          ],
+          "look": [
+            0.0,
+            1.2,
+            -0.5
+          ],
+          "fov": 48,
+          "pushRate": 0.0018
+        }
+      ],
+      "actors": [
+        {
+          "castId": "driver_k",
+          "keyframes": [
+            {
+              "tNorm": 0.0,
+              "x": -0.68,
+              "y": 0.34,
+              "z": 0.55,
+              "expr": "calculating",
+              "look": 0.2,
+              "facing": 0,
+              "mode": "sit",
+              "speaking": false
+            }
+          ]
+        },
+        {
+          "castId": "agent_v",
+          "keyframes": [
+            {
+              "tNorm": 0.0,
+              "x": 0.68,
+              "y": 0.34,
+              "z": 0.55,
+              "expr": "smirk",
+              "look": -0.4,
+              "facing": -1,
+              "mode": "sit",
+              "prop": "scanner",
+              "speaking": false
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "dash_screen",
+          "kind": "screen",
+          "x": 0.0,
+          "y": 0.82,
+          "z": -0.42,
+          "scale": 0.42,
+          "label": "TARGET",
+          "value": "BEDROOM",
+          "accent": "#ef4444"
+        }
+      ],
+      "fx": []
+    },
+    {
+      "id": "shot_5",
+      "beatIds": [
+        "b5"
+      ],
+      "set": "house_patio",
+      "mood": "night_neon",
+      "dofInf": 6,
+      "focusPoint": [
+        0.1,
+        -2.5,
+        1.4
+      ],
+      "flashOnEnter": true,
+      "hudPill": {
+        "leftLabel": "DEPTH",
+        "leftValue": "-6.0 FT",
+        "rightLabel": "SHIELDING",
+        "rightValue": "100% COLD",
+        "accent": "#38bdf8"
+      },
+      "camKeys": [
+        {
+          "tNorm": 0.0,
+          "dur": 0,
+          "pos": [
+            0.15,
+            -0.75,
+            6.4
+          ],
+          "look": [
+            0.22,
+            -2.25,
+            1.4
+          ],
+          "fov": 46,
+          "pushRate": 0.002
+        }
+      ],
+      "actors": [
+        {
+          "castId": "leo",
+          "keyframes": [
+            {
+              "tNorm": 0.0,
+              "x": -0.55,
+              "y": -3.4,
+              "z": 1.3,
+              "expr": "calculating",
+              "look": 0.5,
+              "facing": 1,
+              "mode": "stand",
+              "prop": "briefcase",
+              "armPose": "hold_up",
+              "speaking": true
+            }
+          ]
+        }
+      ],
+      "props": [
+        {
+          "id": "vault_safe",
+          "kind": "safe",
+          "x": 0.85,
+          "y": -3.4,
+          "z": 1.3,
+          "scale": 0.9,
+          "accent": "#38bdf8",
+          "appearNorm": 0.0
+        },
+        {
+          "id": "patio_scan",
+          "kind": "scanner_cone",
+          "x": 0.0,
+          "y": 0.05,
+          "z": 1.2,
+          "scale": 1.6,
+          "accent": "#38bdf8"
+        }
+      ],
+      "fx": [
+        {
+          "kind": "burst",
+          "tNorm": 0.3,
+          "durSec": 0.9,
+          "x": 0.85,
+          "y": -2.15,
+          "z": 1.3,
+          "scale": 0.9,
+          "color": "#38bdf8"
+        }
+      ]
+    },
+    {
+      "id": "shot_6",
+      "beatIds": [
+        "b6"
+      ],
+      "set": "corridor_vault",
+      "mood": "night_neon",
+      "dofInf": 6,
+      "focusPoint": [
+        0,
+        1.3,
+        -2.5
+      ],
+      "flashOnEnter": true,
+      "screenData": {
+        "title": "BREACH DETECTED",
+        "value": "LOCKDOWN",
+        "sub": "DECISION WINDOW: 3 SECONDS",
+        "accent": "#facc15"
+      },
+      "hudPill": {
+        "leftLabel": "THREAT",
+        "leftValue": "AT DOOR",
+        "rightLabel": "TIME",
+        "rightValue": "00:03",
+        "accent": "#ef4444"
+      },
+      "camKeys": [
+        {
+          "tNorm": 0.0,
+          "dur": 0,
+          "pos": [
+            0.25,
+            1.65,
+            3.6
+          ],
+          "look": [
+            0.0,
+            1.85,
+            -2.5
+          ],
+          "fov": 44,
+          "pushRate": 0.0015
+        }
+      ],
+      "actors": [
+        {
+          "castId": "leo",
+          "keyframes": [
+            {
+              "tNorm": 0.0,
+              "x": -0.6,
+              "y": 0,
+              "z": -1.8,
+              "expr": "shock",
+              "look": 0.6,
+              "facing": 1,
+              "mode": "stand",
+              "prop": "briefcase",
+              "armPose": "hold_up",
+              "speaking": true
+            }
+          ]
+        },
+        {
+          "castId": "agent_v",
+          "keyframes": [
+            {
+              "tNorm": 0.0,
+              "x": 0.65,
+              "y": 0,
+              "z": -3.2,
+              "expr": "stern",
+              "look": -0.6,
+              "facing": -1,
+              "mode": "march",
+              "prop": "scanner",
+              "armPose": "point",
+              "speaking": false
+            }
+          ]
+        }
+      ],
+      "props": [],
+      "fx": [
+        {
+          "kind": "shock",
+          "tNorm": 0.15,
+          "durSec": 1.1,
+          "x": -1.05,
+          "y": 1.65,
+          "z": -1.8,
+          "scale": 0.95,
+          "color": "#ef4444"
+        }
+      ]
+    }
+  ],
+  "verdict": {
+    "enabled": true,
+    "beatId": "b6",
+    "question": "DO YOU SURRENDER?",
+    "optionA": {
+      "tag": "GIVE IT UP",
+      "title": "Hand Over the $4.8M",
+      "sub": "Walk away alive, leave empty-handed",
+      "tNorm": 0.12
+    },
+    "optionB": {
+      "tag": "SEAL THE VAULT",
+      "title": "Lock Yourself Underground",
+      "sub": "Risk everything inside cold steel",
+      "tNorm": 0.42
+    },
+    "cta": "COMMENT A OR B"
+  }
+}

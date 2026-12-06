@@ -1,0 +1,220 @@
+{
+  "name": "Master 2D Animated Series Pipeline (Remotion + n8n)",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "trigger-manual-01",
+      "name": "Manual Run Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "trigger-cron-02",
+      "name": "Daily Series Scheduler (9:00 AM)",
+      "type": "n8n-nodes-base.cron",
+      "typeVersion": 1,
+      "position": [180, 480]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "seriesName",
+              "value": "Double Tomorrow (Series XYZ)"
+            },
+            {
+              "name": "episodePrompt",
+              "value": "Episode 2: Alex discovers that his account doubled to €2,048, but his clock jumps to 11:45 PM and his friend Sam knocks again with an urgent ultimatum."
+            },
+            {
+              "name": "targetDurationSec",
+              "value": "40"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "set-series-params",
+      "name": "1. Set Series Parameters",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [420, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer YOUR_GROQ_API_KEY_HERE"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"model\": \"llama-3.3-70b-versatile\",\n  \"temperature\": 0.7,\n  \"response_format\": { \"type\": \"json_object\" },\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a master showrunner and viral YouTube Shorts architect for a 2D animated series called 'Double Tomorrow'. You write episodes adhering to the strict EpisodeSpec JSON schema.\\n\\nRULES:\\n1. Strict 3-zone layout: HUD state, primary stage, and captions are always synchronized.\\n2. Living 2D characters: Alex (alex_cap) and Sam (sam_spiky).\\n3. Layered dynamic environments: You can pass environmentProps to set clockTime (e.g. '09:00', '11:45 PM', '03:15 AM') or roomNumber ('402').\\n4. Return ONLY valid JSON with keys: id, title, totalDurationSec, beats.\\nEach beat has: id, startSec, endSec, narrationText, hudState, visualScene, sfxCues.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"Write the next episode for series '{{ $json.seriesName }}'. Premise: {{ $json.episodePrompt }}\"\n    }\n  ]\n}"
+      },
+      "id": "groq-llm-episode-writer",
+      "name": "2. Groq LLM: EpisodeSpec Architect",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 380]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract clean JSON EpisodeSpec from LLM output\nconst rawContent = $input.first().json.choices[0].message.content;\nlet episodeSpec;\ntry {\n  episodeSpec = JSON.parse(rawContent);\n} catch (err) {\n  throw new Error('LLM output was not valid JSON: ' + rawContent);\n}\n\n// Ensure required fields exist\nif (!episodeSpec.id) {\n  episodeSpec.id = 'series_ep_' + Date.now();\n}\nepisodeSpec.audioFile = 'audio/double_tomorrow_narration.mp3';\nepisodeSpec.fps = 30;\nepisodeSpec.width = 1080;\nepisodeSpec.height = 1920;\n\nreturn [{ json: { episodeSpec } }];"
+      },
+      "id": "clean-parse-schema",
+      "name": "3. Clean & Validate Schema",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5000/render_episode",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"episodeSpec\": {{ JSON.stringify($json.episodeSpec) }}\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "trigger-remotion-webhook",
+      "name": "4. Trigger Local Remotion Render (Port 5000)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1140, 380]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "status",
+              "value": "={{ $json.status }}"
+            },
+            {
+              "name": "outputVideoPath",
+              "value": "={{ $json.videoPath }}"
+            },
+            {
+              "name": "fileSizeMb",
+              "value": "={{ $json.fileSizeMb }} MB"
+            },
+            {
+              "name": "auditMessage",
+              "value": "Video rendered with zero distortion. Ready for YouTube Shorts / Reels."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "final-distribution-output",
+      "name": "5. Ready for Distribution (YouTube/Telegram)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [1380, 380]
+    }
+  ],
+  "connections": {
+    "Manual Run Trigger": {
+      "main": [
+        [
+          {
+            "node": "1. Set Series Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Daily Series Scheduler (9:00 AM)": {
+      "main": [
+        [
+          {
+            "node": "1. Set Series Parameters",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "1. Set Series Parameters": {
+      "main": [
+        [
+          {
+            "node": "2. Groq LLM: EpisodeSpec Architect",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "2. Groq LLM: EpisodeSpec Architect": {
+      "main": [
+        [
+          {
+            "node": "3. Clean & Validate Schema",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "3. Clean & Validate Schema": {
+      "main": [
+        [
+          {
+            "node": "4. Trigger Local Remotion Render (Port 5000)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "4. Trigger Local Remotion Render (Port 5000)": {
+      "main": [
+        [
+          {
+            "node": "5. Ready for Distribution (YouTube/Telegram)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

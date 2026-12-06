@@ -1,0 +1,65 @@
+[
+  {
+    "id": "shot1",
+    "speaker": "Narrator",
+    "voice": "en-US-ChristopherNeural",
+    "text": "A mysterious app appeared on Alex's phone.",
+    "filename": "shot1.mp3",
+    "audioSrc": "audio/dilemma/shot1.mp3",
+    "duration": 3.36
+  },
+  {
+    "id": "shot2",
+    "speaker": "Narrator",
+    "voice": "en-US-ChristopherNeural",
+    "text": "Every night at midnight, whatever balance is left inside doubles automatically.",
+    "filename": "shot2.mp3",
+    "audioSrc": "audio/dilemma/shot2.mp3",
+    "duration": 5.04
+  },
+  {
+    "id": "shot3",
+    "speaker": "Alex",
+    "voice": "en-US-EricNeural",
+    "text": "Day eleven: One thousand and twenty-four euros. Just two more weeks and I am retired.",
+    "filename": "shot3.mp3",
+    "audioSrc": "audio/dilemma/shot3.mp3",
+    "duration": 6.624
+  },
+  {
+    "id": "shot4",
+    "speaker": "Sam",
+    "voice": "en-US-GuyNeural",
+    "text": "Alex, the landlord changed the locks! My mom and I need eight hundred euros tonight or we are on the street!",
+    "filename": "shot4.mp3",
+    "audioSrc": "audio/dilemma/shot4.mp3",
+    "duration": 6.912
+  },
+  {
+    "id": "shot5",
+    "speaker": "Mia",
+    "voice": "en-US-AriaNeural",
+    "text": "Alex, send it right now! You have over a thousand euros!",
+    "filename": "shot5.mp3",
+    "audioSrc": "audio/dilemma/shot5.mp3",
+    "duration": 5.16
+  },
+  {
+    "id": "shot6",
+    "speaker": "Narrator",
+    "voice": "en-US-ChristopherNeural",
+    "text": "He looks at Sam's text... looks at the balance... and presses send.",
+    "filename": "shot6.mp3",
+    "audioSrc": "audio/dilemma/shot6.mp3",
+    "duration": 4.728
+  },
+  {
+    "id": "shot7",
+    "speaker": "Narrator",
+    "voice": "en-US-ChristopherNeural",
+    "text": "His balance drops to two hundred euros. But then, the screen flashes gold: Compassion Multiplier Unlocked, ten-x tomorrow!",
+    "filename": "shot7.mp3",
+    "audioSrc": "audio/dilemma/shot7.mp3",
+    "duration": 9.288
+  }
+]

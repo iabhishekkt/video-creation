@@ -1,0 +1,293 @@
+{
+  "version": "2.0.0",
+  "episodeTitle": "The Life Transfer - Episode 1: The Balcony Collapsing",
+  "seriesId": "dark_system_dilemmas",
+  "episodeNumber": 1,
+  "totalDurationSec": 42.408,
+  "fps": 30,
+  "audioFile": "audio/lt_ep01_narration.mp3",
+  "beats": [
+    {
+      "id": "beat_01_hook",
+      "startSec": 0.0,
+      "endSec": 7.48,
+      "narrationText": "Your phone just notified you that your six-year-old daughter has sixty seconds to live\u2014unless you steal ten years from a stranger.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "PATIENT",
+          "value": "MAYA (6)"
+        },
+        "col2": {
+          "label": "PULSE",
+          "value": "18 BPM"
+        },
+        "col3": {
+          "label": "COUNTDOWN",
+          "value": "00:59"
+        },
+        "popBadge": {
+          "text": "CRITICAL EMERGENCY",
+          "color": "#EF4444"
+        }
+      },
+      "visualScene": {
+        "type": "device_lockscreen",
+        "timeText": "11:59",
+        "appTitle": "BIOMETRIC PULSE ALERT",
+        "notificationHeader": "CRITICAL: ASYSTOLE IMMINENT",
+        "notificationBody": "Maya Vance (Age 6): Pulse failing in 00:59. Tap TRANSFER to harvest 10 years from nearest donor.",
+        "accentColor": "#EF4444",
+        "iconSymbol": "\ud83d\udea8"
+      },
+      "floatingBadges": [],
+      "sfxCues": [
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 0.1,
+          "volume": 0.95
+        },
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 1.2,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_02_decision_tap",
+      "startSec": 7.48,
+      "endSec": 15.18,
+      "narrationText": "Leo\u2019s neural app predicted her heart stopping before doctors even arrived. To reboot her pulse, he only had to tap TRANSFER.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "TIME",
+          "value": "11:59 PM"
+        },
+        "col2": {
+          "label": "STATUS",
+          "value": "DECISION PENDING"
+        },
+        "col3": {
+          "label": "ACTION",
+          "value": "TAP TRANSFER"
+        },
+        "popBadge": {
+          "text": "PULSE 08 BPM",
+          "color": "#F59E0B"
+        }
+      },
+      "visualScene": {
+        "type": "character_stage",
+        "characterId": "alex_cap",
+        "shotAngle": "close_up_right",
+        "lookX": 0.15,
+        "lookY": 0.4,
+        "useRig25D": true,
+        "environment": "bedroom",
+        "environmentProps": {
+          "clockTime": "11:59 PM",
+          "lampOn": true
+        },
+        "expression": "anxious",
+        "prop": "holding_phone",
+        "characterBadge": {
+          "title": "LEO: FATHER IN PANIC",
+          "subtitle": "NEURAL TRANSFER PROMPT"
+        }
+      },
+      "floatingBadges": [
+        {
+          "text": "PULSE: 08 BPM",
+          "color": "#EF4444",
+          "triggerFrame": 40,
+          "position": "right"
+        }
+      ],
+      "sfxCues": [
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 0.1,
+          "volume": 0.75
+        },
+        {
+          "sfxId": "counter_ticks",
+          "offsetSec": 2.2,
+          "volume": 0.8
+        }
+      ]
+    },
+    {
+      "id": "beat_03_twist_reveal",
+      "startSec": 15.18,
+      "endSec": 25.42,
+      "narrationText": "He tapped it. Her monitor beeped back to life. But the screen revealed the donor source: his pregnant next-door neighbor, currently collapsing on her balcony.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "MAYA PULSE",
+          "value": "98 BPM"
+        },
+        "col2": {
+          "label": "DONOR",
+          "value": "CLARA (APT 4B)"
+        },
+        "col3": {
+          "label": "STATUS",
+          "value": "COLLAPSING"
+        },
+        "popBadge": {
+          "text": "FATAL COLLAPSE",
+          "color": "#EF4444"
+        }
+      },
+      "visualScene": {
+        "type": "infographic_counter",
+        "theme": "dark_red",
+        "topKicker": "CRITICAL HARVEST LOG DECIPHERED",
+        "headlineLabel": "DONOR HARVESTED: APT 4B (CLARA & UNBORN CHILD)",
+        "giantValue": "-10 YEARS",
+        "blockCount": 10,
+        "stampText": "LIFE STOLEN"
+      },
+      "floatingBadges": [],
+      "sfxCues": [
+        {
+          "sfxId": "button_pop",
+          "offsetSec": 0.1,
+          "volume": 0.9
+        },
+        {
+          "sfxId": "stamp_slam",
+          "offsetSec": 2.2,
+          "volume": 0.95
+        },
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 5.0,
+          "volume": 0.8
+        }
+      ]
+    },
+    {
+      "id": "beat_04_undo_window",
+      "startSec": 25.42,
+      "endSec": 33.78,
+      "narrationText": "The app offers a five-second undo window. Reversing the transfer saves the pregnant mother, but kills his child instantly.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "UNDO WINDOW",
+          "value": "00:05"
+        },
+        "col2": {
+          "label": "DECISION",
+          "value": "IRREVERSIBLE"
+        },
+        "col3": {
+          "label": "STAKE",
+          "value": "TWO LIVES"
+        },
+        "popBadge": {
+          "text": "T-MINUS 5 SEC",
+          "color": "#F59E0B"
+        }
+      },
+      "visualScene": {
+        "type": "math_comparison_cards",
+        "headerText": "THE 5-SECOND REVERSAL WINDOW",
+        "cardA": {
+          "badge": "OPTION A: KEEP YEARS",
+          "badgeColor": "#10B981",
+          "line1": "SAVE DAUGHTER (MAYA)",
+          "outcomeColor": "#EF4444",
+          "outcomeText": "CLARA DIES ON BALCONY",
+          "subtitle": "Daughter survives \u2022 Neighbor dies"
+        },
+        "cardB": {
+          "badge": "OPTION B: HIT UNDO",
+          "badgeColor": "#EF4444",
+          "line1": "SAVE NEIGHBOR (CLARA)",
+          "line2": "UNDO TRANSFER",
+          "outcomeColor": "#10B981",
+          "outcomeText": "MOTHER & CHILD SURVIVE",
+          "subtitle": "Neighbor survives \u2022 Maya flatlines immediately"
+        }
+      },
+      "floatingBadges": [],
+      "sfxCues": [
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 0.1,
+          "volume": 0.75
+        },
+        {
+          "sfxId": "counter_ticks",
+          "offsetSec": 1.5,
+          "volume": 0.85
+        },
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 4.5,
+          "volume": 0.9
+        }
+      ]
+    },
+    {
+      "id": "beat_05_final_poll",
+      "startSec": 33.78,
+      "endSec": 42.41,
+      "narrationText": "If you were Leo, do you hit Undo and lose your child, or let an innocent mother die to keep your daughter alive? Comment A or B right now.",
+      "hudState": {
+        "visible": true,
+        "col1": {
+          "label": "FINAL VOTE",
+          "value": "A vs B"
+        },
+        "col2": {
+          "label": "TIME",
+          "value": "00:00"
+        },
+        "col3": {
+          "label": "COMMENTS",
+          "value": "OPEN"
+        },
+        "popBadge": {
+          "text": "DECIDE NOW",
+          "color": "#38BDF8"
+        }
+      },
+      "visualScene": {
+        "type": "binary_poll_ending",
+        "questionHeader": "WHICH LIFE DO YOU CHOOSE?",
+        "optionA": {
+          "label": "A",
+          "title": "OPTION A: KEEP YEARS",
+          "subtitle": "SAVE YOUR DAUGHTER \u2022 LET NEIGHBOR DIE",
+          "color": "#10B981"
+        },
+        "optionB": {
+          "label": "B",
+          "title": "OPTION B: HIT UNDO",
+          "subtitle": "SAVE PREGNANT MOTHER \u2022 LOSE DAUGHTER",
+          "color": "#EF4444"
+        },
+        "ctaText": "VOTE NOW: COMMENT A OR B"
+      },
+      "floatingBadges": [],
+      "sfxCues": [
+        {
+          "sfxId": "cash_thud",
+          "offsetSec": 0.1,
+          "volume": 0.85
+        },
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 3.5,
+          "volume": 0.95
+        }
+      ]
+    }
+  ]
+}

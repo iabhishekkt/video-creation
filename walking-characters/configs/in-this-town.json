@@ -1,0 +1,84 @@
+{
+  "name": "In This Town - The Step Counter",
+  "description": "Viral dystopian micro-story about a town where every step counts down to stone legs",
+  "environment": "beach",
+  "cameraSequence": [
+    { "shotName": "environment", "start": 0, "end": 60 },
+    { "shotName": "wide", "start": 60, "end": 180 },
+    { "shotName": "character1Focus", "start": 180, "end": 320 },
+    { "shotName": "character2Focus", "start": 320, "end": 460 },
+    { "shotName": "closeUp", "start": 460, "end": 600 },
+    { "shotName": "tracking", "start": 600, "end": 750 },
+    { "shotName": "lowAngle", "start": 750, "end": 900 }
+  ],
+  "conversation": [
+    {
+      "start": 0,
+      "end": 60,
+      "speaker": "NONE",
+      "text": ""
+    },
+    {
+      "start": 60,
+      "end": 180,
+      "speaker": "CHARACTER_1",
+      "text": "In this town, everyone is born with a glowing number on their chest that counts down every step."
+    },
+    {
+      "start": 180,
+      "end": 320,
+      "speaker": "CHARACTER_2",
+      "text": "When it hits zero, your legs turn to solid stone. Nobody here wastes a single step."
+    },
+    {
+      "start": 320,
+      "end": 460,
+      "speaker": "CHARACTER_1",
+      "text": "Kids ride in wagons. Grandmas use ziplines. But look at my chest right now."
+    },
+    {
+      "start": 460,
+      "end": 600,
+      "speaker": "CHARACTER_2",
+      "text": "Jax, stop walking! Your counter just hit three, two, one, zero!"
+    },
+    {
+      "start": 600,
+      "end": 750,
+      "speaker": "CHARACTER_1",
+      "text": "My legs are solid stone! But wait... the counter only counts feet."
+    },
+    {
+      "start": 750,
+      "end": 900,
+      "speaker": "CHARACTER_1",
+      "text": "Watch this. I can walk all the way to the water on my hands!"
+    }
+  ],
+  "characters": {
+    "character1": {
+      "name": "Jax",
+      "gender": "male",
+      "primaryColor": "#0284c7",
+      "secondaryColor": "#1e293b",
+      "hairColor": "#f59e0b",
+      "skinTone": "#fed7aa",
+      "audioConfig": {
+        "voice": "onyx",
+        "speed": 1.05
+      }
+    },
+    "character2": {
+      "name": "Kira",
+      "gender": "female",
+      "primaryColor": "#e11d48",
+      "secondaryColor": "#334155",
+      "hairColor": "#475569",
+      "skinTone": "#fde047",
+      "audioConfig": {
+        "voice": "shimmer",
+        "speed": 1.05
+      }
+    }
+  }
+}

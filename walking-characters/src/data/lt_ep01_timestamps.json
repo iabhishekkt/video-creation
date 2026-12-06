@@ -1,0 +1,606 @@
+{
+  "totalDuration": 42.408,
+  "transcription": " Your phone just notified you that your six-year-old daughter has 60 seconds to live, unless you steal 10 years from a stranger. Leo's neural app predicted her heart-stopping before doctors even arrived. To reboot her pulse, he only had to tap transfer. He tapped it. Her monitor beeped back to life, but the screen revealed the donor source. His pregnant next door neighbor currently collapsing on her balcony. The app offers a five-second undo window, reversing the transfer saves the pregnant mother, but kills his child instantly. If you were Leo, do you hit undo and lose your child? Or let an innocent mother die to keep your daughter alive? Comment A or B right now.",
+  "words": [
+    {
+      "word": "Your",
+      "start": 0.0,
+      "end": 0.22
+    },
+    {
+      "word": "phone",
+      "start": 0.22,
+      "end": 0.52
+    },
+    {
+      "word": "just",
+      "start": 0.52,
+      "end": 0.8
+    },
+    {
+      "word": "notified",
+      "start": 0.8,
+      "end": 1.28
+    },
+    {
+      "word": "you",
+      "start": 1.28,
+      "end": 1.58
+    },
+    {
+      "word": "that",
+      "start": 1.58,
+      "end": 1.76
+    },
+    {
+      "word": "your",
+      "start": 1.76,
+      "end": 1.92
+    },
+    {
+      "word": "six",
+      "start": 1.92,
+      "end": 2.2
+    },
+    {
+      "word": "-year",
+      "start": 2.2,
+      "end": 2.34
+    },
+    {
+      "word": "-old",
+      "start": 2.34,
+      "end": 2.5
+    },
+    {
+      "word": "daughter",
+      "start": 2.5,
+      "end": 2.8
+    },
+    {
+      "word": "has",
+      "start": 2.8,
+      "end": 3.08
+    },
+    {
+      "word": "60",
+      "start": 3.08,
+      "end": 3.44
+    },
+    {
+      "word": "seconds",
+      "start": 3.44,
+      "end": 3.8
+    },
+    {
+      "word": "to",
+      "start": 3.8,
+      "end": 4.06
+    },
+    {
+      "word": "live,",
+      "start": 4.06,
+      "end": 4.38
+    },
+    {
+      "word": "unless",
+      "start": 4.7,
+      "end": 5.0
+    },
+    {
+      "word": "you",
+      "start": 5.0,
+      "end": 5.24
+    },
+    {
+      "word": "steal",
+      "start": 5.24,
+      "end": 5.48
+    },
+    {
+      "word": "10",
+      "start": 5.48,
+      "end": 5.84
+    },
+    {
+      "word": "years",
+      "start": 5.84,
+      "end": 6.06
+    },
+    {
+      "word": "from",
+      "start": 6.06,
+      "end": 6.34
+    },
+    {
+      "word": "a",
+      "start": 6.34,
+      "end": 6.46
+    },
+    {
+      "word": "stranger.",
+      "start": 6.46,
+      "end": 6.84
+    },
+    {
+      "word": "Leo's",
+      "start": 7.48,
+      "end": 7.82
+    },
+    {
+      "word": "neural",
+      "start": 7.82,
+      "end": 8.04
+    },
+    {
+      "word": "app",
+      "start": 8.04,
+      "end": 8.36
+    },
+    {
+      "word": "predicted",
+      "start": 8.36,
+      "end": 8.86
+    },
+    {
+      "word": "her",
+      "start": 8.86,
+      "end": 9.12
+    },
+    {
+      "word": "heart",
+      "start": 9.12,
+      "end": 9.36
+    },
+    {
+      "word": "-stopping",
+      "start": 9.36,
+      "end": 9.86
+    },
+    {
+      "word": "before",
+      "start": 9.86,
+      "end": 10.16
+    },
+    {
+      "word": "doctors",
+      "start": 10.16,
+      "end": 10.6
+    },
+    {
+      "word": "even",
+      "start": 10.6,
+      "end": 11.0
+    },
+    {
+      "word": "arrived.",
+      "start": 11.0,
+      "end": 11.4
+    },
+    {
+      "word": "To",
+      "start": 12.0,
+      "end": 12.08
+    },
+    {
+      "word": "reboot",
+      "start": 12.08,
+      "end": 12.42
+    },
+    {
+      "word": "her",
+      "start": 12.42,
+      "end": 12.64
+    },
+    {
+      "word": "pulse,",
+      "start": 12.64,
+      "end": 12.94
+    },
+    {
+      "word": "he",
+      "start": 13.24,
+      "end": 13.26
+    },
+    {
+      "word": "only",
+      "start": 13.26,
+      "end": 13.54
+    },
+    {
+      "word": "had",
+      "start": 13.54,
+      "end": 13.72
+    },
+    {
+      "word": "to",
+      "start": 13.72,
+      "end": 13.86
+    },
+    {
+      "word": "tap",
+      "start": 13.86,
+      "end": 14.08
+    },
+    {
+      "word": "transfer.",
+      "start": 14.08,
+      "end": 14.62
+    },
+    {
+      "word": "He",
+      "start": 15.18,
+      "end": 15.28
+    },
+    {
+      "word": "tapped",
+      "start": 15.28,
+      "end": 15.58
+    },
+    {
+      "word": "it.",
+      "start": 15.58,
+      "end": 15.76
+    },
+    {
+      "word": "Her",
+      "start": 16.3,
+      "end": 16.4
+    },
+    {
+      "word": "monitor",
+      "start": 16.4,
+      "end": 16.78
+    },
+    {
+      "word": "beeped",
+      "start": 16.78,
+      "end": 17.26
+    },
+    {
+      "word": "back",
+      "start": 17.26,
+      "end": 17.44
+    },
+    {
+      "word": "to",
+      "start": 17.44,
+      "end": 17.64
+    },
+    {
+      "word": "life,",
+      "start": 17.64,
+      "end": 17.9
+    },
+    {
+      "word": "but",
+      "start": 18.42,
+      "end": 18.64
+    },
+    {
+      "word": "the",
+      "start": 18.64,
+      "end": 18.76
+    },
+    {
+      "word": "screen",
+      "start": 18.76,
+      "end": 19.08
+    },
+    {
+      "word": "revealed",
+      "start": 19.08,
+      "end": 19.56
+    },
+    {
+      "word": "the",
+      "start": 19.56,
+      "end": 19.8
+    },
+    {
+      "word": "donor",
+      "start": 19.8,
+      "end": 20.0
+    },
+    {
+      "word": "source.",
+      "start": 20.0,
+      "end": 20.4
+    },
+    {
+      "word": "His",
+      "start": 21.06,
+      "end": 21.32
+    },
+    {
+      "word": "pregnant",
+      "start": 21.32,
+      "end": 21.7
+    },
+    {
+      "word": "next",
+      "start": 21.7,
+      "end": 22.04
+    },
+    {
+      "word": "door",
+      "start": 22.04,
+      "end": 22.26
+    },
+    {
+      "word": "neighbor",
+      "start": 22.26,
+      "end": 22.6
+    },
+    {
+      "word": "currently",
+      "start": 22.6,
+      "end": 23.48
+    },
+    {
+      "word": "collapsing",
+      "start": 23.48,
+      "end": 24.04
+    },
+    {
+      "word": "on",
+      "start": 24.04,
+      "end": 24.34
+    },
+    {
+      "word": "her",
+      "start": 24.34,
+      "end": 24.48
+    },
+    {
+      "word": "balcony.",
+      "start": 24.48,
+      "end": 24.84
+    },
+    {
+      "word": "The",
+      "start": 25.42,
+      "end": 25.5
+    },
+    {
+      "word": "app",
+      "start": 25.5,
+      "end": 25.78
+    },
+    {
+      "word": "offers",
+      "start": 25.78,
+      "end": 26.14
+    },
+    {
+      "word": "a",
+      "start": 26.14,
+      "end": 26.34
+    },
+    {
+      "word": "five",
+      "start": 26.34,
+      "end": 26.64
+    },
+    {
+      "word": "-second",
+      "start": 26.64,
+      "end": 26.98
+    },
+    {
+      "word": "undo",
+      "start": 26.98,
+      "end": 27.34
+    },
+    {
+      "word": "window,",
+      "start": 27.34,
+      "end": 27.9
+    },
+    {
+      "word": "reversing",
+      "start": 28.38,
+      "end": 28.9
+    },
+    {
+      "word": "the",
+      "start": 28.9,
+      "end": 29.0
+    },
+    {
+      "word": "transfer",
+      "start": 29.0,
+      "end": 29.46
+    },
+    {
+      "word": "saves",
+      "start": 29.46,
+      "end": 29.9
+    },
+    {
+      "word": "the",
+      "start": 29.9,
+      "end": 30.12
+    },
+    {
+      "word": "pregnant",
+      "start": 30.12,
+      "end": 30.42
+    },
+    {
+      "word": "mother,",
+      "start": 30.42,
+      "end": 30.8
+    },
+    {
+      "word": "but",
+      "start": 31.2,
+      "end": 31.58
+    },
+    {
+      "word": "kills",
+      "start": 31.58,
+      "end": 31.9
+    },
+    {
+      "word": "his",
+      "start": 31.9,
+      "end": 32.12
+    },
+    {
+      "word": "child",
+      "start": 32.12,
+      "end": 32.58
+    },
+    {
+      "word": "instantly.",
+      "start": 32.58,
+      "end": 33.16
+    },
+    {
+      "word": "If",
+      "start": 33.78,
+      "end": 33.88
+    },
+    {
+      "word": "you",
+      "start": 33.88,
+      "end": 33.98
+    },
+    {
+      "word": "were",
+      "start": 33.98,
+      "end": 34.12
+    },
+    {
+      "word": "Leo,",
+      "start": 34.12,
+      "end": 34.4
+    },
+    {
+      "word": "do",
+      "start": 34.84,
+      "end": 34.94
+    },
+    {
+      "word": "you",
+      "start": 34.94,
+      "end": 35.04
+    },
+    {
+      "word": "hit",
+      "start": 35.04,
+      "end": 35.2
+    },
+    {
+      "word": "undo",
+      "start": 35.2,
+      "end": 35.5
+    },
+    {
+      "word": "and",
+      "start": 35.5,
+      "end": 35.8
+    },
+    {
+      "word": "lose",
+      "start": 35.8,
+      "end": 36.0
+    },
+    {
+      "word": "your",
+      "start": 36.0,
+      "end": 36.22
+    },
+    {
+      "word": "child?",
+      "start": 36.22,
+      "end": 36.62
+    },
+    {
+      "word": "Or",
+      "start": 37.28,
+      "end": 37.42
+    },
+    {
+      "word": "let",
+      "start": 37.42,
+      "end": 37.6
+    },
+    {
+      "word": "an",
+      "start": 37.6,
+      "end": 37.76
+    },
+    {
+      "word": "innocent",
+      "start": 37.76,
+      "end": 38.06
+    },
+    {
+      "word": "mother",
+      "start": 38.06,
+      "end": 38.38
+    },
+    {
+      "word": "die",
+      "start": 38.38,
+      "end": 38.68
+    },
+    {
+      "word": "to",
+      "start": 38.68,
+      "end": 38.88
+    },
+    {
+      "word": "keep",
+      "start": 38.88,
+      "end": 39.04
+    },
+    {
+      "word": "your",
+      "start": 39.04,
+      "end": 39.22
+    },
+    {
+      "word": "daughter",
+      "start": 39.22,
+      "end": 39.46
+    },
+    {
+      "word": "alive?",
+      "start": 39.46,
+      "end": 39.82
+    },
+    {
+      "word": "Comment",
+      "start": 40.36,
+      "end": 40.68
+    },
+    {
+      "word": "A",
+      "start": 40.68,
+      "end": 41.0
+    },
+    {
+      "word": "or",
+      "start": 41.0,
+      "end": 41.2
+    },
+    {
+      "word": "B",
+      "start": 41.2,
+      "end": 41.38
+    },
+    {
+      "word": "right",
+      "start": 41.38,
+      "end": 41.6
+    },
+    {
+      "word": "now.",
+      "start": 41.6,
+      "end": 41.92
+    }
+  ]
+}

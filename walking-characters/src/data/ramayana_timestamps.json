@@ -1,0 +1,983 @@
+{
+  "totalDuration": 46.68,
+  "words": [
+    {
+      "text": "You",
+      "startSec": 0.0,
+      "endSec": 0.3,
+      "isHighlight": false
+    },
+    {
+      "text": "are",
+      "startSec": 0.3,
+      "endSec": 0.4,
+      "isHighlight": false
+    },
+    {
+      "text": "handed",
+      "startSec": 0.4,
+      "endSec": 0.7,
+      "isHighlight": false
+    },
+    {
+      "text": "a",
+      "startSec": 0.7,
+      "endSec": 0.86,
+      "isHighlight": false
+    },
+    {
+      "text": "solid",
+      "startSec": 0.86,
+      "endSec": 1.14,
+      "isHighlight": false
+    },
+    {
+      "text": "gold",
+      "startSec": 1.14,
+      "endSec": 1.38,
+      "isHighlight": false
+    },
+    {
+      "text": "micro-drive",
+      "startSec": 1.38,
+      "endSec": 2.0,
+      "isHighlight": false
+    },
+    {
+      "text": "worth",
+      "startSec": 2.0,
+      "endSec": 2.3,
+      "isHighlight": false
+    },
+    {
+      "text": "one",
+      "startSec": 2.3,
+      "endSec": 2.54,
+      "isHighlight": false
+    },
+    {
+      "text": "hundred",
+      "startSec": 2.54,
+      "endSec": 3.1,
+      "isHighlight": false
+    },
+    {
+      "text": "million",
+      "startSec": 3.1,
+      "endSec": 3.16,
+      "isHighlight": false
+    },
+    {
+      "text": "dollars.",
+      "startSec": 3.16,
+      "endSec": 3.76,
+      "isHighlight": false
+    },
+    {
+      "text": "In",
+      "startSec": 3.76,
+      "endSec": 3.88,
+      "isHighlight": false
+    },
+    {
+      "text": "sixty",
+      "startSec": 3.88,
+      "endSec": 4.52,
+      "isHighlight": false
+    },
+    {
+      "text": "minutes,",
+      "startSec": 4.52,
+      "endSec": 4.58,
+      "isHighlight": false
+    },
+    {
+      "text": "ten",
+      "startSec": 4.8,
+      "endSec": 5.018,
+      "isHighlight": false
+    },
+    {
+      "text": "thousand",
+      "startSec": 5.018,
+      "endSec": 5.6,
+      "isHighlight": false
+    },
+    {
+      "text": "FBI",
+      "startSec": 5.6,
+      "endSec": 5.66,
+      "isHighlight": false
+    },
+    {
+      "text": "agents",
+      "startSec": 5.66,
+      "endSec": 6.18,
+      "isHighlight": false
+    },
+    {
+      "text": "will",
+      "startSec": 6.18,
+      "endSec": 6.34,
+      "isHighlight": false
+    },
+    {
+      "text": "storm",
+      "startSec": 6.34,
+      "endSec": 6.58,
+      "isHighlight": false
+    },
+    {
+      "text": "your",
+      "startSec": 6.58,
+      "endSec": 6.76,
+      "isHighlight": false
+    },
+    {
+      "text": "house",
+      "startSec": 6.76,
+      "endSec": 6.94,
+      "isHighlight": false
+    },
+    {
+      "text": "to",
+      "startSec": 6.94,
+      "endSec": 7.12,
+      "isHighlight": false
+    },
+    {
+      "text": "find",
+      "startSec": 7.12,
+      "endSec": 7.3,
+      "isHighlight": false
+    },
+    {
+      "text": "it.",
+      "startSec": 7.3,
+      "endSec": 7.48,
+      "isHighlight": false
+    },
+    {
+      "text": "Ninety-nine",
+      "startSec": 7.62,
+      "endSec": 8.182,
+      "isHighlight": false
+    },
+    {
+      "text": "percent",
+      "startSec": 8.182,
+      "endSec": 8.54,
+      "isHighlight": false
+    },
+    {
+      "text": "of",
+      "startSec": 8.54,
+      "endSec": 8.6,
+      "isHighlight": false
+    },
+    {
+      "text": "people",
+      "startSec": 8.6,
+      "endSec": 8.76,
+      "isHighlight": false
+    },
+    {
+      "text": "lose",
+      "startSec": 8.76,
+      "endSec": 9.04,
+      "isHighlight": false
+    },
+    {
+      "text": "in",
+      "startSec": 9.04,
+      "endSec": 9.28,
+      "isHighlight": false
+    },
+    {
+      "text": "twelve",
+      "startSec": 9.28,
+      "endSec": 9.86,
+      "isHighlight": false
+    },
+    {
+      "text": "minutes.",
+      "startSec": 9.86,
+      "endSec": 9.92,
+      "isHighlight": false
+    },
+    {
+      "text": "Hide",
+      "startSec": 10.2,
+      "endSec": 10.453,
+      "isHighlight": false
+    },
+    {
+      "text": "it",
+      "startSec": 10.453,
+      "endSec": 10.58,
+      "isHighlight": false
+    },
+    {
+      "text": "in",
+      "startSec": 10.58,
+      "endSec": 10.64,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 10.64,
+      "endSec": 10.7,
+      "isHighlight": false
+    },
+    {
+      "text": "air",
+      "startSec": 10.7,
+      "endSec": 10.84,
+      "isHighlight": false
+    },
+    {
+      "text": "vent,",
+      "startSec": 10.84,
+      "endSec": 11.14,
+      "isHighlight": false
+    },
+    {
+      "text": "behind",
+      "startSec": 11.32,
+      "endSec": 11.56,
+      "isHighlight": false
+    },
+    {
+      "text": "an",
+      "startSec": 11.56,
+      "endSec": 11.72,
+      "isHighlight": false
+    },
+    {
+      "text": "outlet,",
+      "startSec": 11.72,
+      "endSec": 12.0,
+      "isHighlight": false
+    },
+    {
+      "text": "or",
+      "startSec": 12.2,
+      "endSec": 12.3,
+      "isHighlight": false
+    },
+    {
+      "text": "inside",
+      "startSec": 12.3,
+      "endSec": 12.62,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 12.62,
+      "endSec": 12.82,
+      "isHighlight": false
+    },
+    {
+      "text": "toilet",
+      "startSec": 12.82,
+      "endSec": 13.06,
+      "isHighlight": false
+    },
+    {
+      "text": "tank,",
+      "startSec": 13.06,
+      "endSec": 13.42,
+      "isHighlight": false
+    },
+    {
+      "text": "and",
+      "startSec": 13.42,
+      "endSec": 13.66,
+      "isHighlight": false
+    },
+    {
+      "text": "ground-penetrating",
+      "startSec": 13.66,
+      "endSec": 14.72,
+      "isHighlight": false
+    },
+    {
+      "text": "radar",
+      "startSec": 14.72,
+      "endSec": 14.78,
+      "isHighlight": false
+    },
+    {
+      "text": "flags",
+      "startSec": 14.78,
+      "endSec": 15.18,
+      "isHighlight": false
+    },
+    {
+      "text": "it",
+      "startSec": 15.18,
+      "endSec": 15.38,
+      "isHighlight": false
+    },
+    {
+      "text": "instantly.",
+      "startSec": 15.38,
+      "endSec": 15.76,
+      "isHighlight": false
+    },
+    {
+      "text": "Even",
+      "startSec": 16.02,
+      "endSec": 16.2,
+      "isHighlight": false
+    },
+    {
+      "text": "worse,",
+      "startSec": 16.2,
+      "endSec": 16.5,
+      "isHighlight": false
+    },
+    {
+      "text": "lithium",
+      "startSec": 16.86,
+      "endSec": 17.02,
+      "isHighlight": false
+    },
+    {
+      "text": "circuitry",
+      "startSec": 17.02,
+      "endSec": 17.6,
+      "isHighlight": false
+    },
+    {
+      "text": "leaks",
+      "startSec": 17.6,
+      "endSec": 17.82,
+      "isHighlight": false
+    },
+    {
+      "text": "micro-heat",
+      "startSec": 17.82,
+      "endSec": 18.5,
+      "isHighlight": false
+    },
+    {
+      "text": "and",
+      "startSec": 18.5,
+      "endSec": 18.62,
+      "isHighlight": false
+    },
+    {
+      "text": "chemical",
+      "startSec": 18.62,
+      "endSec": 18.9,
+      "isHighlight": false
+    },
+    {
+      "text": "trace.",
+      "startSec": 18.9,
+      "endSec": 19.3,
+      "isHighlight": false
+    },
+    {
+      "text": "Bury",
+      "startSec": 19.64,
+      "endSec": 19.933,
+      "isHighlight": false
+    },
+    {
+      "text": "it",
+      "startSec": 19.933,
+      "endSec": 20.08,
+      "isHighlight": false
+    },
+    {
+      "text": "in",
+      "startSec": 20.08,
+      "endSec": 20.14,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 20.14,
+      "endSec": 20.2,
+      "isHighlight": false
+    },
+    {
+      "text": "backyard",
+      "startSec": 20.2,
+      "endSec": 20.5,
+      "isHighlight": false
+    },
+    {
+      "text": "or",
+      "startSec": 20.5,
+      "endSec": 20.8,
+      "isHighlight": false
+    },
+    {
+      "text": "freeze",
+      "startSec": 20.8,
+      "endSec": 21.02,
+      "isHighlight": false
+    },
+    {
+      "text": "it",
+      "startSec": 21.02,
+      "endSec": 21.2,
+      "isHighlight": false
+    },
+    {
+      "text": "in",
+      "startSec": 21.2,
+      "endSec": 21.32,
+      "isHighlight": false
+    },
+    {
+      "text": "ice,",
+      "startSec": 21.32,
+      "endSec": 21.48,
+      "isHighlight": false
+    },
+    {
+      "text": "and",
+      "startSec": 21.86,
+      "endSec": 21.94,
+      "isHighlight": false
+    },
+    {
+      "text": "thermal",
+      "startSec": 21.94,
+      "endSec": 22.414,
+      "isHighlight": false
+    },
+    {
+      "text": "scopes",
+      "startSec": 22.414,
+      "endSec": 22.82,
+      "isHighlight": false
+    },
+    {
+      "text": "lock",
+      "startSec": 22.82,
+      "endSec": 22.88,
+      "isHighlight": false
+    },
+    {
+      "text": "right",
+      "startSec": 22.88,
+      "endSec": 23.08,
+      "isHighlight": false
+    },
+    {
+      "text": "onto",
+      "startSec": 23.08,
+      "endSec": 23.36,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 23.36,
+      "endSec": 23.54,
+      "isHighlight": false
+    },
+    {
+      "text": "anomaly.",
+      "startSec": 23.54,
+      "endSec": 23.88,
+      "isHighlight": false
+    },
+    {
+      "text": "To",
+      "startSec": 24.12,
+      "endSec": 24.2,
+      "isHighlight": false
+    },
+    {
+      "text": "win,",
+      "startSec": 24.2,
+      "endSec": 24.42,
+      "isHighlight": false
+    },
+    {
+      "text": "you",
+      "startSec": 24.7,
+      "endSec": 24.78,
+      "isHighlight": false
+    },
+    {
+      "text": "do",
+      "startSec": 24.78,
+      "endSec": 24.86,
+      "isHighlight": false
+    },
+    {
+      "text": "not",
+      "startSec": 24.86,
+      "endSec": 25.04,
+      "isHighlight": false
+    },
+    {
+      "text": "hide",
+      "startSec": 25.04,
+      "endSec": 25.26,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 25.26,
+      "endSec": 25.44,
+      "isHighlight": false
+    },
+    {
+      "text": "drive,",
+      "startSec": 25.44,
+      "endSec": 25.7,
+      "isHighlight": false
+    },
+    {
+      "text": "you",
+      "startSec": 25.92,
+      "endSec": 25.98,
+      "isHighlight": false
+    },
+    {
+      "text": "weaponize",
+      "startSec": 25.98,
+      "endSec": 26.48,
+      "isHighlight": false
+    },
+    {
+      "text": "false",
+      "startSec": 26.48,
+      "endSec": 26.74,
+      "isHighlight": false
+    },
+    {
+      "text": "positives.",
+      "startSec": 26.74,
+      "endSec": 27.16,
+      "isHighlight": false
+    },
+    {
+      "text": "First,",
+      "startSec": 27.16,
+      "endSec": 27.68,
+      "isHighlight": false
+    },
+    {
+      "text": "bury",
+      "startSec": 28.06,
+      "endSec": 28.2,
+      "isHighlight": false
+    },
+    {
+      "text": "a",
+      "startSec": 28.2,
+      "endSec": 28.42,
+      "isHighlight": false
+    },
+    {
+      "text": "heavy",
+      "startSec": 28.42,
+      "endSec": 28.6,
+      "isHighlight": false
+    },
+    {
+      "text": "steel",
+      "startSec": 28.6,
+      "endSec": 28.92,
+      "isHighlight": false
+    },
+    {
+      "text": "safe",
+      "startSec": 28.92,
+      "endSec": 29.22,
+      "isHighlight": false
+    },
+    {
+      "text": "six",
+      "startSec": 29.22,
+      "endSec": 29.58,
+      "isHighlight": false
+    },
+    {
+      "text": "feet",
+      "startSec": 29.58,
+      "endSec": 29.76,
+      "isHighlight": false
+    },
+    {
+      "text": "under",
+      "startSec": 29.76,
+      "endSec": 29.98,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 29.98,
+      "endSec": 30.12,
+      "isHighlight": false
+    },
+    {
+      "text": "patio",
+      "startSec": 30.12,
+      "endSec": 30.44,
+      "isHighlight": false
+    },
+    {
+      "text": "to",
+      "startSec": 30.44,
+      "endSec": 30.66,
+      "isHighlight": false
+    },
+    {
+      "text": "trap",
+      "startSec": 30.66,
+      "endSec": 30.88,
+      "isHighlight": false
+    },
+    {
+      "text": "their",
+      "startSec": 30.88,
+      "endSec": 31.1,
+      "isHighlight": false
+    },
+    {
+      "text": "radar",
+      "startSec": 31.1,
+      "endSec": 31.34,
+      "isHighlight": false
+    },
+    {
+      "text": "crew",
+      "startSec": 31.34,
+      "endSec": 31.7,
+      "isHighlight": false
+    },
+    {
+      "text": "for",
+      "startSec": 31.7,
+      "endSec": 31.9,
+      "isHighlight": false
+    },
+    {
+      "text": "twenty",
+      "startSec": 31.9,
+      "endSec": 32.48,
+      "isHighlight": false
+    },
+    {
+      "text": "hours.",
+      "startSec": 32.48,
+      "endSec": 32.54,
+      "isHighlight": false
+    },
+    {
+      "text": "Second,",
+      "startSec": 32.9,
+      "endSec": 33.12,
+      "isHighlight": false
+    },
+    {
+      "text": "seal",
+      "startSec": 33.46,
+      "endSec": 33.6,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 33.6,
+      "endSec": 33.8,
+      "isHighlight": false
+    },
+    {
+      "text": "real",
+      "startSec": 33.8,
+      "endSec": 33.98,
+      "isHighlight": false
+    },
+    {
+      "text": "drive",
+      "startSec": 33.98,
+      "endSec": 34.26,
+      "isHighlight": false
+    },
+    {
+      "text": "inside",
+      "startSec": 34.26,
+      "endSec": 34.64,
+      "isHighlight": false
+    },
+    {
+      "text": "a",
+      "startSec": 34.64,
+      "endSec": 34.82,
+      "isHighlight": false
+    },
+    {
+      "text": "lead-lined",
+      "startSec": 34.82,
+      "endSec": 35.58,
+      "isHighlight": false
+    },
+    {
+      "text": "battery,",
+      "startSec": 35.58,
+      "endSec": 35.64,
+      "isHighlight": false
+    },
+    {
+      "text": "and",
+      "startSec": 35.86,
+      "endSec": 35.92,
+      "isHighlight": false
+    },
+    {
+      "text": "clip",
+      "startSec": 35.92,
+      "endSec": 36.12,
+      "isHighlight": false
+    },
+    {
+      "text": "it",
+      "startSec": 36.12,
+      "endSec": 36.26,
+      "isHighlight": false
+    },
+    {
+      "text": "right",
+      "startSec": 36.26,
+      "endSec": 36.44,
+      "isHighlight": false
+    },
+    {
+      "text": "onto",
+      "startSec": 36.44,
+      "endSec": 36.7,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 36.7,
+      "endSec": 36.86,
+      "isHighlight": false
+    },
+    {
+      "text": "commander's",
+      "startSec": 36.86,
+      "endSec": 37.36,
+      "isHighlight": false
+    },
+    {
+      "text": "own",
+      "startSec": 37.36,
+      "endSec": 37.48,
+      "isHighlight": false
+    },
+    {
+      "text": "tactical",
+      "startSec": 37.48,
+      "endSec": 37.86,
+      "isHighlight": false
+    },
+    {
+      "text": "vest",
+      "startSec": 37.86,
+      "endSec": 38.2,
+      "isHighlight": false
+    },
+    {
+      "text": "as",
+      "startSec": 38.2,
+      "endSec": 38.42,
+      "isHighlight": false
+    },
+    {
+      "text": "he",
+      "startSec": 38.42,
+      "endSec": 38.5,
+      "isHighlight": false
+    },
+    {
+      "text": "walks",
+      "startSec": 38.5,
+      "endSec": 38.76,
+      "isHighlight": false
+    },
+    {
+      "text": "through",
+      "startSec": 38.76,
+      "endSec": 38.98,
+      "isHighlight": false
+    },
+    {
+      "text": "your",
+      "startSec": 38.98,
+      "endSec": 39.12,
+      "isHighlight": false
+    },
+    {
+      "text": "front",
+      "startSec": 39.12,
+      "endSec": 39.28,
+      "isHighlight": false
+    },
+    {
+      "text": "door.",
+      "startSec": 39.28,
+      "endSec": 39.52,
+      "isHighlight": false
+    },
+    {
+      "text": "Twenty-four",
+      "startSec": 39.76,
+      "endSec": 40.48,
+      "isHighlight": false
+    },
+    {
+      "text": "hours",
+      "startSec": 40.48,
+      "endSec": 40.54,
+      "isHighlight": false
+    },
+    {
+      "text": "expire",
+      "startSec": 40.54,
+      "endSec": 40.92,
+      "isHighlight": false
+    },
+    {
+      "text": "and",
+      "startSec": 40.92,
+      "endSec": 41.22,
+      "isHighlight": false
+    },
+    {
+      "text": "you",
+      "startSec": 41.22,
+      "endSec": 41.34,
+      "isHighlight": false
+    },
+    {
+      "text": "keep",
+      "startSec": 41.34,
+      "endSec": 41.48,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 41.48,
+      "endSec": 41.66,
+      "isHighlight": false
+    },
+    {
+      "text": "hundred",
+      "startSec": 41.66,
+      "endSec": 42.18,
+      "isHighlight": false
+    },
+    {
+      "text": "million.",
+      "startSec": 42.18,
+      "endSec": 42.24,
+      "isHighlight": false
+    },
+    {
+      "text": "Where",
+      "startSec": 42.44,
+      "endSec": 42.56,
+      "isHighlight": false
+    },
+    {
+      "text": "would",
+      "startSec": 42.56,
+      "endSec": 42.68,
+      "isHighlight": false
+    },
+    {
+      "text": "you",
+      "startSec": 42.68,
+      "endSec": 42.78,
+      "isHighlight": false
+    },
+    {
+      "text": "hide",
+      "startSec": 42.78,
+      "endSec": 42.96,
+      "isHighlight": false
+    },
+    {
+      "text": "it?",
+      "startSec": 42.96,
+      "endSec": 43.12,
+      "isHighlight": false
+    },
+    {
+      "text": "Option",
+      "startSec": 43.28,
+      "endSec": 43.5,
+      "isHighlight": false
+    },
+    {
+      "text": "A,",
+      "startSec": 43.5,
+      "endSec": 43.82,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 44.06,
+      "endSec": 44.14,
+      "isHighlight": false
+    },
+    {
+      "text": "decoy",
+      "startSec": 44.14,
+      "endSec": 44.5,
+      "isHighlight": false
+    },
+    {
+      "text": "safe,",
+      "startSec": 44.5,
+      "endSec": 44.8,
+      "isHighlight": false
+    },
+    {
+      "text": "or",
+      "startSec": 45.08,
+      "endSec": 45.16,
+      "isHighlight": false
+    },
+    {
+      "text": "Option",
+      "startSec": 45.16,
+      "endSec": 45.48,
+      "isHighlight": false
+    },
+    {
+      "text": "B,",
+      "startSec": 45.48,
+      "endSec": 45.72,
+      "isHighlight": false
+    },
+    {
+      "text": "the",
+      "startSec": 45.96,
+      "endSec": 46.04,
+      "isHighlight": false
+    },
+    {
+      "text": "commander's",
+      "startSec": 46.04,
+      "endSec": 46.54,
+      "isHighlight": false
+    },
+    {
+      "text": "vest?",
+      "startSec": 46.54,
+      "endSec": 46.68,
+      "isHighlight": false
+    }
+  ]
+}

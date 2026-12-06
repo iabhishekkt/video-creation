@@ -1,0 +1,1004 @@
+[
+  {
+    "pageIndex": 0,
+    "beatId": "beat_01",
+    "startSec": 0.0,
+    "endSec": 2.34,
+    "startFrame": 0,
+    "endFrame": 70,
+    "fullText": "In Neo-Tokyo's neon gutters, I",
+    "words": [
+      {
+        "text": "In",
+        "startSec": 0.0,
+        "endSec": 0.22,
+        "isHighlight": false
+      },
+      {
+        "text": "Neo-Tokyo's",
+        "startSec": 0.22,
+        "endSec": 0.42,
+        "isHighlight": true
+      },
+      {
+        "text": "neon",
+        "startSec": 1.06,
+        "endSec": 1.34,
+        "isHighlight": false
+      },
+      {
+        "text": "gutters,",
+        "startSec": 1.34,
+        "endSec": 1.82,
+        "isHighlight": false
+      },
+      {
+        "text": "I",
+        "startSec": 2.26,
+        "endSec": 2.34,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 1,
+    "beatId": "beat_01",
+    "startSec": 2.34,
+    "endSec": 3.9,
+    "startFrame": 70,
+    "endFrame": 117,
+    "fullText": "buy stolen memories.",
+    "words": [
+      {
+        "text": "buy",
+        "startSec": 2.34,
+        "endSec": 2.5,
+        "isHighlight": true
+      },
+      {
+        "text": "stolen",
+        "startSec": 2.5,
+        "endSec": 2.84,
+        "isHighlight": false
+      },
+      {
+        "text": "memories.",
+        "startSec": 2.84,
+        "endSec": 3.3,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 2,
+    "beatId": "beat_01",
+    "startSec": 3.9,
+    "endSec": 5.28,
+    "startFrame": 117,
+    "endFrame": 158,
+    "fullText": "But tonight's black market",
+    "words": [
+      {
+        "text": "But",
+        "startSec": 3.9,
+        "endSec": 4.08,
+        "isHighlight": true
+      },
+      {
+        "text": "tonight's",
+        "startSec": 4.08,
+        "endSec": 4.62,
+        "isHighlight": false
+      },
+      {
+        "text": "black",
+        "startSec": 4.62,
+        "endSec": 4.84,
+        "isHighlight": true
+      },
+      {
+        "text": "market",
+        "startSec": 4.84,
+        "endSec": 5.28,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 3,
+    "beatId": "beat_01",
+    "startSec": 5.28,
+    "endSec": 6.8,
+    "startFrame": 158,
+    "endFrame": 204,
+    "fullText": "trade defies the laws of",
+    "words": [
+      {
+        "text": "trade",
+        "startSec": 5.28,
+        "endSec": 5.62,
+        "isHighlight": true
+      },
+      {
+        "text": "defies",
+        "startSec": 5.62,
+        "endSec": 6.1,
+        "isHighlight": false
+      },
+      {
+        "text": "the",
+        "startSec": 6.1,
+        "endSec": 6.36,
+        "isHighlight": false
+      },
+      {
+        "text": "laws",
+        "startSec": 6.36,
+        "endSec": 6.6,
+        "isHighlight": true
+      },
+      {
+        "text": "of",
+        "startSec": 6.6,
+        "endSec": 6.8,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 4,
+    "beatId": "beat_01",
+    "startSec": 6.8,
+    "endSec": 7.82,
+    "startFrame": 204,
+    "endFrame": 235,
+    "fullText": "physics.",
+    "words": [
+      {
+        "text": "physics.",
+        "startSec": 6.8,
+        "endSec": 7.18,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 5,
+    "beatId": "beat_02",
+    "startSec": 7.82,
+    "endSec": 8.86,
+    "startFrame": 235,
+    "endFrame": 266,
+    "fullText": "A street kid sold me",
+    "words": [
+      {
+        "text": "A",
+        "startSec": 7.82,
+        "endSec": 7.86,
+        "isHighlight": true
+      },
+      {
+        "text": "street",
+        "startSec": 7.86,
+        "endSec": 8.08,
+        "isHighlight": false
+      },
+      {
+        "text": "kid",
+        "startSec": 8.08,
+        "endSec": 8.34,
+        "isHighlight": false
+      },
+      {
+        "text": "sold",
+        "startSec": 8.34,
+        "endSec": 8.64,
+        "isHighlight": false
+      },
+      {
+        "text": "me",
+        "startSec": 8.64,
+        "endSec": 8.86,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 6,
+    "beatId": "beat_02",
+    "startSec": 8.86,
+    "endSec": 10.34,
+    "startFrame": 266,
+    "endFrame": 310,
+    "fullText": "a bio-core drive.",
+    "words": [
+      {
+        "text": "a",
+        "startSec": 8.86,
+        "endSec": 9.04,
+        "isHighlight": true
+      },
+      {
+        "text": "bio-core",
+        "startSec": 9.04,
+        "endSec": 9.3,
+        "isHighlight": true
+      },
+      {
+        "text": "drive.",
+        "startSec": 9.54,
+        "endSec": 9.88,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 7,
+    "beatId": "beat_02",
+    "startSec": 10.34,
+    "endSec": 11.98,
+    "startFrame": 310,
+    "endFrame": 359,
+    "fullText": "Its timestamp isn't from the",
+    "words": [
+      {
+        "text": "Its",
+        "startSec": 10.34,
+        "endSec": 10.6,
+        "isHighlight": false
+      },
+      {
+        "text": "timestamp",
+        "startSec": 10.6,
+        "endSec": 10.78,
+        "isHighlight": true
+      },
+      {
+        "text": "isn't",
+        "startSec": 11.2,
+        "endSec": 11.66,
+        "isHighlight": false
+      },
+      {
+        "text": "from",
+        "startSec": 11.66,
+        "endSec": 11.82,
+        "isHighlight": false
+      },
+      {
+        "text": "the",
+        "startSec": 11.82,
+        "endSec": 11.98,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 8,
+    "beatId": "beat_02",
+    "startSec": 11.98,
+    "endSec": 12.98,
+    "startFrame": 359,
+    "endFrame": 389,
+    "fullText": "past.",
+    "words": [
+      {
+        "text": "past.",
+        "startSec": 11.98,
+        "endSec": 12.4,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 9,
+    "beatId": "beat_02",
+    "startSec": 12.98,
+    "endSec": 17.18,
+    "startFrame": 389,
+    "endFrame": 515,
+    "fullText": "It's broadcasting thirty",
+    "words": [
+      {
+        "text": "It's",
+        "startSec": 12.98,
+        "endSec": 13.1,
+        "isHighlight": false
+      },
+      {
+        "text": "broadcasting",
+        "startSec": 13.1,
+        "endSec": 13.52,
+        "isHighlight": true
+      },
+      {
+        "text": "thirty",
+        "startSec": 16.02,
+        "endSec": 16.2,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 10,
+    "beatId": "beat_02",
+    "startSec": 17.18,
+    "endSec": 19.82,
+    "startFrame": 515,
+    "endFrame": 595,
+    "fullText": "minutes into the future.",
+    "words": [
+      {
+        "text": "minutes",
+        "startSec": 17.18,
+        "endSec": 17.46,
+        "isHighlight": false
+      },
+      {
+        "text": "into",
+        "startSec": 19.56,
+        "endSec": 19.82,
+        "isHighlight": false
+      },
+      {
+        "text": "the",
+        "startSec": 19.82,
+        "endSec": 20.12,
+        "isHighlight": false
+      },
+      {
+        "text": "future.",
+        "startSec": 20.12,
+        "endSec": 20.42,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 11,
+    "beatId": "beat_03",
+    "startSec": 19.82,
+    "endSec": 21.2,
+    "startFrame": 595,
+    "endFrame": 636,
+    "fullText": "I decrypt the playback and",
+    "words": [
+      {
+        "text": "I",
+        "startSec": 19.82,
+        "endSec": 20.0,
+        "isHighlight": false
+      },
+      {
+        "text": "decrypt",
+        "startSec": 20.0,
+        "endSec": 20.3,
+        "isHighlight": false
+      },
+      {
+        "text": "the",
+        "startSec": 20.3,
+        "endSec": 20.6,
+        "isHighlight": false
+      },
+      {
+        "text": "playback",
+        "startSec": 20.6,
+        "endSec": 20.9,
+        "isHighlight": false
+      },
+      {
+        "text": "and",
+        "startSec": 20.9,
+        "endSec": 21.2,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 12,
+    "beatId": "beat_03",
+    "startSec": 21.2,
+    "endSec": 21.5,
+    "startFrame": 636,
+    "endFrame": 645,
+    "fullText": "freeze.",
+    "words": [
+      {
+        "text": "freeze.",
+        "startSec": 21.2,
+        "endSec": 21.5,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 13,
+    "beatId": "beat_03",
+    "startSec": 21.5,
+    "endSec": 22.1,
+    "startFrame": 645,
+    "endFrame": 663,
+    "fullText": "It's me.",
+    "words": [
+      {
+        "text": "It's",
+        "startSec": 21.5,
+        "endSec": 21.8,
+        "isHighlight": false
+      },
+      {
+        "text": "me.",
+        "startSec": 21.8,
+        "endSec": 22.1,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 14,
+    "beatId": "beat_03",
+    "startSec": 22.1,
+    "endSec": 20.8,
+    "startFrame": 663,
+    "endFrame": 624,
+    "fullText": "Dying in this exact alley",
+    "words": [
+      {
+        "text": "Dying",
+        "startSec": 22.1,
+        "endSec": 22.4,
+        "isHighlight": false
+      },
+      {
+        "text": "in",
+        "startSec": 22.4,
+        "endSec": 22.7,
+        "isHighlight": false
+      },
+      {
+        "text": "this",
+        "startSec": 22.7,
+        "endSec": 23.0,
+        "isHighlight": false
+      },
+      {
+        "text": "exact",
+        "startSec": 20.0,
+        "endSec": 20.3,
+        "isHighlight": true
+      },
+      {
+        "text": "alley",
+        "startSec": 20.3,
+        "endSec": 20.8,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 15,
+    "beatId": "beat_03",
+    "startSec": 20.8,
+    "endSec": 22.6,
+    "startFrame": 624,
+    "endFrame": 678,
+    "fullText": "at three forty-five.",
+    "words": [
+      {
+        "text": "at",
+        "startSec": 20.8,
+        "endSec": 21.08,
+        "isHighlight": true
+      },
+      {
+        "text": "three",
+        "startSec": 21.08,
+        "endSec": 21.38,
+        "isHighlight": false
+      },
+      {
+        "text": "forty-five.",
+        "startSec": 21.38,
+        "endSec": 21.68,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 16,
+    "beatId": "beat_03",
+    "startSec": 22.6,
+    "endSec": 24.06,
+    "startFrame": 678,
+    "endFrame": 722,
+    "fullText": "Murdered by my own plasma",
+    "words": [
+      {
+        "text": "Murdered",
+        "startSec": 22.6,
+        "endSec": 23.0,
+        "isHighlight": false
+      },
+      {
+        "text": "by",
+        "startSec": 23.0,
+        "endSec": 23.14,
+        "isHighlight": true
+      },
+      {
+        "text": "my",
+        "startSec": 23.14,
+        "endSec": 23.34,
+        "isHighlight": false
+      },
+      {
+        "text": "own",
+        "startSec": 23.34,
+        "endSec": 23.62,
+        "isHighlight": false
+      },
+      {
+        "text": "plasma",
+        "startSec": 23.62,
+        "endSec": 24.06,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 17,
+    "beatId": "beat_03",
+    "startSec": 24.06,
+    "endSec": 24.96,
+    "startFrame": 722,
+    "endFrame": 749,
+    "fullText": "blade.",
+    "words": [
+      {
+        "text": "blade.",
+        "startSec": 24.06,
+        "endSec": 24.38,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 18,
+    "beatId": "beat_04",
+    "startSec": 24.96,
+    "endSec": 26.64,
+    "startFrame": 749,
+    "endFrame": 799,
+    "fullText": "The drive has one emergency",
+    "words": [
+      {
+        "text": "The",
+        "startSec": 24.96,
+        "endSec": 25.04,
+        "isHighlight": false
+      },
+      {
+        "text": "drive",
+        "startSec": 25.04,
+        "endSec": 25.38,
+        "isHighlight": false
+      },
+      {
+        "text": "has",
+        "startSec": 25.38,
+        "endSec": 25.7,
+        "isHighlight": true
+      },
+      {
+        "text": "one",
+        "startSec": 25.7,
+        "endSec": 26.04,
+        "isHighlight": false
+      },
+      {
+        "text": "emergency",
+        "startSec": 26.04,
+        "endSec": 26.64,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 19,
+    "beatId": "beat_04",
+    "startSec": 26.64,
+    "endSec": 27.76,
+    "startFrame": 799,
+    "endFrame": 833,
+    "fullText": "temporal charge.",
+    "words": [
+      {
+        "text": "temporal",
+        "startSec": 26.64,
+        "endSec": 27.16,
+        "isHighlight": true
+      },
+      {
+        "text": "charge.",
+        "startSec": 27.16,
+        "endSec": 27.76,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 20,
+    "beatId": "beat_04",
+    "startSec": 27.76,
+    "endSec": 30.3,
+    "startFrame": 833,
+    "endFrame": 909,
+    "fullText": "Option A: Purge my mind",
+    "words": [
+      {
+        "text": "Option",
+        "startSec": 27.76,
+        "endSec": 28.48,
+        "isHighlight": true
+      },
+      {
+        "text": "A:",
+        "startSec": 28.48,
+        "endSec": 28.82,
+        "isHighlight": true
+      },
+      {
+        "text": "Purge",
+        "startSec": 29.24,
+        "endSec": 29.8,
+        "isHighlight": true
+      },
+      {
+        "text": "my",
+        "startSec": 29.8,
+        "endSec": 29.96,
+        "isHighlight": false
+      },
+      {
+        "text": "mind",
+        "startSec": 29.96,
+        "endSec": 30.3,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 21,
+    "beatId": "beat_04",
+    "startSec": 30.3,
+    "endSec": 32.06,
+    "startFrame": 909,
+    "endFrame": 962,
+    "fullText": "and flee as a ghost.",
+    "words": [
+      {
+        "text": "and",
+        "startSec": 30.3,
+        "endSec": 30.52,
+        "isHighlight": true
+      },
+      {
+        "text": "flee",
+        "startSec": 30.52,
+        "endSec": 30.8,
+        "isHighlight": false
+      },
+      {
+        "text": "as",
+        "startSec": 30.8,
+        "endSec": 31.08,
+        "isHighlight": true
+      },
+      {
+        "text": "a",
+        "startSec": 31.08,
+        "endSec": 31.18,
+        "isHighlight": true
+      },
+      {
+        "text": "ghost.",
+        "startSec": 31.18,
+        "endSec": 31.36,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 22,
+    "beatId": "beat_04",
+    "startSec": 32.06,
+    "endSec": 34.16,
+    "startFrame": 962,
+    "endFrame": 1025,
+    "fullText": "Option B: Draw my blade",
+    "words": [
+      {
+        "text": "Option",
+        "startSec": 32.06,
+        "endSec": 32.32,
+        "isHighlight": true
+      },
+      {
+        "text": "B:",
+        "startSec": 32.32,
+        "endSec": 32.64,
+        "isHighlight": true
+      },
+      {
+        "text": "Draw",
+        "startSec": 33.46,
+        "endSec": 33.68,
+        "isHighlight": true
+      },
+      {
+        "text": "my",
+        "startSec": 33.68,
+        "endSec": 33.9,
+        "isHighlight": false
+      },
+      {
+        "text": "blade",
+        "startSec": 33.9,
+        "endSec": 34.16,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 23,
+    "beatId": "beat_04",
+    "startSec": 34.16,
+    "endSec": 36.32,
+    "startFrame": 1025,
+    "endFrame": 1090,
+    "fullText": "and fight my own executioner.",
+    "words": [
+      {
+        "text": "and",
+        "startSec": 34.16,
+        "endSec": 34.5,
+        "isHighlight": true
+      },
+      {
+        "text": "fight",
+        "startSec": 34.5,
+        "endSec": 34.76,
+        "isHighlight": true
+      },
+      {
+        "text": "my",
+        "startSec": 34.76,
+        "endSec": 35.02,
+        "isHighlight": false
+      },
+      {
+        "text": "own",
+        "startSec": 35.02,
+        "endSec": 35.24,
+        "isHighlight": false
+      },
+      {
+        "text": "executioner.",
+        "startSec": 35.24,
+        "endSec": 36.04,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 24,
+    "beatId": "beat_05",
+    "startSec": 36.32,
+    "endSec": 37.76,
+    "startFrame": 1090,
+    "endFrame": 1133,
+    "fullText": "What would you do?",
+    "words": [
+      {
+        "text": "What",
+        "startSec": 36.32,
+        "endSec": 36.6,
+        "isHighlight": true
+      },
+      {
+        "text": "would",
+        "startSec": 36.6,
+        "endSec": 36.74,
+        "isHighlight": false
+      },
+      {
+        "text": "you",
+        "startSec": 36.74,
+        "endSec": 36.92,
+        "isHighlight": false
+      },
+      {
+        "text": "do?",
+        "startSec": 36.92,
+        "endSec": 37.14,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 25,
+    "beatId": "beat_05",
+    "startSec": 37.76,
+    "endSec": 39.64,
+    "startFrame": 1133,
+    "endFrame": 1189,
+    "fullText": "Option A: Run and erase",
+    "words": [
+      {
+        "text": "Option",
+        "startSec": 37.76,
+        "endSec": 37.98,
+        "isHighlight": true
+      },
+      {
+        "text": "A:",
+        "startSec": 37.98,
+        "endSec": 38.3,
+        "isHighlight": true
+      },
+      {
+        "text": "Run",
+        "startSec": 38.92,
+        "endSec": 39.1,
+        "isHighlight": false
+      },
+      {
+        "text": "and",
+        "startSec": 39.1,
+        "endSec": 39.4,
+        "isHighlight": true
+      },
+      {
+        "text": "erase",
+        "startSec": 39.4,
+        "endSec": 39.64,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 26,
+    "beatId": "beat_05",
+    "startSec": 39.64,
+    "endSec": 41.44,
+    "startFrame": 1189,
+    "endFrame": 1243,
+    "fullText": "who you are, or Option",
+    "words": [
+      {
+        "text": "who",
+        "startSec": 39.64,
+        "endSec": 39.92,
+        "isHighlight": false
+      },
+      {
+        "text": "you",
+        "startSec": 39.92,
+        "endSec": 40.06,
+        "isHighlight": false
+      },
+      {
+        "text": "are,",
+        "startSec": 40.06,
+        "endSec": 40.28,
+        "isHighlight": true
+      },
+      {
+        "text": "or",
+        "startSec": 40.94,
+        "endSec": 41.06,
+        "isHighlight": false
+      },
+      {
+        "text": "Option",
+        "startSec": 41.06,
+        "endSec": 41.44,
+        "isHighlight": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 27,
+    "beatId": "beat_05",
+    "startSec": 41.44,
+    "endSec": 43.78,
+    "startFrame": 1243,
+    "endFrame": 1313,
+    "fullText": "B: Fight fate itself?",
+    "words": [
+      {
+        "text": "B:",
+        "startSec": 41.44,
+        "endSec": 41.72,
+        "isHighlight": true
+      },
+      {
+        "text": "Fight",
+        "startSec": 42.38,
+        "endSec": 42.66,
+        "isHighlight": true
+      },
+      {
+        "text": "fate",
+        "startSec": 42.66,
+        "endSec": 42.84,
+        "isHighlight": true
+      },
+      {
+        "text": "itself?",
+        "startSec": 42.84,
+        "endSec": 43.18,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 28,
+    "beatId": "beat_05",
+    "startSec": 43.78,
+    "endSec": 44.96,
+    "startFrame": 1313,
+    "endFrame": 1349,
+    "fullText": "Comment A or B right",
+    "words": [
+      {
+        "text": "Comment",
+        "startSec": 43.78,
+        "endSec": 44.02,
+        "isHighlight": true
+      },
+      {
+        "text": "A",
+        "startSec": 44.02,
+        "endSec": 44.36,
+        "isHighlight": true
+      },
+      {
+        "text": "or",
+        "startSec": 44.36,
+        "endSec": 44.54,
+        "isHighlight": false
+      },
+      {
+        "text": "B",
+        "startSec": 44.54,
+        "endSec": 44.74,
+        "isHighlight": true
+      },
+      {
+        "text": "right",
+        "startSec": 44.74,
+        "endSec": 44.96,
+        "isHighlight": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 29,
+    "beatId": "beat_05",
+    "startSec": 44.96,
+    "endSec": 45.77,
+    "startFrame": 1349,
+    "endFrame": 1373,
+    "fullText": "now.",
+    "words": [
+      {
+        "text": "now.",
+        "startSec": 44.96,
+        "endSec": 45.26,
+        "isHighlight": false
+      }
+    ]
+  }
+]

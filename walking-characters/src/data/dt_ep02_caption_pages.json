@@ -1,0 +1,1148 @@
+[
+  {
+    "pageIndex": 0,
+    "beatId": "beat_01_choice_consequence",
+    "startSec": 0.0,
+    "endSec": 1.42,
+    "startFrame": 0,
+    "endFrame": 43,
+    "fullText": "You chose Option B.",
+    "words": [
+      {
+        "text": "You",
+        "startSec": 0.0,
+        "endSec": 0.3,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "chose",
+        "startSec": 0.3,
+        "endSec": 0.55,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Option",
+        "startSec": 0.52,
+        "endSec": 0.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "B.",
+        "startSec": 0.8,
+        "endSec": 1.2,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 1,
+    "beatId": "beat_01_choice_consequence",
+    "startSec": 1.42,
+    "endSec": 2.96,
+    "startFrame": 43,
+    "endFrame": 89,
+    "fullText": "You refused Sam and kept your",
+    "words": [
+      {
+        "text": "You",
+        "startSec": 1.42,
+        "endSec": 1.67,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "refused",
+        "startSec": 1.62,
+        "endSec": 1.94,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Sam",
+        "startSec": 1.94,
+        "endSec": 2.26,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "and",
+        "startSec": 2.26,
+        "endSec": 2.54,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "kept",
+        "startSec": 2.54,
+        "endSec": 2.79,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "your",
+        "startSec": 2.68,
+        "endSec": 2.96,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 2,
+    "beatId": "beat_01_choice_consequence",
+    "startSec": 2.96,
+    "endSec": 4.0,
+    "startFrame": 89,
+    "endFrame": 120,
+    "fullText": "compounding streak.",
+    "words": [
+      {
+        "text": "compounding",
+        "startSec": 2.96,
+        "endSec": 3.3,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "streak.",
+        "startSec": 3.3,
+        "endSec": 3.66,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 3,
+    "beatId": "beat_02_sam_towed",
+    "startSec": 4.02,
+    "endSec": 5.97,
+    "startFrame": 121,
+    "endFrame": 179,
+    "fullText": "At 2:00 PM, a text arrives.",
+    "words": [
+      {
+        "text": "At",
+        "startSec": 4.02,
+        "endSec": 4.27,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "2:00",
+        "startSec": 4.16,
+        "endSec": 4.41,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "PM,",
+        "startSec": 4.4,
+        "endSec": 4.65,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "a",
+        "startSec": 5.0,
+        "endSec": 5.25,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "text",
+        "startSec": 5.12,
+        "endSec": 5.37,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "arrives.",
+        "startSec": 5.3,
+        "endSec": 5.72,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 4,
+    "beatId": "beat_02_sam_towed",
+    "startSec": 6.34,
+    "endSec": 7.29,
+    "startFrame": 190,
+    "endFrame": 219,
+    "fullText": "Sam's car was towed.",
+    "words": [
+      {
+        "text": "Sam's",
+        "startSec": 6.34,
+        "endSec": 6.59,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "car",
+        "startSec": 6.48,
+        "endSec": 6.73,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "was",
+        "startSec": 6.56,
+        "endSec": 6.81,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "towed.",
+        "startSec": 6.74,
+        "endSec": 7.04,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 5,
+    "beatId": "beat_02_sam_towed",
+    "startSec": 7.4,
+    "endSec": 8.68,
+    "startFrame": 222,
+    "endFrame": 260,
+    "fullText": "He lost his job and blocked",
+    "words": [
+      {
+        "text": "He",
+        "startSec": 7.4,
+        "endSec": 7.65,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "lost",
+        "startSec": 7.48,
+        "endSec": 7.73,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "his",
+        "startSec": 7.68,
+        "endSec": 7.93,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "job",
+        "startSec": 7.9,
+        "endSec": 8.26,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "and",
+        "startSec": 8.26,
+        "endSec": 8.51,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "blocked",
+        "startSec": 8.5,
+        "endSec": 8.75,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 6,
+    "beatId": "beat_02_sam_towed",
+    "startSec": 8.68,
+    "endSec": 9.4,
+    "startFrame": 260,
+    "endFrame": 282,
+    "fullText": "your number.",
+    "words": [
+      {
+        "text": "your",
+        "startSec": 8.68,
+        "endSec": 8.93,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "number.",
+        "startSec": 8.88,
+        "endSec": 9.14,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 7,
+    "beatId": "beat_03_compounding_burn",
+    "startSec": 9.48,
+    "endSec": 11.0,
+    "startFrame": 284,
+    "endFrame": 330,
+    "fullText": "The guilt burns, but the math",
+    "words": [
+      {
+        "text": "The",
+        "startSec": 9.48,
+        "endSec": 9.73,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "guilt",
+        "startSec": 9.62,
+        "endSec": 9.87,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "burns,",
+        "startSec": 9.84,
+        "endSec": 10.18,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "but",
+        "startSec": 10.44,
+        "endSec": 10.69,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "the",
+        "startSec": 10.56,
+        "endSec": 10.81,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "math",
+        "startSec": 10.76,
+        "endSec": 11.01,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 8,
+    "beatId": "beat_03_compounding_burn",
+    "startSec": 11.0,
+    "endSec": 11.99,
+    "startFrame": 330,
+    "endFrame": 360,
+    "fullText": "doesn't stop.",
+    "words": [
+      {
+        "text": "doesn't",
+        "startSec": 11.0,
+        "endSec": 11.36,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "stop.",
+        "startSec": 11.36,
+        "endSec": 11.74,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 9,
+    "beatId": "beat_03_compounding_burn",
+    "startSec": 12.18,
+    "endSec": 18.03,
+    "startFrame": 365,
+    "endFrame": 541,
+    "fullText": "Day 13: 4,096 euros.",
+    "words": [
+      {
+        "text": "Day",
+        "startSec": 12.18,
+        "endSec": 12.43,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "13:",
+        "startSec": 12.26,
+        "endSec": 12.72,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "4,096",
+        "startSec": 13.58,
+        "endSec": 14.04,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "euros.",
+        "startSec": 17.14,
+        "endSec": 17.78,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 10,
+    "beatId": "beat_03_compounding_burn",
+    "startSec": 18.36,
+    "endSec": 19.86,
+    "startFrame": 551,
+    "endFrame": 596,
+    "fullText": "Day 14: 8,192 euros.",
+    "words": [
+      {
+        "text": "Day",
+        "startSec": 18.36,
+        "endSec": 18.61,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "14:",
+        "startSec": 18.66,
+        "endSec": 19.01,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "8,192",
+        "startSec": 19.06,
+        "endSec": 19.41,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "euros.",
+        "startSec": 19.46,
+        "endSec": 19.81,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 11,
+    "beatId": "beat_03_compounding_burn",
+    "startSec": 19.86,
+    "endSec": 24.5,
+    "startFrame": 596,
+    "endFrame": 735,
+    "fullText": "By Day 16: 32,768 euros.",
+    "words": [
+      {
+        "text": "By",
+        "startSec": 19.86,
+        "endSec": 20.21,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Day",
+        "startSec": 20.26,
+        "endSec": 20.61,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "16:",
+        "startSec": 20.66,
+        "endSec": 21.01,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "32,768",
+        "startSec": 21.06,
+        "endSec": 21.41,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "euros.",
+        "startSec": 21.46,
+        "endSec": 21.81,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 12,
+    "beatId": "beat_04_day18_jackpot",
+    "startSec": 24.55,
+    "endSec": 26.95,
+    "startFrame": 736,
+    "endFrame": 808,
+    "fullText": "Then, on Day 18 at 9:00",
+    "words": [
+      {
+        "text": "Then,",
+        "startSec": 24.55,
+        "endSec": 24.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "on",
+        "startSec": 24.95,
+        "endSec": 25.3,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Day",
+        "startSec": 25.35,
+        "endSec": 25.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "18",
+        "startSec": 25.75,
+        "endSec": 26.1,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "at",
+        "startSec": 26.15,
+        "endSec": 26.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "9:00",
+        "startSec": 26.55,
+        "endSec": 26.9,
+        "isCurrencyOrNumber": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 13,
+    "beatId": "beat_04_day18_jackpot",
+    "startSec": 26.95,
+    "endSec": 29.35,
+    "startFrame": 808,
+    "endFrame": 880,
+    "fullText": "AM, you check your balance: 65,536",
+    "words": [
+      {
+        "text": "AM,",
+        "startSec": 26.95,
+        "endSec": 27.3,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 27.35,
+        "endSec": 27.7,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "check",
+        "startSec": 27.75,
+        "endSec": 28.1,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "your",
+        "startSec": 28.15,
+        "endSec": 28.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "balance:",
+        "startSec": 28.55,
+        "endSec": 28.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "65,536",
+        "startSec": 28.95,
+        "endSec": 29.3,
+        "isCurrencyOrNumber": true
+      }
+    ]
+  },
+  {
+    "pageIndex": 14,
+    "beatId": "beat_04_day18_jackpot",
+    "startSec": 29.35,
+    "endSec": 29.75,
+    "startFrame": 880,
+    "endFrame": 892,
+    "fullText": "euros.",
+    "words": [
+      {
+        "text": "euros.",
+        "startSec": 29.35,
+        "endSec": 29.7,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 15,
+    "beatId": "beat_04_day18_jackpot",
+    "startSec": 29.75,
+    "endSec": 31.0,
+    "startFrame": 892,
+    "endFrame": 930,
+    "fullText": "You can buy him two new",
+    "words": [
+      {
+        "text": "You",
+        "startSec": 29.75,
+        "endSec": 30.1,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "can",
+        "startSec": 30.15,
+        "endSec": 30.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "buy",
+        "startSec": 30.55,
+        "endSec": 30.9,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "him",
+        "startSec": 30.95,
+        "endSec": 31.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "two",
+        "startSec": 31.05,
+        "endSec": 31.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "new",
+        "startSec": 31.05,
+        "endSec": 31.0,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 16,
+    "beatId": "beat_04_day18_jackpot",
+    "startSec": 31.05,
+    "endSec": 31.0,
+    "startFrame": 932,
+    "endFrame": 930,
+    "fullText": "cars in cash.",
+    "words": [
+      {
+        "text": "cars",
+        "startSec": 31.05,
+        "endSec": 31.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "in",
+        "startSec": 31.05,
+        "endSec": 31.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "cash.",
+        "startSec": 31.05,
+        "endSec": 31.0,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 17,
+    "beatId": "beat_05_sprint_to_door",
+    "startSec": 31.14,
+    "endSec": 32.44,
+    "startFrame": 934,
+    "endFrame": 973,
+    "fullText": "You sprint to his apartment and",
+    "words": [
+      {
+        "text": "You",
+        "startSec": 31.14,
+        "endSec": 31.39,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "sprint",
+        "startSec": 31.16,
+        "endSec": 31.41,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 31.34,
+        "endSec": 31.59,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "his",
+        "startSec": 31.46,
+        "endSec": 31.71,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "apartment",
+        "startSec": 31.6,
+        "endSec": 32.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "and",
+        "startSec": 32.0,
+        "endSec": 32.44,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 18,
+    "beatId": "beat_05_sprint_to_door",
+    "startSec": 32.44,
+    "endSec": 35.5,
+    "startFrame": 973,
+    "endFrame": 1065,
+    "fullText": "knock on Door 402.",
+    "words": [
+      {
+        "text": "knock",
+        "startSec": 32.44,
+        "endSec": 32.69,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "on",
+        "startSec": 32.62,
+        "endSec": 32.87,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Door",
+        "startSec": 32.8,
+        "endSec": 33.06,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "402.",
+        "startSec": 33.06,
+        "endSec": 33.6,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 19,
+    "beatId": "beat_06_landlord_revelation",
+    "startSec": 36.5,
+    "endSec": 38.11,
+    "startFrame": 1095,
+    "endFrame": 1143,
+    "fullText": "An old landlord answers.",
+    "words": [
+      {
+        "text": "An",
+        "startSec": 36.5,
+        "endSec": 36.86,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "old",
+        "startSec": 36.91,
+        "endSec": 37.26,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "landlord",
+        "startSec": 37.31,
+        "endSec": 37.66,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "answers.",
+        "startSec": 37.71,
+        "endSec": 38.06,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 20,
+    "beatId": "beat_06_landlord_revelation",
+    "startSec": 38.11,
+    "endSec": 39.5,
+    "startFrame": 1143,
+    "endFrame": 1185,
+    "fullText": "Sam packed his bags and moved",
+    "words": [
+      {
+        "text": "Sam",
+        "startSec": 38.11,
+        "endSec": 38.46,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "packed",
+        "startSec": 38.51,
+        "endSec": 38.86,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "his",
+        "startSec": 38.91,
+        "endSec": 39.26,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "bags",
+        "startSec": 39.31,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "and",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "moved",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 21,
+    "beatId": "beat_06_landlord_revelation",
+    "startSec": 39.55,
+    "endSec": 39.5,
+    "startFrame": 1186,
+    "endFrame": 1185,
+    "fullText": "to another city three days ago.",
+    "words": [
+      {
+        "text": "to",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "another",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "city",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "three",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "days",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "ago.",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 22,
+    "beatId": "beat_06_landlord_revelation",
+    "startSec": 39.55,
+    "endSec": 39.5,
+    "startFrame": 1186,
+    "endFrame": 1185,
+    "fullText": "No address.",
+    "words": [
+      {
+        "text": "No",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "address.",
+        "startSec": 39.55,
+        "endSec": 39.5,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 23,
+    "beatId": "beat_07_dilemma_investigator",
+    "startSec": 39.76,
+    "endSec": 44.45,
+    "startFrame": 1193,
+    "endFrame": 1334,
+    "fullText": "Then your phone chimes.",
+    "words": [
+      {
+        "text": "Then",
+        "startSec": 39.76,
+        "endSec": 40.01,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "your",
+        "startSec": 39.86,
+        "endSec": 40.11,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "phone",
+        "startSec": 40.04,
+        "endSec": 40.29,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "chimes.",
+        "startSec": 43.96,
+        "endSec": 44.4,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 24,
+    "beatId": "beat_07_dilemma_investigator",
+    "startSec": 44.45,
+    "endSec": 46.85,
+    "startFrame": 1334,
+    "endFrame": 1406,
+    "fullText": "Spend 50,000 euros to hire an",
+    "words": [
+      {
+        "text": "Spend",
+        "startSec": 44.45,
+        "endSec": 44.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "50,000",
+        "startSec": 44.85,
+        "endSec": 45.2,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "euros",
+        "startSec": 45.25,
+        "endSec": 45.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 45.65,
+        "endSec": 46.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "hire",
+        "startSec": 46.05,
+        "endSec": 46.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "an",
+        "startSec": 46.45,
+        "endSec": 46.8,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 25,
+    "beatId": "beat_07_dilemma_investigator",
+    "startSec": 46.85,
+    "endSec": 49.25,
+    "startFrame": 1406,
+    "endFrame": 1478,
+    "fullText": "investigator to find him, or keep",
+    "words": [
+      {
+        "text": "investigator",
+        "startSec": 46.85,
+        "endSec": 47.2,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 47.25,
+        "endSec": 47.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "find",
+        "startSec": 47.65,
+        "endSec": 48.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "him,",
+        "startSec": 48.05,
+        "endSec": 48.4,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "or",
+        "startSec": 48.45,
+        "endSec": 48.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "keep",
+        "startSec": 48.85,
+        "endSec": 49.2,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 26,
+    "beatId": "beat_07_dilemma_investigator",
+    "startSec": 49.25,
+    "endSec": 51.16,
+    "startFrame": 1478,
+    "endFrame": 1535,
+    "fullText": "doubling to 131,000 euros tomorrow.",
+    "words": [
+      {
+        "text": "doubling",
+        "startSec": 49.25,
+        "endSec": 49.6,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 49.65,
+        "endSec": 50.0,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "131,000",
+        "startSec": 50.05,
+        "endSec": 50.4,
+        "isCurrencyOrNumber": true
+      },
+      {
+        "text": "euros",
+        "startSec": 50.45,
+        "endSec": 50.8,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "tomorrow.",
+        "startSec": 50.85,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 27,
+    "beatId": "beat_07_dilemma_investigator",
+    "startSec": 51.21,
+    "endSec": 51.16,
+    "startFrame": 1536,
+    "endFrame": 1535,
+    "fullText": "What would you do?",
+    "words": [
+      {
+        "text": "What",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "would",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "you",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "do?",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 28,
+    "beatId": "beat_07_dilemma_investigator",
+    "startSec": 51.21,
+    "endSec": 51.16,
+    "startFrame": 1536,
+    "endFrame": 1535,
+    "fullText": "Comment A to find Sam, or",
+    "words": [
+      {
+        "text": "Comment",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "A",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "find",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "Sam,",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "or",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  },
+  {
+    "pageIndex": 29,
+    "beatId": "beat_07_dilemma_investigator",
+    "startSec": 51.21,
+    "endSec": 51.16,
+    "startFrame": 1536,
+    "endFrame": 1535,
+    "fullText": "B to double tomorrow.",
+    "words": [
+      {
+        "text": "B",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "to",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "double",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      },
+      {
+        "text": "tomorrow.",
+        "startSec": 51.21,
+        "endSec": 51.16,
+        "isCurrencyOrNumber": false
+      }
+    ]
+  }
+]

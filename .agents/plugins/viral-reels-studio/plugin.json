@@ -1,0 +1,19 @@
+{
+  "name": "viral-reels-studio",
+  "displayName": "Viral Reels Studio",
+  "version": "3.0.0",
+  "description": "Portable dual-engine AI Shorts/Reels production pack: illustrated character/world compositing, Remotion 9:16 safe-zone choreography, multi-voice neural acting, -14.5 LUFS SFX mastering, and Figma/Canva/invideo asset integration.",
+  "author": {
+    "name": "Reels Studio Workspace"
+  },
+  "keywords": [
+    "reels",
+    "shorts",
+    "remotion",
+    "motion-graphics",
+    "multi-voice",
+    "canva",
+    "figma",
+    "invideo"
+  ]
+}

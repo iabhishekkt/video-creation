@@ -1,0 +1,1528 @@
+{
+  "totalWords": 96,
+  "totalChunks": 40,
+  "words": [
+    {
+      "word": "A",
+      "start": 0.15,
+      "end": 0.37,
+      "speaker": "Narrator",
+      "shotId": "shot1"
+    },
+    {
+      "word": "mysterious",
+      "start": 0.37,
+      "end": 0.73,
+      "speaker": "Narrator",
+      "shotId": "shot1"
+    },
+    {
+      "word": "app",
+      "start": 0.73,
+      "end": 1.19,
+      "speaker": "Narrator",
+      "shotId": "shot1"
+    },
+    {
+      "word": "appeared",
+      "start": 1.19,
+      "end": 1.49,
+      "speaker": "Narrator",
+      "shotId": "shot1"
+    },
+    {
+      "word": "on",
+      "start": 1.49,
+      "end": 1.75,
+      "speaker": "Narrator",
+      "shotId": "shot1"
+    },
+    {
+      "word": "Alex's",
+      "start": 1.75,
+      "end": 2.23,
+      "speaker": "Narrator",
+      "shotId": "shot1"
+    },
+    {
+      "word": "phone.",
+      "start": 2.23,
+      "end": 2.49,
+      "speaker": "Narrator",
+      "shotId": "shot1"
+    },
+    {
+      "word": "Every",
+      "start": 3.2,
+      "end": 3.54,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "night",
+      "start": 3.54,
+      "end": 3.82,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "at",
+      "start": 3.82,
+      "end": 3.98,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "midnight,",
+      "start": 3.98,
+      "end": 4.24,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "whatever",
+      "start": 4.72,
+      "end": 4.8,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "balance",
+      "start": 4.8,
+      "end": 5.26,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "is",
+      "start": 5.26,
+      "end": 5.54,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "left",
+      "start": 5.54,
+      "end": 5.72,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "inside",
+      "start": 5.72,
+      "end": 5.98,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "doubles",
+      "start": 5.98,
+      "end": 6.52,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "automatically.",
+      "start": 6.52,
+      "end": 7.04,
+      "speaker": "Narrator",
+      "shotId": "shot2"
+    },
+    {
+      "word": "Day",
+      "start": 8.2,
+      "end": 8.48,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "11,",
+      "start": 8.48,
+      "end": 8.82,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "1,024",
+      "start": 9.18,
+      "end": 10.12,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "Euros.",
+      "start": 10.12,
+      "end": 10.84,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "Just",
+      "start": 11.54,
+      "end": 12.1,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "two",
+      "start": 12.1,
+      "end": 12.38,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "more",
+      "start": 12.38,
+      "end": 12.58,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "weeks",
+      "start": 12.58,
+      "end": 12.84,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "and",
+      "start": 12.84,
+      "end": 13.1,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "I",
+      "start": 13.1,
+      "end": 13.26,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "am",
+      "start": 13.26,
+      "end": 13.36,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "retired.",
+      "start": 13.36,
+      "end": 13.62,
+      "speaker": "Alex",
+      "shotId": "shot3"
+    },
+    {
+      "word": "Alex,",
+      "start": 15.2,
+      "end": 15.62,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "the",
+      "start": 15.9,
+      "end": 15.98,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "landlord",
+      "start": 15.98,
+      "end": 16.24,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "changed",
+      "start": 16.24,
+      "end": 16.66,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "the",
+      "start": 16.66,
+      "end": 16.92,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "locks!",
+      "start": 16.92,
+      "end": 17.14,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "My",
+      "start": 18.12,
+      "end": 18.34,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "mom",
+      "start": 18.34,
+      "end": 18.56,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "and",
+      "start": 18.56,
+      "end": 18.74,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "I",
+      "start": 18.74,
+      "end": 18.86,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "need",
+      "start": 18.86,
+      "end": 19.02,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "800",
+      "start": 19.02,
+      "end": 19.36,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "euros",
+      "start": 19.36,
+      "end": 19.8,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "tonight",
+      "start": 19.8,
+      "end": 20.12,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "or",
+      "start": 20.12,
+      "end": 20.38,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "we",
+      "start": 20.38,
+      "end": 20.52,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "are",
+      "start": 20.52,
+      "end": 20.66,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "on",
+      "start": 20.66,
+      "end": 20.8,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "the",
+      "start": 20.8,
+      "end": 20.9,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "street!",
+      "start": 20.9,
+      "end": 21.08,
+      "speaker": "Sam",
+      "shotId": "shot4"
+    },
+    {
+      "word": "If",
+      "start": 22.2,
+      "end": 22.5,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "he",
+      "start": 22.5,
+      "end": 22.6,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "sends",
+      "start": 22.6,
+      "end": 22.82,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "it,",
+      "start": 22.82,
+      "end": 23.02,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "Sam",
+      "start": 23.34,
+      "end": 23.52,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "is",
+      "start": 23.52,
+      "end": 23.78,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "saved.",
+      "start": 23.78,
+      "end": 24.1,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "But",
+      "start": 25.24,
+      "end": 25.3,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "the",
+      "start": 25.3,
+      "end": 25.42,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "rule",
+      "start": 25.42,
+      "end": 25.6,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "is",
+      "start": 25.6,
+      "end": 25.84,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "brutal:",
+      "start": 25.84,
+      "end": 26.12,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "withdrawing",
+      "start": 26.58,
+      "end": 26.7,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "cancels",
+      "start": 26.7,
+      "end": 27.58,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "the",
+      "start": 27.58,
+      "end": 27.68,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "doubler",
+      "start": 27.68,
+      "end": 28.02,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "forever.",
+      "start": 28.02,
+      "end": 28.3,
+      "speaker": "Narrator",
+      "shotId": "shot5"
+    },
+    {
+      "word": "He",
+      "start": 29.2,
+      "end": 29.46,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "looks",
+      "start": 29.46,
+      "end": 29.64,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "at",
+      "start": 29.64,
+      "end": 29.82,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "Sam's",
+      "start": 29.82,
+      "end": 30.26,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "text,",
+      "start": 30.26,
+      "end": 30.56,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "looks",
+      "start": 30.9,
+      "end": 31.04,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "at",
+      "start": 31.04,
+      "end": 31.22,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "the",
+      "start": 31.22,
+      "end": 31.32,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "balance,",
+      "start": 31.32,
+      "end": 31.58,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "and",
+      "start": 32.02,
+      "end": 32.18,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "presses",
+      "start": 32.18,
+      "end": 32.42,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "send.",
+      "start": 32.42,
+      "end": 32.86,
+      "speaker": "Narrator",
+      "shotId": "shot6"
+    },
+    {
+      "word": "His",
+      "start": 36.2,
+      "end": 36.48,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "balance",
+      "start": 36.48,
+      "end": 36.78,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "drops",
+      "start": 36.78,
+      "end": 37.12,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "to",
+      "start": 37.12,
+      "end": 37.42,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "200",
+      "start": 37.42,
+      "end": 37.8,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "euros.",
+      "start": 37.8,
+      "end": 38.24,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "But",
+      "start": 39.4,
+      "end": 39.48,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "then,",
+      "start": 39.48,
+      "end": 39.8,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "the",
+      "start": 40.08,
+      "end": 40.16,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "screen",
+      "start": 40.16,
+      "end": 40.38,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "flashes",
+      "start": 40.38,
+      "end": 40.8,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "gold:",
+      "start": 40.8,
+      "end": 41.24,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "Compassion",
+      "start": 41.7,
+      "end": 42.22,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "Multiplier",
+      "start": 42.22,
+      "end": 42.5,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "Unlocked,",
+      "start": 42.5,
+      "end": 43.2,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "10X",
+      "start": 43.4,
+      "end": 43.9,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    },
+    {
+      "word": "tomorrow!",
+      "start": 43.9,
+      "end": 44.5,
+      "speaker": "Narrator",
+      "shotId": "shot7"
+    }
+  ],
+  "chunks": [
+    {
+      "text": "A MYSTERIOUS APP",
+      "speaker": "Narrator",
+      "startSec": 0.15,
+      "endSec": 1.19,
+      "startFrame": 4,
+      "endFrame": 34,
+      "words": [
+        "A",
+        "mysterious",
+        "app"
+      ],
+      "wordStarts": [
+        0.15,
+        0.37,
+        0.73
+      ],
+      "wordEnds": [
+        0.37,
+        0.73,
+        1.19
+      ]
+    },
+    {
+      "text": "APPEARED ON ALEX'S",
+      "speaker": "Narrator",
+      "startSec": 1.19,
+      "endSec": 2.23,
+      "startFrame": 35,
+      "endFrame": 65,
+      "words": [
+        "appeared",
+        "on",
+        "Alex's"
+      ],
+      "wordStarts": [
+        1.19,
+        1.49,
+        1.75
+      ],
+      "wordEnds": [
+        1.49,
+        1.75,
+        2.23
+      ]
+    },
+    {
+      "text": "PHONE.",
+      "speaker": "Narrator",
+      "startSec": 2.23,
+      "endSec": 2.49,
+      "startFrame": 66,
+      "endFrame": 95,
+      "words": [
+        "phone."
+      ],
+      "wordStarts": [
+        2.23
+      ],
+      "wordEnds": [
+        2.49
+      ]
+    },
+    {
+      "text": "EVERY NIGHT AT",
+      "speaker": "Narrator",
+      "startSec": 3.2,
+      "endSec": 3.98,
+      "startFrame": 96,
+      "endFrame": 118,
+      "words": [
+        "Every",
+        "night",
+        "at"
+      ],
+      "wordStarts": [
+        3.2,
+        3.54,
+        3.82
+      ],
+      "wordEnds": [
+        3.54,
+        3.82,
+        3.98
+      ]
+    },
+    {
+      "text": "MIDNIGHT,",
+      "speaker": "Narrator",
+      "startSec": 3.98,
+      "endSec": 4.24,
+      "startFrame": 119,
+      "endFrame": 140,
+      "words": [
+        "midnight,"
+      ],
+      "wordStarts": [
+        3.98
+      ],
+      "wordEnds": [
+        4.24
+      ]
+    },
+    {
+      "text": "WHATEVER BALANCE IS",
+      "speaker": "Narrator",
+      "startSec": 4.72,
+      "endSec": 5.54,
+      "startFrame": 141,
+      "endFrame": 165,
+      "words": [
+        "whatever",
+        "balance",
+        "is"
+      ],
+      "wordStarts": [
+        4.72,
+        4.8,
+        5.26
+      ],
+      "wordEnds": [
+        4.8,
+        5.26,
+        5.54
+      ]
+    },
+    {
+      "text": "LEFT INSIDE DOUBLES",
+      "speaker": "Narrator",
+      "startSec": 5.54,
+      "endSec": 6.52,
+      "startFrame": 166,
+      "endFrame": 194,
+      "words": [
+        "left",
+        "inside",
+        "doubles"
+      ],
+      "wordStarts": [
+        5.54,
+        5.72,
+        5.98
+      ],
+      "wordEnds": [
+        5.72,
+        5.98,
+        6.52
+      ]
+    },
+    {
+      "text": "AUTOMATICALLY.",
+      "speaker": "Narrator",
+      "startSec": 6.52,
+      "endSec": 7.04,
+      "startFrame": 195,
+      "endFrame": 244,
+      "words": [
+        "automatically."
+      ],
+      "wordStarts": [
+        6.52
+      ],
+      "wordEnds": [
+        7.04
+      ]
+    },
+    {
+      "text": "DAY 11,",
+      "speaker": "Alex",
+      "startSec": 8.2,
+      "endSec": 8.82,
+      "startFrame": 245,
+      "endFrame": 274,
+      "words": [
+        "Day",
+        "11,"
+      ],
+      "wordStarts": [
+        8.2,
+        8.48
+      ],
+      "wordEnds": [
+        8.48,
+        8.82
+      ]
+    },
+    {
+      "text": "1,024 EUROS.",
+      "speaker": "Alex",
+      "startSec": 9.18,
+      "endSec": 10.84,
+      "startFrame": 275,
+      "endFrame": 345,
+      "words": [
+        "1,024",
+        "Euros."
+      ],
+      "wordStarts": [
+        9.18,
+        10.12
+      ],
+      "wordEnds": [
+        10.12,
+        10.84
+      ]
+    },
+    {
+      "text": "JUST TWO MORE",
+      "speaker": "Alex",
+      "startSec": 11.54,
+      "endSec": 12.58,
+      "startFrame": 346,
+      "endFrame": 376,
+      "words": [
+        "Just",
+        "two",
+        "more"
+      ],
+      "wordStarts": [
+        11.54,
+        12.1,
+        12.38
+      ],
+      "wordEnds": [
+        12.1,
+        12.38,
+        12.58
+      ]
+    },
+    {
+      "text": "WEEKS AND I",
+      "speaker": "Alex",
+      "startSec": 12.58,
+      "endSec": 13.26,
+      "startFrame": 377,
+      "endFrame": 396,
+      "words": [
+        "weeks",
+        "and",
+        "I"
+      ],
+      "wordStarts": [
+        12.58,
+        12.84,
+        13.1
+      ],
+      "wordEnds": [
+        12.84,
+        13.1,
+        13.26
+      ]
+    },
+    {
+      "text": "AM RETIRED.",
+      "speaker": "Alex",
+      "startSec": 13.26,
+      "endSec": 13.62,
+      "startFrame": 397,
+      "endFrame": 432,
+      "words": [
+        "am",
+        "retired."
+      ],
+      "wordStarts": [
+        13.26,
+        13.36
+      ],
+      "wordEnds": [
+        13.36,
+        13.62
+      ]
+    },
+    {
+      "text": "ALEX,",
+      "speaker": "Sam",
+      "startSec": 15.2,
+      "endSec": 15.62,
+      "startFrame": 456,
+      "endFrame": 476,
+      "words": [
+        "Alex,"
+      ],
+      "wordStarts": [
+        15.2
+      ],
+      "wordEnds": [
+        15.62
+      ]
+    },
+    {
+      "text": "THE LANDLORD CHANGED",
+      "speaker": "Sam",
+      "startSec": 15.9,
+      "endSec": 16.66,
+      "startFrame": 477,
+      "endFrame": 498,
+      "words": [
+        "the",
+        "landlord",
+        "changed"
+      ],
+      "wordStarts": [
+        15.9,
+        15.98,
+        16.24
+      ],
+      "wordEnds": [
+        15.98,
+        16.24,
+        16.66
+      ]
+    },
+    {
+      "text": "THE LOCKS!",
+      "speaker": "Sam",
+      "startSec": 16.66,
+      "endSec": 17.14,
+      "startFrame": 499,
+      "endFrame": 542,
+      "words": [
+        "the",
+        "locks!"
+      ],
+      "wordStarts": [
+        16.66,
+        16.92
+      ],
+      "wordEnds": [
+        16.92,
+        17.14
+      ]
+    },
+    {
+      "text": "MY MOM AND",
+      "speaker": "Sam",
+      "startSec": 18.12,
+      "endSec": 18.74,
+      "startFrame": 543,
+      "endFrame": 561,
+      "words": [
+        "My",
+        "mom",
+        "and"
+      ],
+      "wordStarts": [
+        18.12,
+        18.34,
+        18.56
+      ],
+      "wordEnds": [
+        18.34,
+        18.56,
+        18.74
+      ]
+    },
+    {
+      "text": "I NEED 800",
+      "speaker": "Sam",
+      "startSec": 18.74,
+      "endSec": 19.36,
+      "startFrame": 562,
+      "endFrame": 579,
+      "words": [
+        "I",
+        "need",
+        "800"
+      ],
+      "wordStarts": [
+        18.74,
+        18.86,
+        19.02
+      ],
+      "wordEnds": [
+        18.86,
+        19.02,
+        19.36
+      ]
+    },
+    {
+      "text": "EUROS TONIGHT OR",
+      "speaker": "Sam",
+      "startSec": 19.36,
+      "endSec": 20.38,
+      "startFrame": 580,
+      "endFrame": 610,
+      "words": [
+        "euros",
+        "tonight",
+        "or"
+      ],
+      "wordStarts": [
+        19.36,
+        19.8,
+        20.12
+      ],
+      "wordEnds": [
+        19.8,
+        20.12,
+        20.38
+      ]
+    },
+    {
+      "text": "WE ARE ON",
+      "speaker": "Sam",
+      "startSec": 20.38,
+      "endSec": 20.8,
+      "startFrame": 611,
+      "endFrame": 623,
+      "words": [
+        "we",
+        "are",
+        "on"
+      ],
+      "wordStarts": [
+        20.38,
+        20.52,
+        20.66
+      ],
+      "wordEnds": [
+        20.52,
+        20.66,
+        20.8
+      ]
+    },
+    {
+      "text": "THE STREET!",
+      "speaker": "Sam",
+      "startSec": 20.8,
+      "endSec": 21.08,
+      "startFrame": 624,
+      "endFrame": 665,
+      "words": [
+        "the",
+        "street!"
+      ],
+      "wordStarts": [
+        20.8,
+        20.9
+      ],
+      "wordEnds": [
+        20.9,
+        21.08
+      ]
+    },
+    {
+      "text": "IF HE SENDS",
+      "speaker": "Narrator",
+      "startSec": 22.2,
+      "endSec": 22.82,
+      "startFrame": 666,
+      "endFrame": 683,
+      "words": [
+        "If",
+        "he",
+        "sends"
+      ],
+      "wordStarts": [
+        22.2,
+        22.5,
+        22.6
+      ],
+      "wordEnds": [
+        22.5,
+        22.6,
+        22.82
+      ]
+    },
+    {
+      "text": "IT,",
+      "speaker": "Narrator",
+      "startSec": 22.82,
+      "endSec": 23.02,
+      "startFrame": 684,
+      "endFrame": 699,
+      "words": [
+        "it,"
+      ],
+      "wordStarts": [
+        22.82
+      ],
+      "wordEnds": [
+        23.02
+      ]
+    },
+    {
+      "text": "SAM IS SAVED.",
+      "speaker": "Narrator",
+      "startSec": 23.34,
+      "endSec": 24.1,
+      "startFrame": 700,
+      "endFrame": 756,
+      "words": [
+        "Sam",
+        "is",
+        "saved."
+      ],
+      "wordStarts": [
+        23.34,
+        23.52,
+        23.78
+      ],
+      "wordEnds": [
+        23.52,
+        23.78,
+        24.1
+      ]
+    },
+    {
+      "text": "BUT THE RULE",
+      "speaker": "Narrator",
+      "startSec": 25.24,
+      "endSec": 25.6,
+      "startFrame": 757,
+      "endFrame": 767,
+      "words": [
+        "But",
+        "the",
+        "rule"
+      ],
+      "wordStarts": [
+        25.24,
+        25.3,
+        25.42
+      ],
+      "wordEnds": [
+        25.3,
+        25.42,
+        25.6
+      ]
+    },
+    {
+      "text": "IS BRUTAL:",
+      "speaker": "Narrator",
+      "startSec": 25.6,
+      "endSec": 26.12,
+      "startFrame": 768,
+      "endFrame": 796,
+      "words": [
+        "is",
+        "brutal:"
+      ],
+      "wordStarts": [
+        25.6,
+        25.84
+      ],
+      "wordEnds": [
+        25.84,
+        26.12
+      ]
+    },
+    {
+      "text": "WITHDRAWING CANCELS THE",
+      "speaker": "Narrator",
+      "startSec": 26.58,
+      "endSec": 27.68,
+      "startFrame": 797,
+      "endFrame": 829,
+      "words": [
+        "withdrawing",
+        "cancels",
+        "the"
+      ],
+      "wordStarts": [
+        26.58,
+        26.7,
+        27.58
+      ],
+      "wordEnds": [
+        26.7,
+        27.58,
+        27.68
+      ]
+    },
+    {
+      "text": "DOUBLER FOREVER.",
+      "speaker": "Narrator",
+      "startSec": 27.68,
+      "endSec": 28.3,
+      "startFrame": 830,
+      "endFrame": 875,
+      "words": [
+        "doubler",
+        "forever."
+      ],
+      "wordStarts": [
+        27.68,
+        28.02
+      ],
+      "wordEnds": [
+        28.02,
+        28.3
+      ]
+    },
+    {
+      "text": "HE LOOKS AT",
+      "speaker": "Narrator",
+      "startSec": 29.2,
+      "endSec": 29.82,
+      "startFrame": 876,
+      "endFrame": 893,
+      "words": [
+        "He",
+        "looks",
+        "at"
+      ],
+      "wordStarts": [
+        29.2,
+        29.46,
+        29.64
+      ],
+      "wordEnds": [
+        29.46,
+        29.64,
+        29.82
+      ]
+    },
+    {
+      "text": "SAM'S TEXT,",
+      "speaker": "Narrator",
+      "startSec": 29.82,
+      "endSec": 30.56,
+      "startFrame": 894,
+      "endFrame": 926,
+      "words": [
+        "Sam's",
+        "text,"
+      ],
+      "wordStarts": [
+        29.82,
+        30.26
+      ],
+      "wordEnds": [
+        30.26,
+        30.56
+      ]
+    },
+    {
+      "text": "LOOKS AT THE",
+      "speaker": "Narrator",
+      "startSec": 30.9,
+      "endSec": 31.32,
+      "startFrame": 927,
+      "endFrame": 938,
+      "words": [
+        "looks",
+        "at",
+        "the"
+      ],
+      "wordStarts": [
+        30.9,
+        31.04,
+        31.22
+      ],
+      "wordEnds": [
+        31.04,
+        31.22,
+        31.32
+      ]
+    },
+    {
+      "text": "BALANCE,",
+      "speaker": "Narrator",
+      "startSec": 31.32,
+      "endSec": 31.58,
+      "startFrame": 939,
+      "endFrame": 959,
+      "words": [
+        "balance,"
+      ],
+      "wordStarts": [
+        31.32
+      ],
+      "wordEnds": [
+        31.58
+      ]
+    },
+    {
+      "text": "AND PRESSES SEND.",
+      "speaker": "Narrator",
+      "startSec": 32.02,
+      "endSec": 32.86,
+      "startFrame": 960,
+      "endFrame": 1085,
+      "words": [
+        "and",
+        "presses",
+        "send."
+      ],
+      "wordStarts": [
+        32.02,
+        32.18,
+        32.42
+      ],
+      "wordEnds": [
+        32.18,
+        32.42,
+        32.86
+      ]
+    },
+    {
+      "text": "HIS BALANCE DROPS",
+      "speaker": "Narrator",
+      "startSec": 36.2,
+      "endSec": 37.12,
+      "startFrame": 1086,
+      "endFrame": 1112,
+      "words": [
+        "His",
+        "balance",
+        "drops"
+      ],
+      "wordStarts": [
+        36.2,
+        36.48,
+        36.78
+      ],
+      "wordEnds": [
+        36.48,
+        36.78,
+        37.12
+      ]
+    },
+    {
+      "text": "TO 200 EUROS.",
+      "speaker": "Narrator",
+      "startSec": 37.12,
+      "endSec": 38.24,
+      "startFrame": 1113,
+      "endFrame": 1181,
+      "words": [
+        "to",
+        "200",
+        "euros."
+      ],
+      "wordStarts": [
+        37.12,
+        37.42,
+        37.8
+      ],
+      "wordEnds": [
+        37.42,
+        37.8,
+        38.24
+      ]
+    },
+    {
+      "text": "BUT THEN,",
+      "speaker": "Narrator",
+      "startSec": 39.4,
+      "endSec": 39.8,
+      "startFrame": 1182,
+      "endFrame": 1201,
+      "words": [
+        "But",
+        "then,"
+      ],
+      "wordStarts": [
+        39.4,
+        39.48
+      ],
+      "wordEnds": [
+        39.48,
+        39.8
+      ]
+    },
+    {
+      "text": "THE SCREEN FLASHES",
+      "speaker": "Narrator",
+      "startSec": 40.08,
+      "endSec": 40.8,
+      "startFrame": 1202,
+      "endFrame": 1223,
+      "words": [
+        "the",
+        "screen",
+        "flashes"
+      ],
+      "wordStarts": [
+        40.08,
+        40.16,
+        40.38
+      ],
+      "wordEnds": [
+        40.16,
+        40.38,
+        40.8
+      ]
+    },
+    {
+      "text": "GOLD:",
+      "speaker": "Narrator",
+      "startSec": 40.8,
+      "endSec": 41.24,
+      "startFrame": 1224,
+      "endFrame": 1250,
+      "words": [
+        "gold:"
+      ],
+      "wordStarts": [
+        40.8
+      ],
+      "wordEnds": [
+        41.24
+      ]
+    },
+    {
+      "text": "COMPASSION MULTIPLIER UNLOCKED,",
+      "speaker": "Narrator",
+      "startSec": 41.7,
+      "endSec": 43.2,
+      "startFrame": 1251,
+      "endFrame": 1301,
+      "words": [
+        "Compassion",
+        "Multiplier",
+        "Unlocked,"
+      ],
+      "wordStarts": [
+        41.7,
+        42.22,
+        42.5
+      ],
+      "wordEnds": [
+        42.22,
+        42.5,
+        43.2
+      ]
+    },
+    {
+      "text": "10X TOMORROW!",
+      "speaker": "Narrator",
+      "startSec": 43.4,
+      "endSec": 44.5,
+      "startFrame": 1302,
+      "endFrame": 1308,
+      "words": [
+        "10X",
+        "tomorrow!"
+      ],
+      "wordStarts": [
+        43.4,
+        43.9
+      ],
+      "wordEnds": [
+        43.9,
+        44.5
+      ]
+    }
+  ]
+}

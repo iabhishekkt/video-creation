@@ -1,0 +1,223 @@
+{
+  "version": "3.2.0",
+  "title": "The Zero-Hour Protocol",
+  "totalDurationSec": 42.48,
+  "fps": 30,
+  "audioFile": "audio/zh_narration.mp3",
+  "beats": [
+    {
+      "id": "beat_01_phone_alert",
+      "startSec": 0.0,
+      "endSec": 7.8,
+      "sceneType": "phone_alert",
+      "environment": "street",
+      "hud": {
+        "col1": {
+          "label": "TIME",
+          "value": "03:00 AM"
+        },
+        "col2": {
+          "label": "ALERT",
+          "value": "-$50,000"
+        },
+        "col3": {
+          "label": "GPS",
+          "value": "ACTIVE"
+        },
+        "popBadge": {
+          "text": "-$50,000 DEDUCTED",
+          "color": "#EF4444"
+        }
+      },
+      "sfxCues": [
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 0.1,
+          "volume": 0.95
+        },
+        {
+          "sfxId": "cash_thud",
+          "offsetSec": 5.0,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_02_corridor_radar",
+      "startSec": 7.8,
+      "endSec": 16.5,
+      "sceneType": "corridor_radar",
+      "environment": "hallway",
+      "hud": {
+        "col1": {
+          "label": "LOCATION",
+          "value": "CORRIDOR 4"
+        },
+        "col2": {
+          "label": "APT",
+          "value": "4B"
+        },
+        "col3": {
+          "label": "DOOR",
+          "value": "AJAR"
+        },
+        "popBadge": {
+          "text": "DOOR AJAR",
+          "color": "#F59E0B"
+        }
+      },
+      "sfxCues": [
+        {
+          "sfxId": "door_knock",
+          "offsetSec": 0.2,
+          "volume": 0.9
+        },
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 3.6,
+          "volume": 0.75
+        }
+      ]
+    },
+    {
+      "id": "beat_03_server_drain",
+      "startSec": 16.5,
+      "endSec": 24.8,
+      "sceneType": "server_drain",
+      "environment": "server_room",
+      "hud": {
+        "col1": {
+          "label": "TARGET",
+          "value": "BROTHER FOUND"
+        },
+        "col2": {
+          "label": "OPERATION",
+          "value": "ALGORITHM DRAIN"
+        },
+        "col3": {
+          "label": "TARGET",
+          "value": "HOSPITAL ACCTS"
+        },
+        "popBadge": {
+          "text": "BROTHER IDENTIFIED",
+          "color": "#EF4444"
+        }
+      },
+      "sfxCues": [
+        {
+          "sfxId": "stamp_slam",
+          "offsetSec": 0.1,
+          "volume": 0.9
+        },
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 2.2,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_04_dilemma",
+      "startSec": 24.8,
+      "endSec": 34.0,
+      "sceneType": "decision_cards",
+      "environment": "server_room",
+      "decisionCards": {
+        "header": "THE 30-MINUTE DEADLINE",
+        "cardA": {
+          "badge": "OPTION A: TAKE $50M",
+          "title": "FLEE WITH BROTHER",
+          "subtitle": "Keep $50 Million \u2022 Hospitals lose everything",
+          "color": "#10B981"
+        },
+        "cardB": {
+          "badge": "OPTION B: SMASH SERVER",
+          "title": "SAVE THE HOSPITALS",
+          "subtitle": "Destroy all funds \u2022 Send your brother to prison",
+          "color": "#EF4444"
+        }
+      },
+      "hud": {
+        "col1": {
+          "label": "OVERRIDE",
+          "value": "KEY INSERTED"
+        },
+        "col2": {
+          "label": "STAKE",
+          "value": "$50,000,000"
+        },
+        "col3": {
+          "label": "CHOICE",
+          "value": "IRREVERSIBLE"
+        },
+        "popBadge": {
+          "text": "TWO PATHS",
+          "color": "#38BDF8"
+        }
+      },
+      "sfxCues": [
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 0.1,
+          "volume": 0.8
+        },
+        {
+          "sfxId": "counter_ticks",
+          "offsetSec": 4.5,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_05_poll",
+      "startSec": 34.0,
+      "endSec": 42.48,
+      "sceneType": "voting_poll",
+      "environment": "server_room",
+      "poll": {
+        "header": "WHAT WOULD YOU DO?",
+        "optionA": {
+          "label": "A",
+          "title": "[A] PROTECT BROTHER & TAKE $50M",
+          "color": "#10B981"
+        },
+        "optionB": {
+          "label": "B",
+          "title": "[B] SMASH SERVER & SAVE HOSPITALS",
+          "color": "#EF4444"
+        },
+        "cta": "COMMENT 'A' OR 'B' RIGHT NOW"
+      },
+      "hud": {
+        "col1": {
+          "label": "FINAL VOTE",
+          "value": "A vs B"
+        },
+        "col2": {
+          "label": "STATUS",
+          "value": "AWAITING CHOICE"
+        },
+        "col3": {
+          "label": "COMMENTS",
+          "value": "OPEN"
+        },
+        "popBadge": {
+          "text": "DECIDE NOW",
+          "color": "#FBBF24"
+        }
+      },
+      "sfxCues": [
+        {
+          "sfxId": "cash_thud",
+          "offsetSec": 0.1,
+          "volume": 0.9
+        },
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 5.0,
+          "volume": 0.95
+        }
+      ]
+    }
+  ]
+}

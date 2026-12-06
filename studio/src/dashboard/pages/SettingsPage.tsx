@@ -1,0 +1,332 @@
+import React, { useCallback, useEffect, useState } from "react";
+import { CheckCircle2, Eye, EyeOff, KeyRound, RefreshCw, ShieldCheck, Trash2, Wifi } from "lucide-react";
+import { api } from "../api";
+import { setToast } from "../studioStore";
+
+type SettingsPayload = Awaited<ReturnType<typeof api.getSettingsEnv>>;
+
+type KeyFieldSpec = {
+  envVar: string;
+  provider?: "gemini" | "groq" | "elevenlabs" | "openai";
+  title: string;
+  badge: string;
+  description: string;
+  placeholder: string;
+  docsUrl: string;
+  docsLabel: string;
+};
+
+const KEY_SPECS: KeyFieldSpec[] = [
+  {
+    envVar: "GEMINI_API_KEY",
+    provider: "gemini",
+    title: "Google Gemini AI Studio",
+    badge: "RECOMMENDED · FREE TIER",
+    description: "Powers the 2-Pass Story Writer, Hook variants, Idea Pitch cards, Vision MP4 Recovery, and optional Gemini Neural TTS.",
+    placeholder: "AIzaSy...",
+    docsUrl: "https://aistudio.google.com/app/apikey",
+    docsLabel: "Get Free Key",
+  },
+  {
+    envVar: "GROQ_API_KEY",
+    provider: "groq",
+    title: "Groq Cloud (Whisper + Fast Fallback)",
+    badge: "OPTIONAL · FREE TIER",
+    description: "Enables ultra-fast GPT-OSS fallback writing, Whisper word alignment for Gemini TTS, and MP4 audio recovery transcription.",
+    placeholder: "gsk_...",
+    docsUrl: "https://console.groq.com/keys",
+    docsLabel: "Get Groq Key",
+  },
+  {
+    envVar: "ELEVENLABS_API_KEY",
+    provider: "elevenlabs",
+    title: "ElevenLabs Pro Voices",
+    badge: "OPTIONAL · STUDIO CLI",
+    description: "Used when running the legacy viral_director CLI voice scripts. Fern Studio's Edge-TTS & Gemini TTS work without this.",
+    placeholder: "sk_...",
+    docsUrl: "https://elevenlabs.io/app/settings/api-keys",
+    docsLabel: "Open Dashboard",
+  },
+  {
+    envVar: "OPENAI_API_KEY",
+    provider: "openai",
+    title: "OpenAI API",
+    badge: "OPTIONAL · CUSTOM WORKFLOWS",
+    description: "Optional key for custom experimental CLI scripts in root / viral_director.",
+    placeholder: "sk-proj-...",
+    docsUrl: "https://platform.openai.com/api-keys",
+    docsLabel: "Open Platform",
+  },
+];
+
+export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSaved }) => {
+  const [data, setData] = useState<SettingsPayload | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const [inputs, setInputs] = useState<Record<string, string>>({});
+  const [showKey, setShowKey] = useState<Record<string, boolean>>({});
+  const [directorModel, setDirectorModel] = useState("gemini-4-hydrogen");
+  const [visionModel, setVisionModel] = useState("gemini-3-flash-preview");
+  const [testResults, setTestResults] = useState<Record<string, { ok: boolean; detail: string; busy?: boolean }>>({});
+
+  const loadSettings = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await api.getSettingsEnv();
+      setData(res);
+      setDirectorModel(res.keys?.GEMINI_DIRECTOR_MODEL?.maskedPreview || "gemini-4-hydrogen");
+      setVisionModel(res.keys?.GEMINI_VISION_MODEL?.maskedPreview || "gemini-3-flash-preview");
+    } catch (err) {
+      setToast(`Failed to read settings: ${(err as Error).message}`);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadSettings();
+  }, [loadSettings]);
+
+  const handleSaveAll = async () => {
+    setSaving(true);
+    try {
+      const updates: Record<string, string> = {};
+      for (const spec of KEY_SPECS) {
+        const val = (inputs[spec.envVar] || "").trim();
+        if (val) updates[spec.envVar] = val;
+      }
+      if (directorModel.trim()) updates.GEMINI_DIRECTOR_MODEL = directorModel.trim();
+      if (visionModel.trim()) updates.GEMINI_VISION_MODEL = visionModel.trim();
+
+      const updated = await api.saveSettingsEnv(updates, []);
+      setData(updated);
+      setInputs({});
+      onKeysSaved?.();
+      setToast("API keys saved to workspace .env and activated immediately");
+    } catch (err) {
+      setToast(`Save error: ${(err as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleClearKey = async (envVar: string) => {
+    setSaving(true);
+    try {
+      const updated = await api.saveSettingsEnv({}, [envVar]);
+      setData(updated);
+      setInputs((prev) => ({ ...prev, [envVar]: "" }));
+      setToast(`Cleared ${envVar}`);
+    } catch (err) {
+      setToast(`Clear error: ${(err as Error).message}`);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleTest = async (spec: KeyFieldSpec) => {
+    if (!spec.provider) return;
+    const provider = spec.provider;
+    setTestResults((prev) => ({ ...prev, [provider]: { ok: false, detail: "Testing connection...", busy: true } }));
+    try {
+      const candidate = (inputs[spec.envVar] || "").trim();
+      const res = await api.testSettingsKey(provider, candidate);
+      setTestResults((prev) => ({ ...prev, [provider]: { ok: res.ok, detail: res.detail, busy: false } }));
+    } catch (err) {
+      setTestResults((prev) => ({
+        ...prev,
+        [provider]: { ok: false, detail: (err as Error).message, busy: false },
+      }));
+    }
+  };
+
+  const envCheck = data?.environment;
+
+  return (
+    <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px 24px 36px" }}>
+      <div style={{ maxWidth: 940, margin: "0 auto", display: "flex", flexDirection: "column", gap: 16 }}>
+        {/* HEADER */}
+        <div className="panel" style={{ padding: "16px 20px", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
+          <div>
+            <div className="row" style={{ gap: 8 }}>
+              <KeyRound size={17} color="var(--accent-brand)" />
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, fontFamily: "var(--font-display)" }}>
+                API Keys &amp; Local Engine Settings
+              </h2>
+            </div>
+            <div style={{ fontSize: 12.5, color: "var(--text-secondary)", marginTop: 4 }}>
+              Paste your own API keys here — saved directly to local <code className="mono">.env</code> inside your workspace. Zero restart needed.
+            </div>
+          </div>
+
+          <div className="row" style={{ gap: 8 }}>
+            <button className="hw-btn sm" onClick={loadSettings} disabled={loading}>
+              <RefreshCw size={13} /> Refresh
+            </button>
+            <button className="btn-primary" onClick={handleSaveAll} disabled={saving || loading}>
+              <ShieldCheck size={14} /> {saving ? "Saving..." : "Save API Keys"}
+            </button>
+          </div>
+        </div>
+
+        {/* ENGINE READINESS */}
+        <div className="panel" style={{ padding: "12px 16px" }}>
+          <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <span className="ep-pill rendered">Edge-TTS ($0 Free Ready)</span>
+              <span className={`ep-pill ${envCheck?.ffmpeg ? "rendered" : "failed"}`}>
+                FFmpeg {envCheck?.ffmpeg ? "Ready" : "Missing"}
+              </span>
+              <span className={`ep-pill ${envCheck?.ffprobe ? "rendered" : "failed"}`}>
+                FFprobe {envCheck?.ffprobe ? "Ready" : "Missing"}
+              </span>
+              <span className={`ep-pill ${envCheck?.node ? "rendered" : "failed"}`}>
+                Node.js {envCheck?.node ? "Ready" : "Missing"}
+              </span>
+              <span className={`ep-pill ${data?.keys?.GEMINI_API_KEY?.configured ? "posted" : "draft"}`}>
+                Gemini {data?.keys?.GEMINI_API_KEY?.configured ? "Configured" : "Offline Fallback"}
+              </span>
+              <span className={`ep-pill ${data?.keys?.GROQ_API_KEY?.configured ? "posted" : "draft"}`}>
+                Groq {data?.keys?.GROQ_API_KEY?.configured ? "Configured" : "Optional"}
+              </span>
+            </div>
+            {data?.workspaceRoot && (
+              <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                {data.workspaceRoot}
+              </span>
+            )}
+          </div>
+        </div>
+
+        {/* PROVIDER KEY CARDS */}
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(410px, 1fr))", gap: 12 }}>
+          {KEY_SPECS.map((spec) => {
+            const info = data?.keys?.[spec.envVar];
+            const val = inputs[spec.envVar] ?? "";
+            const isVisible = Boolean(showKey[spec.envVar]);
+            const tr = spec.provider ? testResults[spec.provider] : undefined;
+            return (
+              <div key={spec.envVar} className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+                <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                  <div>
+                    <div className="row" style={{ gap: 7, flexWrap: "wrap" }}>
+                      <strong style={{ fontSize: 13.5 }}>{spec.title}</strong>
+                      <span className="mono" style={{ fontSize: 10, padding: "2px 6px", borderRadius: 4, background: "rgba(255,255,255,0.06)", color: "var(--text-secondary)" }}>
+                        {spec.badge}
+                      </span>
+                    </div>
+                    <div className="mono" style={{ fontSize: 11, color: "var(--text-muted)", marginTop: 2 }}>
+                      {spec.envVar}
+                    </div>
+                  </div>
+                  <a
+                    href={spec.docsUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="hw-btn sm"
+                    style={{ textDecoration: "none", whiteSpace: "nowrap" }}
+                  >
+                    {spec.docsLabel} ↗
+                  </a>
+                </div>
+
+                <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>
+                  {spec.description}
+                </div>
+
+                {info?.configured ? (
+                  <div className="row" style={{ justifyContent: "space-between", background: "rgba(40, 205, 65, 0.1)", border: "1px solid rgba(40, 205, 65, 0.25)", borderRadius: 8, padding: "6px 10px" }}>
+                    <div className="row" style={{ gap: 6, color: "var(--status-ok-text)", fontSize: 11.5, fontWeight: 500 }}>
+                      <CheckCircle2 size={13} />
+                      <span>Active:</span>
+                      <code className="mono">{info.maskedPreview}</code>
+                    </div>
+                    <button className="hw-btn sm danger" onClick={() => handleClearKey(spec.envVar)} disabled={saving} title={`Clear ${spec.envVar}`}>
+                      <Trash2 size={12} /> Clear
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
+                    Not set yet — paste key below to enable.
+                  </div>
+                )}
+
+                <div className="row" style={{ gap: 6 }}>
+                  <input
+                    className="hw-input mono"
+                    type={isVisible ? "text" : "password"}
+                    value={val}
+                    onChange={(e) => setInputs((prev) => ({ ...prev, [spec.envVar]: e.target.value }))}
+                    placeholder={info?.configured ? "Enter new key to replace existing..." : spec.placeholder}
+                    autoComplete="off"
+                    style={{ flex: 1 }}
+                  />
+                  <button
+                    type="button"
+                    className="hw-btn sm icon"
+                    onClick={() => setShowKey((prev) => ({ ...prev, [spec.envVar]: !prev[spec.envVar] }))}
+                    title={isVisible ? "Hide key" : "Show key"}
+                  >
+                    {isVisible ? <EyeOff size={13} /> : <Eye size={13} />}
+                  </button>
+                  {spec.provider && (
+                    <button
+                      type="button"
+                      className="hw-btn sm"
+                      onClick={() => handleTest(spec)}
+                      disabled={Boolean(tr?.busy)}
+                    >
+                      <Wifi size={12} /> Test
+                    </button>
+                  )}
+                </div>
+
+                {tr && (
+                  <div
+                    style={{
+                      fontSize: 11.5,
+                      color: tr.ok ? "var(--status-ok-text)" : tr.busy ? "var(--text-secondary)" : "var(--status-bad-text)",
+                      background: "var(--bg-input)",
+                      borderRadius: 8,
+                      padding: "7px 10px",
+                    }}
+                  >
+                    {tr.detail}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* MODEL DEFAULTS */}
+        <div className="panel" style={{ padding: 16 }}>
+          <div style={{ fontSize: 13.5, fontWeight: 700, marginBottom: 10 }}>
+            Gemini Model Preferences
+          </div>
+          <div className="grid-2">
+            <div>
+              <label className="hw-label">Director Model (GEMINI_DIRECTOR_MODEL)</label>
+              <input
+                className="hw-input mono"
+                value={directorModel}
+                onChange={(e) => setDirectorModel(e.target.value)}
+                placeholder="gemini-4-hydrogen"
+              />
+            </div>
+            <div>
+              <label className="hw-label">Vision / MP4 Recovery Model (GEMINI_VISION_MODEL)</label>
+              <input
+                className="hw-input mono"
+                value={visionModel}
+                onChange={(e) => setVisionModel(e.target.value)}
+                placeholder="gemini-3-flash-preview"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

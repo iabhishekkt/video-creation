@@ -1,0 +1,52 @@
+{
+  "title": "Was Sanjeevani Really Only For Lakshman?",
+  "totalDurationSec": 53.18,
+  "fps": 30,
+  "totalFrames": 1595,
+  "narrationAudio": "audio/master_narration.wav",
+  "soundscapeAudio": "audio/master_soundscape.wav",
+  "beats": [
+    {
+      "id": "beat_1_hook",
+      "startSec": 0.0,
+      "endSec": 7.97,
+      "header": "ONLY FOR LAKSHMAN?",
+      "sceneType": "hanuman_sky_flight"
+    },
+    {
+      "id": "beat_2_brahmastra",
+      "startSec": 7.97,
+      "endSec": 16.55,
+      "header": "VALMIKI RAMAYANA • YUDDHA KANDA",
+      "sceneType": "indrajit_brahmastra"
+    },
+    {
+      "id": "beat_3_army_fallen",
+      "startSec": 16.55,
+      "endSec": 21.19,
+      "header": "67 CRORE WARRIORS FALLEN",
+      "sceneType": "army_counter_fallen"
+    },
+    {
+      "id": "beat_4_herbs_map",
+      "startSec": 21.19,
+      "endSec": 27.99,
+      "header": "4 CELESTIAL HERBS OF DRONAGIRI",
+      "sceneType": "journey_map_and_herbs"
+    },
+    {
+      "id": "beat_5_midroll_paradox",
+      "startSec": 27.99,
+      "endSec": 41.86,
+      "header": "THE MID-BATTLE PARADOX",
+      "sceneType": "ocean_rakshasa_paradox"
+    },
+    {
+      "id": "beat_6_healing_army",
+      "startSec": 41.86,
+      "endSec": 53.18,
+      "header": "THE ENTIRE ARMY HEALED FIRST",
+      "sceneType": "mountain_aroma_revival"
+    }
+  ]
+}

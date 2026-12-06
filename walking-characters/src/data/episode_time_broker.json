@@ -1,0 +1,130 @@
+{
+  "version": "3.0.0",
+  "episodeTitle": "The Time Broker of Neo-Tokyo - Episode 1: Future Murder",
+  "genre": "cyberpunk_noir",
+  "totalDurationSec": 45.768,
+  "fps": 30,
+  "audioFile": "audio/tb_ep01_narration.mp3",
+  "beats": [
+    {
+      "id": "beat_01_hook",
+      "startSec": 0.0,
+      "endSec": 7.82,
+      "narrationText": "In Neo-Tokyo's neon gutters, I buy stolen memories. But tonight's black market trade defies the laws of physics.",
+      "imageAsset": "cyberpunk/alley.jpg",
+      "hudState": {
+        "sector": "SECTOR 07 // RAIN GUTTERS",
+        "time": "03:14:22 AM",
+        "alert": "BLACK MARKET ACTIVE"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 0.1,
+          "volume": 0.9
+        },
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 2.0,
+          "volume": 0.8
+        }
+      ]
+    },
+    {
+      "id": "beat_02_kaelen",
+      "startSec": 7.82,
+      "endSec": 19.82,
+      "narrationText": "A street kid sold me a bio-core drive. Its timestamp isn't from the past. It's broadcasting thirty minutes into the future.",
+      "imageAsset": "cyberpunk/kaelen.jpg",
+      "hudState": {
+        "sector": "CHRONOLOGIST: KAELEN",
+        "time": "03:15:00 AM",
+        "alert": "TEMPORAL ANOMALY: +30 MIN"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 0.1,
+          "volume": 0.8
+        },
+        {
+          "sfxId": "counter_ticks",
+          "offsetSec": 2.2,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_03_terminal",
+      "startSec": 19.82,
+      "endSec": 24.96,
+      "narrationText": "I decrypt the playback and freeze. It's me. Dying in this exact alley at three forty-five. Murdered by my own plasma blade.",
+      "imageAsset": "cyberpunk/terminal.jpg",
+      "hudState": {
+        "sector": "SECURITY ARCHIVE: DECRYPTED",
+        "time": "03:45:00 AM",
+        "alert": "VICTIM: SUBJECT KAELEN"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "stamp_slam",
+          "offsetSec": 0.1,
+          "volume": 0.95
+        },
+        {
+          "sfxId": "tension_heartbeat",
+          "offsetSec": 3.0,
+          "volume": 0.9
+        }
+      ]
+    },
+    {
+      "id": "beat_04_biocore",
+      "startSec": 24.96,
+      "endSec": 36.32,
+      "narrationText": "The drive has one emergency temporal charge. Option A: Purge my mind and flee as a ghost. Option B: Draw my blade and fight my own executioner.",
+      "imageAsset": "cyberpunk/biocore.jpg",
+      "hudState": {
+        "sector": "TEMPORAL BIO-CORE",
+        "time": "T-MINUS 00:29:14",
+        "alert": "1 CHARGE REMAINING"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "whoosh",
+          "offsetSec": 0.1,
+          "volume": 0.8
+        },
+        {
+          "sfxId": "counter_ticks",
+          "offsetSec": 2.0,
+          "volume": 0.85
+        }
+      ]
+    },
+    {
+      "id": "beat_05_poll",
+      "startSec": 36.32,
+      "endSec": 45.77,
+      "narrationText": "What would you do? Option A: Run and erase who you are, or Option B: Fight fate itself? Comment A or B right now.",
+      "imageAsset": "cyberpunk/alley.jpg",
+      "hudState": {
+        "sector": "TEMPORAL COLLAPSE DECISION",
+        "time": "03:45:00 AM",
+        "alert": "CHOOSE YOUR TIMELINE"
+      },
+      "sfxCues": [
+        {
+          "sfxId": "cash_thud",
+          "offsetSec": 0.1,
+          "volume": 0.85
+        },
+        {
+          "sfxId": "notification_chime",
+          "offsetSec": 3.5,
+          "volume": 0.95
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,919 @@
+"""FastAPI Showrunner Studio Server (127.0.0.1:8765).
+
+Serves the React/Remotion-Player Dashboard UI, multi-account Vault APIs,
+2-Pass Showrunner Writer, Edge-TTS/Gemini Audio Mixer, Rolling Backups,
+Video-to-Memory MP4 Recovery, and Cost-Gated 3D MP4 Exports.
+"""
+from __future__ import annotations
+
+import asyncio
+import base64
+import json
+import os
+import re
+import shutil
+import uuid
+from typing import Any, Dict, List, Optional
+
+import uvicorn
+import requests
+from fastapi import Body, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from . import (
+    AUDIO_DIR,
+    DASHBOARD_DIST_DIR,
+    EXPORTS_DIR,
+    FERN_ASSETS_DIR,
+    PUBLIC_DIR,
+    REELS_ROOT,
+    WORK_DIR,
+    ensure_dirs,
+    load_env,
+)
+from .audio import build_episode_audio, synthesize_beat_preview
+from .jobs import (
+    get_event_state,
+    get_job,
+    list_jobs,
+    notify_vault_changed,
+    request_cancel_job,
+    start_tracked_job,
+    wait_for_event_change,
+)
+from .renderer import cancel_render_job, get_render_job, list_recent_jobs, start_render_job
+from .vault import (
+    add_account,
+    add_series,
+    commit_episode_record,
+    create_backup,
+    delete_character,
+    import_vault_bundle,
+    list_backups,
+    load_episode_into_draft,
+    load_vault,
+    mark_episode_posted,
+    redo_depth,
+    redo_last,
+    register_vault_change_hook,
+    restore_backup,
+    start_next_episode_draft,
+    undo_depth,
+    undo_last,
+    update_series_memory,
+    upsert_character,
+)
+from .video_recovery import recover_from_script_text, recover_from_video_file
+from .writer import apply_beats_to_draft, generate_hooks_and_draft, pitch_story_directions
+
+ensure_dirs()
+register_vault_change_hook(notify_vault_changed)
+
+app = FastAPI(title="Fern 3D Showrunner Studio", version="3.0.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def _static_cache_headers(request: Request, call_next):
+    resp = await call_next(request)
+    if request.url.path.startswith("/fern_assets/") or request.url.path.startswith("/fonts/"):
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif request.url.path.startswith("/assets/"):
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif request.url.path == "/" or request.url.path.endswith(".html"):
+        resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    return resp
+
+
+class CreateAccountReq(BaseModel):
+    handle: str
+    platform: str = "YT"
+    displayName: str = ""
+    niche: str = "Documentary Mystery"
+    defaultVoice: str = "andrew"
+    initialSeriesTitle: str = "Case 01"
+    initialSeriesPremise: str = ""
+
+
+class CreateSeriesReq(BaseModel):
+    title: str
+    premise: str = ""
+    genreTone: str = "Tense investigative 2D noir documentary"
+    defaultSet: str = "subway_corridor"
+    defaultMood: str = "cold_cyan"
+    targetDurationSec: int = 35
+    plannedParts: Optional[int] = None
+    storyFormat: str = "mystery_case"
+
+
+class UpdateMemoryReq(BaseModel):
+    title: Optional[str] = None
+    premise: Optional[str] = None
+    genreTone: Optional[str] = None
+    viewerTopComment: Optional[str] = None
+    defaultSet: Optional[str] = None
+    defaultMood: Optional[str] = None
+    targetDurationSec: Optional[int] = None
+    plannedParts: Optional[int] = None
+    storyStatus: Optional[str] = None
+    storyFormat: Optional[str] = None
+    loreFacts: Optional[List[str]] = None
+    unresolvedThreads: Optional[List[str]] = None
+    locationsSeen: Optional[List[str]] = None
+    pronunciationMap: Optional[Dict[str, str]] = None
+    locationStates: Optional[Dict[str, Any]] = None
+    signatureProps: Optional[Dict[str, Any]] = None
+
+
+class PitchReq(BaseModel):
+    viewerComment: str = ""
+
+
+class WriterReq(BaseModel):
+    topicHint: str = ""
+    viewerComment: str = ""
+    targetDurationSec: int = 35
+    preferProvider: str = "gemini"
+    endingMode: str = "cliffhanger"
+    targetEpisodeNumber: Optional[int] = None
+
+
+class BeatsSaveReq(BaseModel):
+    title: str
+    logline: str = ""
+    beats: List[Dict[str, Any]]
+    hookVariants: Optional[Dict[str, str]] = None
+    recapLine: Optional[str] = None
+    coverHeadline: Optional[str] = None
+    hookHeadline: Optional[str] = None
+    publishKit: Optional[Dict[str, Any]] = None
+    endingMode: Optional[str] = None
+
+
+class NextEpReq(BaseModel):
+    archiveCurrent: bool = False
+    endingMode: str = ""
+
+
+class CastMugshotReq(BaseModel):
+    castId: str
+    dataUrl: str
+
+
+class MarkPostedReq(BaseModel):
+    platformUrl: str = ""
+
+
+class AudioReq(BaseModel):
+    voiceEngine: str = "edge"
+
+
+class PreviewBeatReq(BaseModel):
+    text: str
+    voice: str = "andrew"
+    voiceEngine: str = "edge"
+    pronunciationMap: Optional[Dict[str, str]] = None
+
+
+class CommitReq(BaseModel):
+    title: str
+    summary: str = ""
+    newLoreFacts: List[str] = []
+    resolvedThreads: List[str] = []
+    newThreads: List[str] = []
+
+
+class RenderReq(BaseModel):
+    mode: str = "hook_6s"
+
+
+class LocalRecoverReq(BaseModel):
+    videoPath: str = ""
+    scriptText: str = ""
+    autoMerge: bool = True
+
+
+class RestoreBackupReq(BaseModel):
+    filename: str
+
+
+class SettingsEnvUpdateReq(BaseModel):
+    updates: Dict[str, str] = {}
+    clearKeys: List[str] = []
+
+
+class TestKeyReq(BaseModel):
+    provider: str
+    apiKey: str = ""
+
+
+MANAGED_ENV_KEYS = (
+    "GEMINI_API_KEY",
+    "GROQ_API_KEY",
+    "ELEVENLABS_API_KEY",
+    "OPENAI_API_KEY",
+    "GEMINI_DIRECTOR_MODEL",
+    "GEMINI_VISION_MODEL",
+)
+SECRET_ENV_KEYS = {"GEMINI_API_KEY", "GROQ_API_KEY", "ELEVENLABS_API_KEY", "OPENAI_API_KEY"}
+
+
+def _mask_secret(val: str) -> str:
+    clean = (val or "").strip()
+    if not clean:
+        return ""
+    if len(clean) <= 8:
+        return "••••••••"
+    return f"{clean[:4]}••••{clean[-4:]}"
+
+
+def _build_settings_env_payload() -> Dict[str, Any]:
+    env_path = os.path.join(REELS_ROOT, ".env")
+    env_vals = load_env(env_path)
+    return {
+        "workspaceRoot": REELS_ROOT,
+        "envFileExists": os.path.isfile(env_path),
+        "environment": {
+            "ffmpeg": bool(shutil.which("ffmpeg")),
+            "ffprobe": bool(shutil.which("ffprobe")),
+            "node": bool(shutil.which("node")),
+            "npm": bool(shutil.which("npm") or shutil.which("npm.cmd")),
+            "dashboardBuilt": os.path.isfile(os.path.join(DASHBOARD_DIST_DIR, "index.html")),
+        },
+        "keys": {
+            k: {
+                "configured": bool(env_vals.get(k, "").strip()),
+                "maskedPreview": _mask_secret(env_vals.get(k, "")) if k in SECRET_ENV_KEYS else env_vals.get(k, "").strip(),
+                "isSecret": k in SECRET_ENV_KEYS,
+            }
+            for k in MANAGED_ENV_KEYS
+        },
+    }
+
+
+def _update_env_file(updates: Dict[str, str], clear_keys: List[str]) -> None:
+    env_path = os.path.join(REELS_ROOT, ".env")
+    example_path = os.path.join(REELS_ROOT, ".env.example")
+    src_path = env_path if os.path.isfile(env_path) else (example_path if os.path.isfile(example_path) else "")
+    lines: List[str] = []
+    if src_path:
+        with open(src_path, "r", encoding="utf-8", errors="ignore") as f:
+            lines = f.read().splitlines()
+
+    clean_updates: Dict[str, str] = {}
+    for k, v in (updates or {}).items():
+        if k in MANAGED_ENV_KEYS:
+            clean_val = str(v or "").replace("\r", "").replace("\n", "").strip()
+            if clean_val:
+                clean_updates[k] = clean_val
+    clear_set = {k for k in (clear_keys or []) if k in MANAGED_ENV_KEYS}
+
+    written: set[str] = set()
+    out_lines: List[str] = []
+    for raw_line in lines:
+        stripped = raw_line.strip()
+        if stripped and not stripped.startswith("#") and "=" in stripped:
+            k = stripped.split("=", 1)[0].strip()
+            if k in clear_set:
+                out_lines.append(f"{k}=")
+                os.environ.pop(k, None)
+                written.add(k)
+                continue
+            if k in clean_updates:
+                out_lines.append(f"{k}={clean_updates[k]}")
+                os.environ[k] = clean_updates[k]
+                written.add(k)
+                continue
+        out_lines.append(raw_line)
+
+    for k, val in clean_updates.items():
+        if k not in written:
+            out_lines.append(f"{k}={val}")
+            os.environ[k] = val
+            written.add(k)
+    for k in clear_set:
+        if k not in written:
+            out_lines.append(f"{k}=")
+            os.environ.pop(k, None)
+
+    tmp_path = f"{env_path}.{uuid.uuid4().hex[:6]}.tmp"
+    with open(tmp_path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(out_lines).rstrip() + "\n")
+    os.replace(tmp_path, env_path)
+
+
+@app.get("/api/settings/env")
+def api_get_settings_env():
+    return _build_settings_env_payload()
+
+
+@app.put("/api/settings/env")
+def api_put_settings_env(req: SettingsEnvUpdateReq):
+    _update_env_file(req.updates, req.clearKeys)
+    return _build_settings_env_payload()
+
+
+@app.post("/api/settings/test-key")
+def api_test_settings_key(req: TestKeyReq):
+    provider = (req.provider or "").strip().lower()
+    key_map = {
+        "gemini": "GEMINI_API_KEY",
+        "groq": "GROQ_API_KEY",
+        "elevenlabs": "ELEVENLABS_API_KEY",
+        "openai": "OPENAI_API_KEY",
+    }
+    env_var = key_map.get(provider)
+    if not env_var:
+        raise HTTPException(status_code=400, detail=f"Unsupported provider: {req.provider}")
+
+    candidate = (req.apiKey or "").strip() or load_env().get(env_var, "").strip()
+    if not candidate:
+        return {"ok": False, "provider": provider, "detail": f"{env_var} is not configured yet."}
+
+    try:
+        if provider == "gemini":
+            resp = requests.get(
+                "https://generativelanguage.googleapis.com/v1beta/models",
+                params={"key": candidate},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                count = len((resp.json() or {}).get("models", []))
+                return {"ok": True, "provider": provider, "detail": f"Connected to Google AI Studio ({count} models available)."}
+            return {"ok": False, "provider": provider, "detail": f"Gemini rejected key (HTTP {resp.status_code})."}
+        if provider == "groq":
+            resp = requests.get(
+                "https://api.groq.com/openai/v1/models",
+                headers={"Authorization": f"Bearer {candidate}"},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                return {"ok": True, "provider": provider, "detail": "Connected to Groq API & Whisper alignment."}
+            return {"ok": False, "provider": provider, "detail": f"Groq rejected key (HTTP {resp.status_code})."}
+        if provider == "elevenlabs":
+            resp = requests.get(
+                "https://api.elevenlabs.io/v1/user",
+                headers={"xi-api-key": candidate},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                return {"ok": True, "provider": provider, "detail": "Connected to ElevenLabs Pro Voices."}
+            return {"ok": False, "provider": provider, "detail": f"ElevenLabs rejected key (HTTP {resp.status_code})."}
+        if provider == "openai":
+            resp = requests.get(
+                "https://api.openai.com/v1/models",
+                headers={"Authorization": f"Bearer {candidate}"},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                return {"ok": True, "provider": provider, "detail": "Connected to OpenAI API."}
+            return {"ok": False, "provider": provider, "detail": f"OpenAI rejected key (HTTP {resp.status_code})."}
+    except Exception as exc:
+        return {"ok": False, "provider": provider, "detail": f"Network error: {type(exc).__name__}"}
+
+    return {"ok": False, "provider": provider, "detail": "Unknown error"}
+
+
+@app.get("/api/health")
+def api_health():
+    return {
+        "ok": True,
+        "service": "fern_studio",
+        "dashboardBuilt": os.path.isfile(os.path.join(DASHBOARD_DIST_DIR, "index.html")),
+    }
+
+
+@app.get("/api/vault")
+def api_get_vault(request: Request):
+    v = load_vault()
+    u = undo_depth()
+    r = redo_depth()
+    rev = int(v.get("vaultRevision") or 1)
+    etag = f'W/"rev-{rev}-u{u}-r{r}"'
+    if request.headers.get("if-none-match") == etag:
+        return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
+    v["undoDepth"] = u
+    v["redoDepth"] = r
+    return JSONResponse(content=v, headers={"ETag": etag, "Cache-Control": "no-cache"})
+
+
+@app.post("/api/undo")
+def api_undo():
+    try:
+        v = undo_last()
+        v["undoDepth"] = undo_depth()
+        v["redoDepth"] = redo_depth()
+        return {"ok": True, "vault": v, "undoDepth": v["undoDepth"], "redoDepth": v["redoDepth"]}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/redo")
+def api_redo():
+    try:
+        v = redo_last()
+        v["undoDepth"] = undo_depth()
+        v["redoDepth"] = redo_depth()
+        return {"ok": True, "vault": v, "undoDepth": v["undoDepth"], "redoDepth": v["redoDepth"]}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/vault/export")
+def api_export_vault():
+    vault = load_vault()
+    import json
+    content = json.dumps(vault, indent=2, ensure_ascii=False)
+    return Response(
+        content=content,
+        media_type="application/json",
+        headers={"Content-Disposition": 'attachment; filename="fern_studio_vault_backup.json"'},
+    )
+
+
+@app.post("/api/vault/import")
+def api_import_vault(payload: Dict[str, Any] = Body(...), mode: str = "replace"):
+    bundle = payload.get("bundle") if "bundle" in payload else payload
+    try:
+        return import_vault_bundle(bundle, mode=mode)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/backups")
+def api_list_backups():
+    return {"backups": list_backups()}
+
+
+@app.post("/api/backups/create")
+def api_create_backup(reason: str = "manual_snapshot"):
+    vault = load_vault()
+    fname = create_backup(vault, reason=reason)
+    return {"filename": fname, "backups": list_backups()}
+
+
+@app.post("/api/backups/restore")
+def api_restore_backup(req: RestoreBackupReq):
+    try:
+        vault = restore_backup(req.filename)
+        return {"ok": True, "vault": vault, "backups": list_backups()}
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/accounts")
+def api_add_account(req: CreateAccountReq):
+    return add_account(
+        handle=req.handle,
+        platform=req.platform,
+        display_name=req.displayName,
+        niche=req.niche,
+        default_voice=req.defaultVoice,
+        initial_series_title=req.initialSeriesTitle,
+        initial_series_premise=req.initialSeriesPremise,
+    )
+
+
+@app.post("/api/accounts/{account_id}/series")
+def api_add_series(account_id: str, req: CreateSeriesReq):
+    try:
+        return add_series(
+            account_id=account_id,
+            title=req.title,
+            premise=req.premise,
+            genre_tone=req.genreTone,
+            default_set=req.defaultSet,
+            default_mood=req.defaultMood,
+            target_duration_sec=req.targetDurationSec,
+            planned_parts=req.plannedParts,
+            story_format=req.storyFormat,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.patch("/api/accounts/{account_id}/series/{series_id}/memory")
+def api_update_memory(account_id: str, series_id: str, req: UpdateMemoryReq):
+    try:
+        return update_series_memory(account_id, series_id, req.model_dump())
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.put("/api/accounts/{account_id}/series/{series_id}/cast")
+def api_upsert_character(account_id: str, series_id: str, char_data: Dict[str, Any] = Body(...)):
+    try:
+        return upsert_character(account_id, series_id, char_data)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.delete("/api/accounts/{account_id}/series/{series_id}/cast/{cast_id}")
+def api_delete_character(account_id: str, series_id: str, cast_id: str):
+    try:
+        return delete_character(account_id, series_id, cast_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/pitch-directions")
+def api_pitch_directions(account_id: str, series_id: str, req: PitchReq = Body(default=PitchReq())):
+    try:
+        return pitch_story_directions(account_id, series_id, viewer_comment=req.viewerComment)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/writer")
+def api_writer(account_id: str, series_id: str, req: WriterReq):
+    try:
+        return generate_hooks_and_draft(
+            account_id=account_id,
+            series_id=series_id,
+            topic_hint=req.topicHint,
+            viewer_comment=req.viewerComment,
+            target_duration_sec=req.targetDurationSec,
+            prefer_provider=req.preferProvider,
+            ending_mode=req.endingMode,
+            target_episode_number=req.targetEpisodeNumber,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.put("/api/accounts/{account_id}/series/{series_id}/draft")
+def api_save_draft(account_id: str, series_id: str, req: BeatsSaveReq):
+    try:
+        return apply_beats_to_draft(
+            account_id,
+            series_id,
+            req.title,
+            req.logline,
+            req.beats,
+            hook_variants=req.hookVariants,
+            recap_line=req.recapLine,
+            cover_headline=req.coverHeadline,
+            hook_headline=req.hookHeadline,
+            publish_kit=req.publishKit,
+            ending_mode=req.endingMode,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/cast/mugshot")
+def api_save_cast_mugshot(req: CastMugshotReq):
+    safe_id = re.sub(r"[^a-zA-Z0-9_-]", "_", req.castId or "char")[:48]
+    raw = req.dataUrl or ""
+    if "," in raw:
+        raw = raw.split(",", 1)[1]
+    try:
+        img_bytes = base64.b64decode(raw)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid base64 image data")
+    mug_dir = os.path.join(FERN_ASSETS_DIR, "mugshots")
+    os.makedirs(mug_dir, exist_ok=True)
+    out_path = os.path.join(mug_dir, f"{safe_id}.png")
+    with open(out_path, "wb") as f:
+        f.write(img_bytes)
+    return {"ok": True, "mugshotUrl": f"/fern_assets/mugshots/{safe_id}.png"}
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/episodes/{episode_id}/mark-posted")
+def api_mark_posted(account_id: str, series_id: str, episode_id: str, req: MarkPostedReq):
+    try:
+        return mark_episode_posted(account_id, series_id, episode_id, req.platformUrl)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/episodes/{episode_id}/load-draft")
+def api_load_episode_draft(account_id: str, series_id: str, episode_id: str):
+    try:
+        return load_episode_into_draft(account_id, series_id, episode_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/next-episode")
+def api_next_episode(account_id: str, series_id: str, req: NextEpReq = Body(default=NextEpReq())):
+    try:
+        return start_next_episode_draft(
+            account_id,
+            series_id,
+            archive_current=req.archiveCurrent,
+            ending_mode=req.endingMode,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/audio/preview-beat")
+def api_preview_beat(req: PreviewBeatReq):
+    try:
+        return synthesize_beat_preview(
+            text=req.text,
+            voice_key=req.voice,
+            voice_engine=req.voiceEngine,
+            pronunciation_map=req.pronunciationMap,
+        )
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/audio")
+def api_build_audio(account_id: str, series_id: str, req: AudioReq):
+    try:
+        return build_episode_audio(account_id, series_id, voice_engine=req.voiceEngine)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/commit")
+def api_commit_episode(account_id: str, series_id: str, req: CommitReq):
+    try:
+        return commit_episode_record(
+            account_id=account_id,
+            series_id=series_id,
+            title=req.title,
+            summary=req.summary,
+            new_lore_facts=req.newLoreFacts,
+            resolved_threads=req.resolvedThreads,
+            new_threads=req.newThreads,
+            status="archived",
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/recover/upload")
+def api_recover_upload(account_id: str, series_id: str, file: UploadFile = File(...)):
+    ensure_dirs()
+    up_path = os.path.join(WORK_DIR, f"upload_{uuid.uuid4().hex[:8]}_{os.path.basename(file.filename or 'episode.mp4')}")
+    with open(up_path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    try:
+        return recover_from_video_file(account_id, series_id, up_path, auto_merge=True)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/recover/local")
+def api_recover_local(account_id: str, series_id: str, req: LocalRecoverReq):
+    try:
+        if req.videoPath.strip():
+            return recover_from_video_file(account_id, series_id, req.videoPath.strip(), auto_merge=req.autoMerge)
+        if req.scriptText.strip():
+            return recover_from_script_text(account_id, series_id, req.scriptText.strip(), auto_merge=req.autoMerge)
+        raise HTTPException(status_code=400, detail="Provide either videoPath or scriptText")
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/render")
+def api_start_render(account_id: str, series_id: str, req: RenderReq):
+    try:
+        return start_render_job(account_id, series_id, mode=req.mode)
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/render/status/{job_id}")
+def api_render_status(job_id: str):
+    try:
+        return get_render_job(job_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.get("/api/render/jobs")
+def api_list_jobs():
+    return {"jobs": list_recent_jobs()}
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/tasks/writer")
+def api_task_writer(account_id: str, series_id: str, req: WriterReq):
+    return start_tracked_job(
+        kind="writer",
+        account_id=account_id,
+        series_id=series_id,
+        title="2-Pass Showrunner Script",
+        worker_fn=lambda _jid, emit, cancelled: generate_hooks_and_draft(
+            account_id=account_id,
+            series_id=series_id,
+            topic_hint=req.topicHint,
+            viewer_comment=req.viewerComment,
+            target_duration_sec=req.targetDurationSec,
+            prefer_provider=req.preferProvider,
+            ending_mode=req.endingMode,
+            target_episode_number=req.targetEpisodeNumber,
+            on_progress=emit,
+            should_cancel=cancelled,
+        ),
+    )
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/tasks/audio")
+def api_task_audio(account_id: str, series_id: str, req: AudioReq):
+    return start_tracked_job(
+        kind="audio",
+        account_id=account_id,
+        series_id=series_id,
+        title=f"Audio Mix ({req.voiceEngine})",
+        worker_fn=lambda _jid, emit, cancelled: build_episode_audio(
+            account_id=account_id,
+            series_id=series_id,
+            voice_engine=req.voiceEngine,
+            on_progress=emit,
+            should_cancel=cancelled,
+        ),
+    )
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/tasks/recover/local")
+def api_task_recover_local(account_id: str, series_id: str, req: LocalRecoverReq):
+    if req.videoPath.strip():
+        return start_tracked_job(
+            kind="recover",
+            account_id=account_id,
+            series_id=series_id,
+            title=f"Video Recovery: {os.path.basename(req.videoPath.strip())}",
+            worker_fn=lambda _jid, emit, cancelled: recover_from_video_file(
+                account_id=account_id,
+                series_id=series_id,
+                video_path=req.videoPath.strip(),
+                auto_merge=req.autoMerge,
+                on_progress=emit,
+                should_cancel=cancelled,
+            ),
+        )
+    if req.scriptText.strip():
+        return start_tracked_job(
+            kind="recover",
+            account_id=account_id,
+            series_id=series_id,
+            title="Script-to-Memory Extraction",
+            worker_fn=lambda _jid, emit, cancelled: recover_from_script_text(
+                account_id=account_id,
+                series_id=series_id,
+                script_text=req.scriptText.strip(),
+                auto_merge=req.autoMerge,
+                on_progress=emit,
+                should_cancel=cancelled,
+            ),
+        )
+    raise HTTPException(status_code=400, detail="Provide either videoPath or scriptText")
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/tasks/recover/upload")
+def api_task_recover_upload(account_id: str, series_id: str, file: UploadFile = File(...)):
+    ensure_dirs()
+    up_path = os.path.join(WORK_DIR, f"upload_{uuid.uuid4().hex[:8]}_{os.path.basename(file.filename or 'episode.mp4')}")
+    with open(up_path, "wb") as f:
+        shutil.copyfileobj(file.file, f)
+    return start_tracked_job(
+        kind="recover",
+        account_id=account_id,
+        series_id=series_id,
+        title=f"Video Recovery: {os.path.basename(file.filename or 'episode.mp4')}",
+        worker_fn=lambda _jid, emit, cancelled: recover_from_video_file(
+            account_id=account_id,
+            series_id=series_id,
+            video_path=up_path,
+            auto_merge=True,
+            on_progress=emit,
+            should_cancel=cancelled,
+        ),
+    )
+
+
+def _format_render_as_unified(rj: Dict[str, Any]) -> Dict[str, Any]:
+    st = rj.get("status", "queued")
+    pct = int(rj.get("progressPct") or (100 if st == "done" else (12 if st == "queued" else 45)))
+    return {
+        "jobId": rj["jobId"],
+        "kind": "render",
+        "accountId": rj["accountId"],
+        "seriesId": rj["seriesId"],
+        "episodeId": rj.get("episodeId", ""),
+        "title": f"{rj.get('mode', 'render').upper()} · {rj.get('title', '')}",
+        "status": st,
+        "stage": f"Remotion {rj.get('mode', '')}",
+        "progressPct": pct,
+        "progressText": rj.get("progressText", ""),
+        "modelsUsed": {"renderer": "Remotion 3D + Three.js ANGLE"},
+        "createdAt": rj.get("createdAt"),
+        "finishedAt": rj.get("finishedAt"),
+        "result": rj if st == "done" else None,
+        "error": rj.get("error", ""),
+    }
+
+
+@app.get("/api/jobs")
+def api_unified_jobs():
+    all_items = list_jobs() + [_format_render_as_unified(r) for r in list_recent_jobs()]
+    all_items.sort(key=lambda x: x.get("createdAt") or "", reverse=True)
+    return {"jobs": all_items[:20]}
+
+
+@app.get("/api/events")
+async def api_sse_events(request: Request):
+    """Server-Sent Events stream pushing compact job status updates & monotonic vaultRevision."""
+    async def event_stream():
+        last_seq = -1
+        while True:
+            if await request.is_disconnected():
+                break
+            seq, v_rev = get_event_state()
+            if seq != last_seq:
+                last_seq = seq
+                all_items = list_jobs() + [_format_render_as_unified(r) for r in list_recent_jobs()]
+                all_items.sort(key=lambda x: x.get("createdAt") or "", reverse=True)
+                payload = json.dumps({"seq": seq, "vaultRevision": v_rev, "jobs": all_items[:16]}, ensure_ascii=False)
+                yield f"data: {payload}\n\n"
+            else:
+                yield ": keepalive\n\n"
+            next_seq, _ = await asyncio.to_thread(wait_for_event_change, last_seq, 8.0)
+            if next_seq == last_seq:
+                await asyncio.sleep(0.25)
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "Connection": "keep-alive", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/jobs/{job_id}")
+def api_unified_job_status(job_id: str):
+    if job_id.startswith("rnd_"):
+        try:
+            return _format_render_as_unified(get_render_job(job_id))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+    try:
+        return get_job(job_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.post("/api/jobs/{job_id}/cancel")
+def api_cancel_job(job_id: str):
+    if job_id.startswith("rnd_"):
+        try:
+            return _format_render_as_unified(cancel_render_job(job_id))
+        except KeyError as exc:
+            raise HTTPException(status_code=404, detail=str(exc))
+    try:
+        return request_cancel_job(job_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+
+FONTS_DIR = os.path.join(PUBLIC_DIR, "fonts")
+PREV_CLIMAX_DIR = os.path.join(PUBLIC_DIR, "prev_climax")
+os.makedirs(FONTS_DIR, exist_ok=True)
+os.makedirs(PREV_CLIMAX_DIR, exist_ok=True)
+os.makedirs(os.path.join(FERN_ASSETS_DIR, "mugshots"), exist_ok=True)
+
+# Static asset mounts matching studio/src/fern/assets.ts resolveFernAsset() URLs
+app.mount("/fern_assets", StaticFiles(directory=FERN_ASSETS_DIR), name="fern_assets")
+app.mount("/fonts", StaticFiles(directory=FONTS_DIR), name="fonts")
+app.mount("/prev_climax", StaticFiles(directory=PREV_CLIMAX_DIR), name="prev_climax")
+app.mount("/audio", StaticFiles(directory=AUDIO_DIR), name="audio")
+app.mount("/exports", StaticFiles(directory=EXPORTS_DIR), name="exports")
+
+
+@app.get("/{full_path:path}")
+def serve_dashboard(full_path: str):
+    if full_path.startswith("api/"):
+        raise HTTPException(status_code=404, detail="API route not found")
+    index_html = os.path.join(DASHBOARD_DIST_DIR, "index.html")
+    if not os.path.isfile(index_html):
+        return JSONResponse(
+            status_code=200,
+            content={
+                "message": "Fern Showrunner API is live. Build dashboard UI via `npm run build` in studio/."
+            },
+        )
+    if full_path and ".." not in full_path:
+        candidate = os.path.join(DASHBOARD_DIST_DIR, full_path)
+        if os.path.isfile(candidate):
+            return FileResponse(candidate)
+    return FileResponse(index_html, headers={"Cache-Control": "no-store, must-revalidate"})
+
+
+if __name__ == "__main__":
+    uvicorn.run("fern_studio.server:app", host="127.0.0.1", port=8765, reload=False)

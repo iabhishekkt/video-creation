@@ -1,0 +1,32 @@
+{
+  "name": "viral-2d-studio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/bundler": "4.0.310",
+    "@remotion/cli": "4.0.310",
+    "@remotion/google-fonts": "^4.0.310",
+    "@remotion/lottie": "^4.0.310",
+    "@remotion/media-utils": "4.0.310",
+    "@remotion/motion-blur": "^4.0.310",
+    "@remotion/noise": "^4.0.310",
+    "@remotion/paths": "^4.0.310",
+    "@remotion/renderer": "4.0.310",
+    "@remotion/shapes": "^4.0.310",
+    "@remotion/transitions": "^4.0.310",
+    "lucide-react": "^0.511.0",
+    "react": "19.1.0",
+    "react-dom": "19.1.0",
+    "remotion": "4.0.310",
+    "remotion-animated": "^2.2.0",
+    "sharp": "^0.35.5"
+  },
+  "devDependencies": {
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "typescript": "5.8.3"
+  }
+}

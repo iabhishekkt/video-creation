@@ -1,0 +1,106 @@
+{
+  "episodeId": "corridor_b2_ep1",
+  "accountId": "acc_yt_main",
+  "seriesId": "ser_sealed_b2",
+  "title": "THE 19-SECOND BLIND SPOT",
+  "episodeNumber": 1,
+  "fps": 30,
+  "totalDurationSec": 6.08,
+  "totalFrames": 181,
+  "audioMixFile": "audio/fern_test_mix.wav",
+  "cast": {
+    "subject_01": {
+      "id": "subject_01",
+      "name": "Subject 01",
+      "role": "Missing Passenger",
+      "coatColor": "#222b3a",
+      "trouserColor": "#131924",
+      "skinTone": "#d5dde8",
+      "heightScale": 1.0,
+      "headgear": "none",
+      "accessory": "briefcase",
+      "voice": "andrew"
+    },
+    "detective_hale": {
+      "id": "detective_hale",
+      "name": "Det. Hale",
+      "role": "Lead Investigator",
+      "coatColor": "#473b2f",
+      "trouserColor": "#1c1917",
+      "skinTone": "#d5dde8",
+      "heightScale": 1.03,
+      "headgear": "none",
+      "accessory": "flashlight",
+      "voice": "christopher"
+    }
+  },
+  "shots": [
+    {
+      "id": "shot_1",
+      "beatId": "b1",
+      "startFrame": 0,
+      "endFrame": 107,
+      "set": "subway_corridor",
+      "mood": "cold_cyan",
+      "cameraPreset": "dolly_push",
+      "voice": "andrew",
+      "sfxTrigger": "shutter",
+      "roomTone": "subway_hum",
+      "hudLeft": "CAM 04 · CORRIDOR B2",
+      "hudRight": "02:14:09 AM",
+      "actors": [
+        {
+          "castId": "subject_01",
+          "startPos": [0.15, 0, -7.0],
+          "endPos": [0.15, 0, -4.6],
+          "facingDeg": 5,
+          "mode": "walk"
+        }
+      ],
+      "telemetryPin": {
+        "targetType": "actor",
+        "castId": "subject_01",
+        "label": "SUBJECT 01 · NO ID",
+        "subLabel": "BRIEFCASE · CAM 04",
+        "appearFrameOffset": 8
+      }
+    },
+    {
+      "id": "shot_2",
+      "beatId": "b2",
+      "startFrame": 107,
+      "endFrame": 181,
+      "set": "isometric_cutaway",
+      "mood": "crimson_alert",
+      "cameraPreset": "isometric_orbit",
+      "voice": "andrew",
+      "sfxTrigger": "sub_drop",
+      "roomTone": "subway_hum",
+      "hudLeft": "DIORAMA · LEVEL B2",
+      "hudRight": "SIGNAL LOST",
+      "actors": [
+        {
+          "castId": "subject_01",
+          "startPos": [0.25, 0, -5.8],
+          "facingDeg": -22,
+          "mode": "stand"
+        },
+        {
+          "castId": "detective_hale",
+          "startPos": [-0.95, 0, -8.8],
+          "facingDeg": 15,
+          "mode": "inspect"
+        }
+      ],
+      "evidenceCard": {
+        "eyebrow": "INCIDENT LOG · 02:14:11 AM",
+        "headline": "Blind spot between cameras: 19 SECONDS MISSING",
+        "highlightSpan": "19 SECONDS MISSING",
+        "stampText": "SEALED DOOR",
+        "stampColor": "#ef4444"
+      }
+    }
+  ],
+  "words": [],
+  "captionPages": []
+}
