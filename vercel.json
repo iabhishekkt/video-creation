@@ -4,6 +4,6 @@
   "buildCommand": "npm --prefix studio run build",
   "outputDirectory": "studio/dist-dashboard",
   "rewrites": [
-    { "source": "/(.*)", "destination": "/index.html" }
+    { "source": "/((?!api/|assets/|fern_assets/|prev_climax/|fonts/|.*\\..*).*)", "destination": "/index.html" }
   ]
 }

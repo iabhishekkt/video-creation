@@ -8,6 +8,10 @@ async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
   try {
     data = text ? JSON.parse(text) : {};
   } catch {
+    const trimmed = text.trim();
+    if (trimmed.startsWith("<!DOCTYPE") || trimmed.startsWith("<html")) {
+      throw new Error("Backend API not connected");
+    }
     throw new Error(text || `HTTP ${res.status}`);
   }
   if (!res.ok) {
