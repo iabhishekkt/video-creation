@@ -333,6 +333,7 @@ export const App: React.FC = () => {
   const [wsOpen, setWsOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [createModal, setCreateModal] = useState<"account" | "series" | null>(null);
+  const [staticPreviewMode, setStaticPreviewMode] = useState(false);
 
   const { jobs, dismissedIds, recentDoneJob } = useStudioJobsSnapshot();
   const visibleJobs = jobs.filter((j) => !dismissedIds.includes(j.jobId));
@@ -357,11 +358,27 @@ export const App: React.FC = () => {
     api
       .getVault()
       .then((v) => {
+        setStaticPreviewMode(false);
         setVault(v);
         setSelectedAccountId((cur) => cur || v.accounts[0]?.id || "");
         setSelectedSeriesId((cur) => cur || v.accounts[0]?.series[0]?.id || "");
       })
-      .catch((err) => setToast(`Vault error: ${err.message}`));
+      .catch(async (err) => {
+        try {
+          const res = await fetch("/demo_vault.json");
+          if (res.ok) {
+            const demo = (await res.json()) as VaultState;
+            setStaticPreviewMode(true);
+            setVault(demo);
+            setSelectedAccountId((cur) => cur || demo.accounts[0]?.id || "");
+            setSelectedSeriesId((cur) => cur || demo.accounts[0]?.series[0]?.id || "");
+            return;
+          }
+        } catch {
+          // ignore fallback error
+        }
+        setToast(`Vault error: ${err.message}`);
+      });
   }, []);
 
   useEffect(() => {
@@ -868,6 +885,15 @@ export const App: React.FC = () => {
           </div>
 
           <div className="row" style={{ gap: 10, flexShrink: 0 }}>
+            {staticPreviewMode && (
+              <span
+                className="ep-pill stage-meta-label"
+                style={{ background: "rgba(255, 149, 0, 0.14)", color: "var(--status-warn-text)" }}
+                title="Hosted on static preview (no Python/FFmpeg backend connected). Run local server for AI generation & MP4 export."
+              >
+                Preview Mode
+              </span>
+            )}
             {activeAccount && activeSeries && (
               <div className="stepper-pills">
                 <button className={`step-pill ${page === "hub" || page === "vault" ? "active" : ""}`} onClick={() => setPage("hub")}>
