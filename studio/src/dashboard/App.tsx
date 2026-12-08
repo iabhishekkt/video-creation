@@ -9,6 +9,7 @@ import {
   Command,
   Film,
   FolderKanban,
+  Home,
   KeyRound,
   Menu,
   Moon,
@@ -38,6 +39,7 @@ import {
 } from "./studioStore";
 import { BeatSpec, EndingMode, ModelProvenance as ProvT, PublishKit, VaultAccount, VaultSeries, VaultState } from "./types";
 
+const LandingPage = lazy(() => import("./pages/LandingPage").then((m) => ({ default: m.LandingPage })));
 const ProjectsPage = lazy(() => import("./pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
 const HubPage = lazy(() => import("./pages/HubPage").then((m) => ({ default: m.HubPage })));
 const DirectorPage = lazy(() => import("./pages/DirectorPage").then((m) => ({ default: m.DirectorPage })));
@@ -46,9 +48,9 @@ const VaultPage = lazy(() => import("./pages/VaultPage").then((m) => ({ default:
 const RenderPage = lazy(() => import("./pages/RenderPage").then((m) => ({ default: m.RenderPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
-type PageId = "projects" | "hub" | "director" | "cast" | "render" | "settings" | "vault";
+type PageId = "landing" | "projects" | "hub" | "director" | "cast" | "render" | "settings" | "vault";
 
-const PROJECT_NAV_ITEMS: { id: Exclude<PageId, "projects" | "vault" | "settings">; label: string; Icon: React.FC<{ size?: number }> }[] = [
+const PROJECT_NAV_ITEMS: { id: Exclude<PageId, "landing" | "projects" | "vault" | "settings">; label: string; Icon: React.FC<{ size?: number }> }[] = [
   { id: "hub", label: "Overview", Icon: Film },
   { id: "director", label: "Storyboard", Icon: Clapperboard },
   { id: "cast", label: "Cast & Sets", Icon: Users },
@@ -267,7 +269,8 @@ export const App: React.FC = () => {
   const [vault, setVault] = useState<VaultState | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [selectedSeriesId, setSelectedSeriesId] = useState("");
-  const [page, setPage] = useState<PageId>("projects");
+  const [page, setPage] = useState<PageId>("landing");
+  const [createDefaultPlat, setCreateDefaultPlat] = useState<"IG" | "YT">("IG");
   const [castFocusId, setCastFocusId] = useState<string | undefined>(undefined);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -637,6 +640,7 @@ export const App: React.FC = () => {
 
   const paletteActions: PaletteAction[] = useMemo(() => {
     const list: PaletteAction[] = [
+      { id: "nav_landing", group: "Home", label: "RinoShek Home", run: () => setPage("landing") },
       { id: "nav_projects", group: "Home", label: "Projects Repository", run: () => setPage("projects") },
       ...PROJECT_NAV_ITEMS.map((n) => ({ id: `nav_${n.id}`, group: "Project", label: n.label, run: () => setPage(n.id) })),
       { id: "nav_vault", group: "Project", label: "Story Bible & Recovery", run: () => setPage("vault") },
@@ -660,6 +664,52 @@ export const App: React.FC = () => {
     return list;
   }, [vault, handleSaveBeats, handleUndo, handleRedo]);
 
+  if (page === "landing") {
+    return (
+      <>
+        <Suspense fallback={<div style={{ padding: 32, color: "var(--text-secondary)" }}>Loading RinoShek...</div>}>
+          <LandingPage
+            accounts={vault?.accounts || []}
+            theme={theme}
+            onToggleTheme={toggleTheme}
+            onCreateProject={(plat = "IG") => {
+              setCreateDefaultPlat(plat);
+              setCreateModal("project");
+            }}
+            onOpenRepository={() => setPage("projects")}
+            onOpenProject={async (accId, serId) => {
+              await switchWorkspace(accId, serId);
+              setPage("hub");
+            }}
+            onNavigate={(dest) => setPage(dest)}
+          />
+        </Suspense>
+
+        <FloatingJobsPopover
+          provenance={activeSeries?.activeDraft?.modelProvenance}
+          hasAudioMix={Boolean(manifest?.audioMixFile)}
+        />
+        <CommandPalette open={cmdOpen} actions={paletteActions} onClose={() => setCmdOpen(false)} />
+        <CreateEntityModal
+          mode={createModal}
+          accountId={activeAccount?.id || ""}
+          accounts={vault?.accounts || []}
+          defaultPlatform={createDefaultPlat}
+          onClose={() => setCreateModal(null)}
+          onCreated={async (v, msg, openAccId, openSerId) => {
+            setVault(v);
+            if (openAccId && openSerId) {
+              setSelectedAccountId(openAccId);
+              setSelectedSeriesId(openSerId);
+              setPage("hub");
+            }
+            setToast(msg);
+          }}
+        />
+      </>
+    );
+  }
+
   return (
     <div className="studio-shell">
       {mobileNavOpen && (
@@ -668,12 +718,23 @@ export const App: React.FC = () => {
       <aside className={`side-nav ${sidebarCollapsed ? "collapsed" : ""} ${mobileNavOpen ? "mobile-open" : ""}`}>
         <div className="brand-row">
           {!sidebarCollapsed && (
-            <div className="brand-mark">
+            <button
+              type="button"
+              className="brand-mark"
+              style={{ border: "none", background: "transparent", padding: 0, cursor: "pointer" }}
+              onClick={() => {
+                setPage("landing");
+                setMobileNavOpen(false);
+              }}
+              title="Back to RinoShek Home"
+            >
               <span className="apple-app-badge">
                 <Film size={13} strokeWidth={2.2} />
               </span>
-              <span>Video-Generator</span>
-            </div>
+              <span style={{ fontFamily: "var(--font-editorial)", fontSize: 20, fontWeight: 400, letterSpacing: "-0.02em" }}>
+                RinoShek
+              </span>
+            </button>
           )}
           <button
             className="hw-btn sm icon"
@@ -775,6 +836,18 @@ export const App: React.FC = () => {
         )}
 
         <nav className="nav-list">
+          <button
+            className="nav-item"
+            onClick={() => {
+              setPage("landing");
+              setMobileNavOpen(false);
+            }}
+            title="RinoShek Home"
+          >
+            <Home size={16} />
+            {!sidebarCollapsed && <span>Home</span>}
+          </button>
+
           <button
             className={`nav-item ${page === "projects" ? "active" : ""}`}
             onClick={() => {
@@ -1222,6 +1295,7 @@ export const App: React.FC = () => {
         mode={createModal}
         accountId={activeAccount?.id || ""}
         accounts={vault?.accounts || []}
+        defaultPlatform={createDefaultPlat}
         onClose={() => setCreateModal(null)}
         onCreated={async (v, msg, openAccId, openSerId) => {
           setVault(v);

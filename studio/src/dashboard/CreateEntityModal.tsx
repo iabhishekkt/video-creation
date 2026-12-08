@@ -7,6 +7,7 @@ type Props = {
   mode: "account" | "series" | "project" | null;
   accountId: string;
   accounts?: VaultAccount[];
+  defaultPlatform?: "IG" | "YT";
   onClose: () => void;
   onCreated: (v: VaultState, msg: string, openAccountId?: string, openSeriesId?: string) => void;
 };
@@ -15,6 +16,7 @@ export const CreateEntityModal: React.FC<Props> = ({
   mode,
   accountId,
   accounts = [],
+  defaultPlatform = "IG",
   onClose,
   onCreated,
 }) => {
@@ -48,10 +50,11 @@ export const CreateEntityModal: React.FC<Props> = ({
       if (acc) setPlatform(acc.platform);
       setTargetAccountId(accountId);
     } else if (mode === "project") {
-      const firstMatch = accounts.find((a) => a.platform === platform);
+      setPlatform(defaultPlatform);
+      const firstMatch = accounts.find((a) => a.platform === defaultPlatform);
       setTargetAccountId(firstMatch?.id || "__new__");
     }
-  }, [mode, accountId]);
+  }, [mode, accountId, defaultPlatform]);
 
   useEffect(() => {
     if (mode !== "project") return;
