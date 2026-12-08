@@ -1,12 +1,14 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Activity,
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   ChevronDown,
   Clapperboard,
   Command,
   Film,
+  FolderKanban,
   KeyRound,
   Menu,
   Moon,
@@ -36,6 +38,7 @@ import {
 } from "./studioStore";
 import { BeatSpec, EndingMode, ModelProvenance as ProvT, PublishKit, VaultAccount, VaultSeries, VaultState } from "./types";
 
+const ProjectsPage = lazy(() => import("./pages/ProjectsPage").then((m) => ({ default: m.ProjectsPage })));
 const HubPage = lazy(() => import("./pages/HubPage").then((m) => ({ default: m.HubPage })));
 const DirectorPage = lazy(() => import("./pages/DirectorPage").then((m) => ({ default: m.DirectorPage })));
 const CastLabPage = lazy(() => import("./pages/CastLabPage").then((m) => ({ default: m.CastLabPage })));
@@ -43,14 +46,13 @@ const VaultPage = lazy(() => import("./pages/VaultPage").then((m) => ({ default:
 const RenderPage = lazy(() => import("./pages/RenderPage").then((m) => ({ default: m.RenderPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
-type PageId = "hub" | "director" | "cast" | "render" | "settings" | "vault";
+type PageId = "projects" | "hub" | "director" | "cast" | "render" | "settings" | "vault";
 
-const NAV_ITEMS: { id: Exclude<PageId, "vault">; label: string; Icon: React.FC<{ size?: number }> }[] = [
-  { id: "hub", label: "Stories", Icon: Film },
+const PROJECT_NAV_ITEMS: { id: Exclude<PageId, "projects" | "vault" | "settings">; label: string; Icon: React.FC<{ size?: number }> }[] = [
+  { id: "hub", label: "Overview", Icon: Film },
   { id: "director", label: "Storyboard", Icon: Clapperboard },
   { id: "cast", label: "Cast & Sets", Icon: Users },
   { id: "render", label: "Publish", Icon: UploadCloud },
-  { id: "settings", label: "API Keys", Icon: KeyRound },
 ];
 
 const fmtElapsed = (iso?: string) => {
@@ -265,7 +267,7 @@ export const App: React.FC = () => {
   const [vault, setVault] = useState<VaultState | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [selectedSeriesId, setSelectedSeriesId] = useState("");
-  const [page, setPage] = useState<PageId>("hub");
+  const [page, setPage] = useState<PageId>("projects");
   const [castFocusId, setCastFocusId] = useState<string | undefined>(undefined);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
     try {
@@ -332,7 +334,7 @@ export const App: React.FC = () => {
 
   const [wsOpen, setWsOpen] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
-  const [createModal, setCreateModal] = useState<"account" | "series" | null>(null);
+  const [createModal, setCreateModal] = useState<"account" | "series" | "project" | null>(null);
   const [staticPreviewMode, setStaticPreviewMode] = useState(false);
 
   const { jobs, dismissedIds, recentDoneJob } = useStudioJobsSnapshot();
@@ -635,13 +637,15 @@ export const App: React.FC = () => {
 
   const paletteActions: PaletteAction[] = useMemo(() => {
     const list: PaletteAction[] = [
-      ...NAV_ITEMS.map((n) => ({ id: `nav_${n.id}`, group: "Room", label: n.label, run: () => setPage(n.id) })),
-      { id: "nav_vault", group: "Room", label: "Story Bible & Recovery", run: () => setPage("vault") },
+      { id: "nav_projects", group: "Home", label: "Projects Repository", run: () => setPage("projects") },
+      ...PROJECT_NAV_ITEMS.map((n) => ({ id: `nav_${n.id}`, group: "Project", label: n.label, run: () => setPage(n.id) })),
+      { id: "nav_vault", group: "Project", label: "Story Bible & Recovery", run: () => setPage("vault") },
+      { id: "nav_settings", group: "App", label: "API Keys", run: () => setPage("settings") },
       { id: "act_save", group: "Edit", label: "Save Storyboard Draft", shortcut: "Ctrl+S", run: () => { handleSaveBeats(); } },
       { id: "act_undo", group: "Edit", label: "Undo Last Action", shortcut: "Ctrl+Z", run: () => { handleUndo(); } },
       { id: "act_redo", group: "Edit", label: "Redo Action", shortcut: "Ctrl+Y", run: () => { handleRedo(); } },
       { id: "act_theme", group: "View", label: `Switch to ${theme === "light" ? "Dark" : "Light"} Appearance`, run: toggleTheme },
-      { id: "act_new_story", group: "Workflow", label: "Create New Story", run: () => setCreateModal("series") },
+      { id: "act_new_story", group: "Workflow", label: "Create New Project", run: () => setCreateModal("project") },
     ];
     for (const acc of vault?.accounts || []) {
       for (const s of acc.series) {
@@ -771,23 +775,54 @@ export const App: React.FC = () => {
         )}
 
         <nav className="nav-list">
-          {NAV_ITEMS.map(({ id, label, Icon }) => {
-            const active = page === id || (id === "hub" && page === "vault");
-            return (
-              <button
-                key={id}
-                className={`nav-item ${active ? "active" : ""}`}
-                onClick={() => {
-                  setPage(id);
-                  setMobileNavOpen(false);
-                }}
-                title={label}
-              >
-                <Icon size={16} />
-                {!sidebarCollapsed && <span>{label}</span>}
-              </button>
-            );
-          })}
+          <button
+            className={`nav-item ${page === "projects" ? "active" : ""}`}
+            onClick={() => {
+              setPage("projects");
+              setMobileNavOpen(false);
+            }}
+            title="Projects Repository"
+          >
+            <FolderKanban size={16} />
+            {!sidebarCollapsed && <span>Projects</span>}
+          </button>
+
+          {activeAccount && activeSeries && (
+            <>
+              {!sidebarCollapsed && <div className="nav-section-label">Active Project</div>}
+              {PROJECT_NAV_ITEMS.map(({ id, label, Icon }) => {
+                const active = page === id || (id === "hub" && page === "vault");
+                return (
+                  <button
+                    key={id}
+                    className={`nav-item ${active ? "active" : ""}`}
+                    onClick={() => {
+                      setPage(id);
+                      setMobileNavOpen(false);
+                    }}
+                    title={label}
+                  >
+                    <Icon size={16} />
+                    {!sidebarCollapsed && <span>{label}</span>}
+                  </button>
+                );
+              })}
+            </>
+          )}
+
+          <div style={{ marginTop: "auto", paddingTop: 6 }}>
+            <button
+              className={`nav-item ${page === "settings" ? "active" : ""}`}
+              onClick={() => {
+                setPage("settings");
+                setMobileNavOpen(false);
+              }}
+              title="API Keys"
+            >
+              <KeyRound size={16} />
+              {!sidebarCollapsed && <span>API Keys</span>}
+            </button>
+          </div>
         </nav>
 
         <div className="side-footer">
@@ -860,19 +895,27 @@ export const App: React.FC = () => {
             >
               <Menu size={15} />
             </button>
-            {activeAccount && activeSeries ? (
+            {page === "projects" ? (
+              <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)" }}>
+                Projects Repository
+              </span>
+            ) : activeAccount && activeSeries ? (
               <>
+                <button
+                  className="hw-btn sm"
+                  onClick={() => setPage("projects")}
+                  title="Back to Projects Repository"
+                >
+                  <ArrowLeft size={13} />
+                  <span className="stage-meta-label">Projects</span>
+                </button>
+                <span className={`plat-badge ${activeAccount.platform}`}>{activeAccount.platform}</span>
                 <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                   {activeSeries.title}
                 </span>
                 <span className="ep-pill" style={{ background: "var(--accent-soft)", color: "var(--accent)", whiteSpace: "nowrap", flexShrink: 0 }}>
                   Part {activeEpNum}
                 </span>
-                {activeEpNum >= 2 && (
-                  <span className="ep-pill stage-meta-label" style={{ background: "var(--bg-input)", color: "var(--text-secondary)", whiteSpace: "nowrap", flexShrink: 0 }}>
-                    From Part {activeEpNum - 1}
-                  </span>
-                )}
                 <span className="stage-meta-label" style={{ fontSize: 12, color: "var(--text-muted)", whiteSpace: "nowrap", flexShrink: 0 }}>
                   {plannedLabel}
                 </span>
@@ -894,10 +937,10 @@ export const App: React.FC = () => {
                 Preview Mode
               </span>
             )}
-            {activeAccount && activeSeries && (
+            {page !== "projects" && activeAccount && activeSeries && (
               <div className="stepper-pills">
                 <button className={`step-pill ${page === "hub" || page === "vault" ? "active" : ""}`} onClick={() => setPage("hub")}>
-                  <span>Plan</span>
+                  <span>Overview</span>
                 </button>
                 <button className={`step-pill ${page === "director" ? "active" : ""}`} onClick={() => setPage("director")}>
                   <span>Storyboard</span>
@@ -927,6 +970,21 @@ export const App: React.FC = () => {
         {page === "settings" ? (
           <Suspense fallback={<div style={{ padding: 32, color: "var(--text-secondary)" }}>Loading settings...</div>}>
             <SettingsPage />
+          </Suspense>
+        ) : page === "projects" && vault && vault.accounts.length > 0 ? (
+          <Suspense fallback={<div style={{ padding: 32, color: "var(--text-secondary)" }}>Loading projects...</div>}>
+            <ProjectsPage
+              accounts={vault.accounts}
+              activeAccountId={activeAccount?.id || ""}
+              activeSeriesId={activeSeries?.id || ""}
+              vaultRevision={vault.vaultRevision}
+              onOpenProject={async (accId, serId) => {
+                await switchWorkspace(accId, serId);
+                setPage("hub");
+              }}
+              onCreateProject={() => setCreateModal("project")}
+              onCreateChannel={() => setCreateModal("account")}
+            />
           </Suspense>
         ) : vault && vault.accounts.length === 0 ? (
           <div
@@ -1163,9 +1221,15 @@ export const App: React.FC = () => {
       <CreateEntityModal
         mode={createModal}
         accountId={activeAccount?.id || ""}
+        accounts={vault?.accounts || []}
         onClose={() => setCreateModal(null)}
-        onCreated={(v, msg) => {
+        onCreated={async (v, msg, openAccId, openSerId) => {
           setVault(v);
+          if (openAccId && openSerId) {
+            setSelectedAccountId(openAccId);
+            setSelectedSeriesId(openSerId);
+            setPage("hub");
+          }
           setToast(msg);
         }}
       />
