@@ -58,11 +58,12 @@ export const CreateEntityModal: React.FC<Props> = ({
 
   useEffect(() => {
     if (mode !== "project") return;
+    if (targetAccountId === "__new__") return;
     const exists = matchingAccounts.some((a) => a.id === targetAccountId);
     if (!exists) {
       setTargetAccountId(matchingAccounts[0]?.id || "__new__");
     }
-  }, [platform, mode, matchingAccounts, targetAccountId]);
+  }, [platform, mode, matchingAccounts]);
 
   if (!mode) return null;
 
@@ -152,8 +153,26 @@ export const CreateEntityModal: React.FC<Props> = ({
 
               {mode === "project" ? (
                 <div>
-                  <label className="hw-label">Channel</label>
-                  {matchingAccounts.length > 0 ? (
+                  <div className="row" style={{ justifyContent: "space-between", marginBottom: 5 }}>
+                    <label className="hw-label" style={{ marginBottom: 0 }}>
+                      {platform} Channel
+                    </label>
+                    {matchingAccounts.length > 0 && (
+                      <button
+                        type="button"
+                        className="claude-text-link"
+                        style={{ padding: 0, fontSize: 11.5 }}
+                        onClick={() =>
+                          setTargetAccountId((cur) =>
+                            cur === "__new__" ? matchingAccounts[0]?.id || "__new__" : "__new__"
+                          )
+                        }
+                      >
+                        {targetAccountId === "__new__" ? "Use existing" : "+ New channel"}
+                      </button>
+                    )}
+                  </div>
+                  {matchingAccounts.length > 0 && targetAccountId !== "__new__" ? (
                     <select
                       className="hw-select"
                       value={targetAccountId}
@@ -171,7 +190,7 @@ export const CreateEntityModal: React.FC<Props> = ({
                       className="hw-input mono"
                       value={handle}
                       onChange={(e) => setHandle(e.target.value)}
-                      placeholder="@ChannelHandle"
+                      placeholder={`@My${platform}Channel`}
                       required
                     />
                   )}
@@ -191,16 +210,15 @@ export const CreateEntityModal: React.FC<Props> = ({
             </div>
           )}
 
-          {mode === "project" && targetAccountId === "__new__" && matchingAccounts.length > 0 && (
+          {mode === "project" && targetAccountId === "__new__" && (
             <div className="grid-2">
               <div>
-                <label className="hw-label">New Channel Handle</label>
+                <label className="hw-label">Channel Display Name</label>
                 <input
-                  className="hw-input mono"
-                  value={handle}
-                  onChange={(e) => setHandle(e.target.value)}
-                  placeholder="@NewChannel"
-                  required
+                  className="hw-input"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Optional display name"
                 />
               </div>
               <div>

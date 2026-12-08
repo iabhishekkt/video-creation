@@ -366,7 +366,7 @@ export const RenderPage: React.FC<RenderPageProps> = ({
           </div>
 
           {activeRenderTask && (
-            <div className="panel" style={{ padding: "12px 14px", borderColor: "rgba(255,87,34,0.4)", display: "flex", flexDirection: "column", gap: 8 }}>
+            <div className="panel" style={{ padding: "12px 14px", borderColor: "var(--accent)", display: "flex", flexDirection: "column", gap: 8 }}>
               <div className="row" style={{ justifyContent: "space-between" }}>
                 <span style={{ fontSize: 12.5, fontWeight: 600 }}>{activeRenderTask.progressText}</span>
                 <button className="hw-btn sm danger" onClick={() => onCancelRender(activeRenderTask.jobId)}>

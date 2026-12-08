@@ -99,6 +99,7 @@ export const HubPage: React.FC<HubPageProps> = ({
   const maxArchivedNum = Math.max(0, ...series.episodes.map((e) => Number(e.episodeNumber || 0)));
   const draftMatchesArchived = series.episodes.some((e) => e.id === ad?.episodeId);
   const nextWriteNum = draftMatchesArchived ? maxArchivedNum + 1 : ad?.episodeNumber || maxArchivedNum + 1;
+  const nextNewPartNum = Math.max(maxArchivedNum, draftMatchesArchived ? 0 : Number(ad?.episodeNumber || 0)) + 1;
   const [writeTargetMode, setWriteTargetMode] = useState<"next" | "rewrite">("next");
   const canRewriteCurrentArchived = Boolean(ad && draftMatchesArchived);
   const effectiveWriteNum = canRewriteCurrentArchived
@@ -256,8 +257,8 @@ export const HubPage: React.FC<HubPageProps> = ({
             className="panel"
             style={{
               padding: "16px 20px",
-              borderColor: "rgba(34,197,94,0.4)",
-              background: "rgba(20, 42, 28, 0.45)",
+              borderColor: "rgba(40, 205, 65, 0.35)",
+              background: "rgba(40, 205, 65, 0.1)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
@@ -437,7 +438,7 @@ export const HubPage: React.FC<HubPageProps> = ({
                   <div className="ep-add-icon">
                     <Plus size={20} strokeWidth={1.8} />
                   </div>
-                  <span className="ep-add-label">Start Part {maxArchivedNum + 1}</span>
+                  <span className="ep-add-label">Start Part {nextNewPartNum}</span>
                 </div>
                 <div className="ep-thumb-footer">
                   <span className="ep-thumb-footer-title" style={{ color: "var(--text-secondary)" }}>

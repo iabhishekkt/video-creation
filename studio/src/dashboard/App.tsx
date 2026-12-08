@@ -347,7 +347,14 @@ export const App: React.FC = () => {
   const dirtyRef = useRef(false);
   dirtyRef.current = draftDirty;
 
+  const navigateTo = useCallback((dest: PageId) => {
+    setPage(dest);
+    setWsOpen(false);
+    setMobileNavOpen(false);
+  }, []);
+
   const toggleSidebar = () => {
+    setWsOpen(false);
     setSidebarCollapsed((prev) => {
       const nxt = !prev;
       try {
@@ -560,36 +567,48 @@ export const App: React.FC = () => {
     targetEpisodeNumber?: number;
   }) => {
     if (!activeAccount || !activeSeries) return;
-    const job = await api.startWriterTask(activeAccount.id, activeSeries.id, opts);
-    pushStartedJob(job);
+    try {
+      const job = await api.startWriterTask(activeAccount.id, activeSeries.id, opts);
+      pushStartedJob(job);
+    } catch (e) {
+      setToast((e as Error).message);
+    }
   };
 
   const handleBuildAudio = async (engine: "edge" | "gemini") => {
     if (!activeAccount || !activeSeries) return;
-    if (draftDirty) await handleSaveBeats();
-    const job = await api.startAudioTask(activeAccount.id, activeSeries.id, engine);
-    setManualAudioStale(false);
-    pushStartedJob(job);
+    try {
+      if (draftDirty) await handleSaveBeats();
+      const job = await api.startAudioTask(activeAccount.id, activeSeries.id, engine);
+      setManualAudioStale(false);
+      pushStartedJob(job);
+    } catch (e) {
+      setToast((e as Error).message);
+    }
   };
 
   const handleStartRender = async (mode: "stills" | "hook_6s" | "full_mp4" | "ab_hook_pack" | "publish_bundle") => {
     if (!activeAccount || !activeSeries) return;
-    if (draftDirty) await handleSaveBeats();
-    const rj = await api.startRender(activeAccount.id, activeSeries.id, mode);
-    pushStartedJob({
-      jobId: rj.jobId,
-      kind: "render",
-      accountId: rj.accountId,
-      seriesId: rj.seriesId,
-      episodeId: rj.episodeId,
-      title: `${mode.toUpperCase()} · ${rj.title}`,
-      status: rj.status,
-      stage: `Remotion ${mode}`,
-      progressPct: 12,
-      progressText: rj.progressText,
-      modelsUsed: { renderer: "Remotion 3D + Three.js ANGLE" },
-      createdAt: rj.createdAt,
-    });
+    try {
+      if (draftDirty) await handleSaveBeats();
+      const rj = await api.startRender(activeAccount.id, activeSeries.id, mode);
+      pushStartedJob({
+        jobId: rj.jobId,
+        kind: "render",
+        accountId: rj.accountId,
+        seriesId: rj.seriesId,
+        episodeId: rj.episodeId,
+        title: `${mode.toUpperCase()} · ${rj.title}`,
+        status: rj.status,
+        stage: `Remotion ${mode}`,
+        progressPct: 12,
+        progressText: rj.progressText,
+        modelsUsed: { renderer: "Remotion 3D + Three.js ANGLE" },
+        createdAt: rj.createdAt,
+      });
+    } catch (e) {
+      setToast((e as Error).message);
+    }
   };
 
   const handleApproveAndRender = async () => {
@@ -625,13 +644,17 @@ export const App: React.FC = () => {
 
   const handleStartNextEpisode = async (opts?: { archiveCurrent?: boolean; endingMode?: string }) => {
     if (!activeAccount || !activeSeries) return;
-    if (dirtyRef.current) await handleSaveBeats().catch(() => {});
-    const res = await api.startNextEpisode(activeAccount.id, activeSeries.id, opts);
-    dirtyRef.current = false;
-    setDraftDirty(false);
-    setVault(res.vault);
-    setPage("hub");
-    setToast(`Part ${res.episodeNumber} ready to write`);
+    try {
+      if (dirtyRef.current) await handleSaveBeats().catch(() => {});
+      const res = await api.startNextEpisode(activeAccount.id, activeSeries.id, opts);
+      dirtyRef.current = false;
+      setDraftDirty(false);
+      setVault(res.vault);
+      navigateTo("hub");
+      setToast(`Part ${res.episodeNumber} ready to write`);
+    } catch (e) {
+      setToast((e as Error).message);
+    }
   };
 
   const manifest: FernManT | undefined = activeSeries?.activeDraft?.manifest;
@@ -1114,9 +1137,13 @@ export const App: React.FC = () => {
                 onLoadEpisodeDraft={handleLoadEpisode}
                 onStartNextEpisode={handleStartNextEpisode}
                 onUpdateStoryMemory={async (updates, msg) => {
-                  const nextV = await api.updateMemory(activeAccount.id, activeSeries.id, updates);
-                  setVault(nextV);
-                  setToast(msg);
+                  try {
+                    const nextV = await api.updateMemory(activeAccount.id, activeSeries.id, updates);
+                    setVault(nextV);
+                    setToast(msg);
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
                 }}
                 onOpenCastMember={(cid) => {
                   setCastFocusId(cid);
@@ -1128,9 +1155,13 @@ export const App: React.FC = () => {
                 onCreateSeries={() => setCreateModal("series")}
                 onApproveAndRender={handleApproveAndRender}
                 onMarkEpisodePosted={async (epId) => {
-                  const nextV = await api.markEpisodePosted(activeAccount.id, activeSeries.id, epId, "");
-                  setVault(nextV);
-                  setToast("Marked part as Posted");
+                  try {
+                    const nextV = await api.markEpisodePosted(activeAccount.id, activeSeries.id, epId, "");
+                    setVault(nextV);
+                    setToast("Marked part as Posted");
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
                 }}
                 isRendering={Boolean(runningJob && (runningJob.kind === "render" || runningJob.kind === "audio"))}
                 renderProgressText={runningJob && (runningJob.kind === "render" || runningJob.kind === "audio") ? runningJob.progressText : ""}
@@ -1221,14 +1252,22 @@ export const App: React.FC = () => {
                   setToast(`Updated 2D set state: ${setKey.replace("_", " ")}`);
                 }}
                 onSaveCharacter={async (charDef: FernCharT) => {
-                  const nextV = await api.upsertCast(activeAccount.id, activeSeries.id, charDef);
-                  setVault(nextV);
-                  setToast(`Saved 2D cast: ${charDef.name}`);
+                  try {
+                    const nextV = await api.upsertCast(activeAccount.id, activeSeries.id, charDef);
+                    setVault(nextV);
+                    setToast(`Saved 2D cast: ${charDef.name}`);
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
                 }}
                 onDeleteCharacter={async (cid) => {
-                  const nextV = await api.deleteCast(activeAccount.id, activeSeries.id, cid);
-                  setVault(nextV);
-                  setToast(`Removed ${cid}`);
+                  try {
+                    const nextV = await api.deleteCast(activeAccount.id, activeSeries.id, cid);
+                    setVault(nextV);
+                    setToast(`Removed ${cid}`);
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
                 }}
               />
             )}
