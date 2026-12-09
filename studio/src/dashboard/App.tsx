@@ -384,6 +384,17 @@ export const App: React.FC = () => {
       })
       .catch(async (err) => {
         try {
+          const savedLocal = localStorage.getItem("rinoshek_vault_local");
+          if (savedLocal) {
+            const parsed = JSON.parse(savedLocal) as VaultState;
+            if (parsed?.accounts) {
+              setStaticPreviewMode(true);
+              setVault(parsed);
+              setSelectedAccountId((cur) => cur || parsed.accounts[0]?.id || "");
+              setSelectedSeriesId((cur) => cur || parsed.accounts[0]?.series[0]?.id || "");
+              return;
+            }
+          }
           const res = await fetch("/demo_vault.json");
           if (res.ok) {
             const demo = (await res.json()) as VaultState;
@@ -398,6 +409,15 @@ export const App: React.FC = () => {
         }
         setToast(`Vault error: ${err.message}`);
       });
+  }, []);
+
+  const persistLocalIfPreview = useCallback((nextV: VaultState, isPrev: boolean) => {
+    if (!isPrev) return;
+    try {
+      localStorage.setItem("rinoshek_vault_local", JSON.stringify(nextV));
+    } catch {
+      // ignore storage quota errors
+    }
   }, []);
 
   useEffect(() => {
@@ -750,9 +770,12 @@ export const App: React.FC = () => {
           accountId={activeAccount?.id || ""}
           accounts={vault?.accounts || []}
           defaultPlatform={createDefaultPlat}
+          previewMode={staticPreviewMode}
+          currentVault={vault}
           onClose={() => setCreateModal(null)}
           onCreated={async (v, msg, openAccId, openSerId) => {
             setVault(v);
+            persistLocalIfPreview(v, staticPreviewMode || msg.includes("saved locally"));
             if (openAccId && openSerId) {
               setSelectedAccountId(openAccId);
               setSelectedSeriesId(openSerId);
@@ -1112,6 +1135,35 @@ export const App: React.FC = () => {
               }}
               onCreateProject={() => setCreateModal("project")}
               onCreateChannel={() => setCreateModal("account")}
+              onExportBackup={() => {
+                if (!vault) return;
+                const blob = new Blob([JSON.stringify(vault, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `rinoshek_backup_${new Date().toISOString().slice(0, 10)}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+                setToast("Backup JSON downloaded — save to Google Drive anytime");
+              }}
+              onImportBackup={async (file) => {
+                try {
+                  const parsed = JSON.parse(await file.text()) as VaultState;
+                  if (!parsed?.accounts) throw new Error("Invalid RinoShek backup JSON");
+                  if (!staticPreviewMode) {
+                    const nextV = await api.importVault(parsed, "replace");
+                    setVault(nextV);
+                  } else {
+                    setVault(parsed);
+                    persistLocalIfPreview(parsed, true);
+                  }
+                  setSelectedAccountId(parsed.accounts[0]?.id || "");
+                  setSelectedSeriesId(parsed.accounts[0]?.series[0]?.id || "");
+                  setToast(`Loaded backup from ${file.name}`);
+                } catch (e) {
+                  setToast((e as Error).message);
+                }
+              }}
             />
           </Suspense>
         ) : vault && vault.accounts.length === 0 ? (
@@ -1367,9 +1419,12 @@ export const App: React.FC = () => {
         accountId={activeAccount?.id || ""}
         accounts={vault?.accounts || []}
         defaultPlatform={createDefaultPlat}
+        previewMode={staticPreviewMode}
+        currentVault={vault}
         onClose={() => setCreateModal(null)}
         onCreated={async (v, msg, openAccId, openSerId) => {
           setVault(v);
+          persistLocalIfPreview(v, staticPreviewMode || msg.includes("saved locally"));
           if (openAccId && openSerId) {
             setSelectedAccountId(openAccId);
             setSelectedSeriesId(openSerId);
