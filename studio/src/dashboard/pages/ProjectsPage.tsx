@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { ArrowRight, Clapperboard, Film, FolderPlus, Plus, Search } from "lucide-react";
+import React, { useMemo, useRef, useState } from "react";
+import { ArrowRight, Clapperboard, Download, Film, FolderPlus, Plus, Search, Upload } from "lucide-react";
 import { VaultAccount, VaultSeries } from "../types";
 
 type ProjectItem = {
@@ -19,6 +19,8 @@ export type ProjectsPageProps = {
   onOpenProject: (accountId: string, seriesId: string) => void;
   onCreateProject: () => void;
   onCreateChannel: () => void;
+  onExportBackup?: () => void;
+  onImportBackup?: (file: File) => void;
 };
 
 const ProjectPoster: React.FC<{
@@ -61,9 +63,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   onOpenProject,
   onCreateProject,
   onCreateChannel,
+  onExportBackup,
+  onImportBackup,
 }) => {
   const [platformFilter, setPlatformFilter] = useState<"ALL" | "IG" | "YT">("ALL");
   const [search, setSearch] = useState("");
+  const importRef = useRef<HTMLInputElement>(null);
 
   const allProjects: ProjectItem[] = useMemo(() => {
     const items: ProjectItem[] = [];
@@ -127,6 +132,29 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
             </p>
           </div>
           <div className="hub-hero-actions">
+            {onExportBackup && (
+              <button className="hw-btn sm" onClick={onExportBackup} title="Download backup JSON to save on Google Drive">
+                <Download size={14} /> Save Backup
+              </button>
+            )}
+            {onImportBackup && (
+              <>
+                <input
+                  ref={importRef}
+                  type="file"
+                  accept="application/json,.json"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) onImportBackup(f);
+                    e.target.value = "";
+                  }}
+                />
+                <button className="hw-btn sm" onClick={() => importRef.current?.click()} title="Restore backup JSON from Google Drive">
+                  <Upload size={14} /> Load Backup
+                </button>
+              </>
+            )}
             <button className="hw-btn sm" onClick={onCreateChannel}>
               <FolderPlus size={14} /> New Channel
             </button>

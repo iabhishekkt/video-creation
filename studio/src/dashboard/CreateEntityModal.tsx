@@ -68,6 +68,8 @@ type Props = {
   accountId: string;
   accounts?: VaultAccount[];
   defaultPlatform?: "IG" | "YT";
+  previewMode?: boolean;
+  currentVault?: VaultState | null;
   onClose: () => void;
   onCreated: (v: VaultState, msg: string, openAccountId?: string, openSeriesId?: string) => void;
 };
@@ -77,6 +79,8 @@ export const CreateEntityModal: React.FC<Props> = ({
   accountId,
   accounts = [],
   defaultPlatform = "IG",
+  previewMode = false,
+  currentVault = null,
   onClose,
   onCreated,
 }) => {
@@ -130,14 +134,128 @@ export const CreateEntityModal: React.FC<Props> = ({
 
   const isCreatingChannel = mode === "account" || (mode === "project" && targetAccountId === "__new__");
 
+  const createInLocalVault = (cleanTitle: string, cleanHandle: string): { vault: VaultState; accId: string; serId: string } => {
+    const base: VaultState = currentVault
+      ? JSON.parse(JSON.stringify(currentVault))
+      : { version: 1, vaultRevision: 1, undoDepth: 0, redoDepth: 0, accounts: [] };
+    const ts = Date.now().toString(36);
+    const serId = `ser_${ts}`;
+    const epId = `ep_${serId}_ep1`;
+    const newSeries = {
+      id: serId,
+      title: cleanTitle,
+      premise: premise.trim() || "Serialized mystery story.",
+      genreTone: "Tense investigative 2D noir documentary",
+      defaultSet: defaultSet as any,
+      defaultMood: defaultMood as any,
+      targetDurationSec: 35,
+      plannedParts,
+      storyFormat: storyFormat as any,
+      storyStatus: "ongoing" as const,
+      cast: {},
+      loreFacts: [],
+      unresolvedThreads: [],
+      viewerTopComment: "",
+      locationsSeen: [],
+      episodes: [],
+      activeDraft: {
+        episodeId: epId,
+        episodeNumber: 1,
+        title: `${cleanTitle} · Part 1`,
+        logline: premise.trim(),
+        coverHeadline: cleanTitle.toUpperCase().slice(0, 24),
+        endingMode: "cliffhanger" as const,
+        hooks: [],
+        beats: [
+          {
+            id: "b1",
+            narration: premise.trim() || `${cleanTitle} begins here.`,
+            speakerCastId: "narrator",
+            voice: defaultVoice,
+            camera: "wide_establish" as const,
+            cameraPreset: "wide_establish" as any,
+            actors: [],
+            pose: "relaxed" as const,
+            prop: "none" as const,
+            set: defaultSet as any,
+            mood: defaultMood as any,
+            highlightWords: [],
+          },
+        ],
+        manifest: {
+          episodeId: epId,
+          title: `${cleanTitle} · Part 1`,
+          fps: 30,
+          totalFrames: 150,
+          totalDurationSec: 5,
+          audioMixFile: "",
+          words: [],
+          captionPages: [],
+          cast: {},
+          shots: [],
+        },
+      },
+    };
+
+    if (isCreatingChannel) {
+      const accId = `acc_${platform.toLowerCase()}_${ts}`;
+      base.accounts.push({
+        id: accId,
+        handle: cleanHandle,
+        platform,
+        displayName: displayName.trim() || cleanHandle,
+        niche: niche.trim(),
+        defaultVoice,
+        createdAt: new Date().toISOString(),
+        series: [newSeries],
+      });
+      base.vaultRevision = (base.vaultRevision || 1) + 1;
+      return { vault: base, accId, serId };
+    }
+
+    const useAccId = mode === "project" ? targetAccountId : accountId;
+    const acc = base.accounts.find((a) => a.id === useAccId) || base.accounts[0];
+    if (!acc) {
+      const accId = `acc_${platform.toLowerCase()}_${ts}`;
+      base.accounts.push({
+        id: accId,
+        handle: cleanHandle,
+        platform,
+        displayName: cleanHandle,
+        niche: niche.trim(),
+        defaultVoice,
+        createdAt: new Date().toISOString(),
+        series: [newSeries],
+      });
+      base.vaultRevision = (base.vaultRevision || 1) + 1;
+      return { vault: base, accId, serId };
+    }
+    acc.series.push(newSeries);
+    base.vaultRevision = (base.vaultRevision || 1) + 1;
+    return { vault: base, accId: acc.id, serId };
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setErr("");
     try {
       const cleanTitle = seriesTitle.trim() || "Untitled Project";
+      const cleanHandle = handle.trim() && handle.trim() !== "@" ? handle.trim() : `@${platform}_Studio`;
+
+      if (previewMode) {
+        const local = createInLocalVault(cleanTitle, cleanHandle);
+        onCreated(
+          local.vault,
+          `Created "${cleanTitle}" (saved locally in browser)`,
+          local.accId,
+          local.serId
+        );
+        onClose();
+        return;
+      }
+
       if (isCreatingChannel) {
-        const cleanHandle = handle.trim() && handle.trim() !== "@" ? handle.trim() : `@${platform}_Studio`;
         const v = await api.addAccount({
           handle: cleanHandle,
           platform,
@@ -173,7 +291,21 @@ export const CreateEntityModal: React.FC<Props> = ({
       }
       onClose();
     } catch (error) {
-      setErr((error as Error).message);
+      const msg = (error as Error).message || "";
+      if (msg.includes("Backend API not connected") || msg.includes("NOT_FOUND") || msg.includes("404")) {
+        const cleanTitle = seriesTitle.trim() || "Untitled Project";
+        const cleanHandle = handle.trim() && handle.trim() !== "@" ? handle.trim() : `@${platform}_Studio`;
+        const local = createInLocalVault(cleanTitle, cleanHandle);
+        onCreated(
+          local.vault,
+          `Created "${cleanTitle}" (saved locally in browser)`,
+          local.accId,
+          local.serId
+        );
+        onClose();
+        return;
+      }
+      setErr(msg);
     } finally {
       setBusy(false);
     }
