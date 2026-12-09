@@ -1,7 +1,67 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { Sparkles } from "lucide-react";
 import { STORY_FORMAT_OPTIONS } from "../fern/types";
 import { api } from "./api";
 import { VaultAccount, VaultState } from "./types";
+
+const PREMISE_SUGGESTIONS: Record<string, Array<{ title: string; premise: string }>> = {
+  mystery_case: [
+    {
+      title: "Floor 13 Telemetry",
+      premise: "An elevator logs a 19-second stop on a decommissioned floor at 2:14 AM—and the security badge used belongs to an engineer who resigned two years ago.",
+    },
+    {
+      title: "The Redacted Receipt",
+      premise: "A late-night auditor finds a $0.01 wire transfer repeated 400 times to an offline server rack inside a sealed subway vault.",
+    },
+    {
+      title: "Camera 07 Blindspot",
+      premise: "Every Tuesday at 03:00, Platform B2's cameras freeze for 14 seconds—until one night a reflection in the glass shows someone standing behind the operator.",
+    },
+  ],
+  pov_thriller: [
+    {
+      title: "You Woke Up Early",
+      premise: "You wake up inside a locked cryo-pod 40 minutes before arrival—and the ship's intercom announces your own voice requesting manual airlock release.",
+    },
+    {
+      title: "The Second Keycard",
+      premise: "You swipe into your apartment at midnight, only to get a phone alert that your keycard just unlocked the rooftop door three floors above you.",
+    },
+    {
+      title: "Don't Answer at 3 AM",
+      premise: "Your phone rings from your own contact card with a 6-second voice memo recorded inside the room you're currently sitting in.",
+    },
+  ],
+  comment_challenge: [
+    {
+      title: "The Locked Safe",
+      premise: "Viewer comments decide which of the three evidence lockers the detective opens first before the 24-hour warrant expires.",
+    },
+    {
+      title: "Alibi Check",
+      premise: "Three suspects gave identical 2:15 AM alibis—one timestamp doesn't match the rain radar, and viewers vote on who to confront next.",
+    },
+    {
+      title: "Signal 99",
+      premise: "An encrypted dispatch lands in our inbox every night; top comment chooses which coordinate we investigate in the next part.",
+    },
+  ],
+  tactical_scenario: [
+    {
+      title: "90 Seconds to Blackout",
+      premise: "A city grid operator has 90 seconds and two circuit breakers to isolate a rogue substation before cascading failure hits the hospital sector.",
+    },
+    {
+      title: "The $100M Courier Rule",
+      premise: "A midnight courier accepts an armored briefcase with one strict rule: keep the GPS beacon green, or the lock permanently seals in 60 seconds.",
+    },
+    {
+      title: "Protocol Zero",
+      premise: "Submarine sonar detects an unlisted hull 300 meters below; the crew has one ping left to identify friend or decoy before diving.",
+    },
+  ],
+};
 
 type Props = {
   mode: "account" | "series" | "project" | null;
@@ -30,8 +90,9 @@ export const CreateEntityModal: React.FC<Props> = ({
   const [premise, setPremise] = useState("");
   const [defaultSet, setDefaultSet] = useState("subway_corridor");
   const [defaultMood, setDefaultMood] = useState("cold_cyan");
-  const [plannedParts, setPlannedParts] = useState<number | null>(null);
+  const [plannedParts, setPlannedParts] = useState<number | null>(3);
   const [storyFormat, setStoryFormat] = useState<string>("mystery_case");
+  const [suggestIdx, setSuggestIdx] = useState(0);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -263,14 +324,30 @@ export const CreateEntityModal: React.FC<Props> = ({
           </div>
 
           <div>
-            <label className="hw-label">Story / Premise</label>
+            <div className="row" style={{ justifyContent: "space-between", marginBottom: 5 }}>
+              <label className="hw-label" style={{ marginBottom: 0 }}>Story / Premise</label>
+              <button
+                type="button"
+                className="claude-text-link"
+                style={{ padding: 0, fontSize: 11.5 }}
+                onClick={() => {
+                  const pool = PREMISE_SUGGESTIONS[storyFormat] || PREMISE_SUGGESTIONS.mystery_case;
+                  const pick = pool[suggestIdx % pool.length];
+                  setSuggestIdx((i) => i + 1);
+                  setPremise(pick.premise);
+                  if (!seriesTitle.trim()) setSeriesTitle(pick.title);
+                }}
+              >
+                <Sparkles size={12} /> Suggest Premise
+              </button>
+            </div>
             <textarea
               className="hw-textarea"
               rows={2}
               style={{ minHeight: 46 }}
               value={premise}
               onChange={(e) => setPremise(e.target.value)}
-              placeholder="Core story mystery or series concept..."
+              placeholder="Core story mystery or click Suggest Premise..."
             />
           </div>
 
@@ -296,21 +373,37 @@ export const CreateEntityModal: React.FC<Props> = ({
               <div className="grid-2">
                 <div>
                   <label className="hw-label">Number of Videos</label>
-                  <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
-                    {([
-                      { val: null, label: "Ongoing" },
-                      { val: 3, label: "3 Videos" },
-                      { val: 5, label: "5 Videos" },
-                    ] as const).map((opt) => (
+                  <div className="row" style={{ gap: 5, flexWrap: "wrap" }}>
+                    {[1, 2, 3, 5, 7, 10].map((num) => (
                       <button
                         type="button"
-                        key={String(opt.val)}
-                        className={`hw-btn sm ${plannedParts === opt.val ? "primary" : ""}`}
-                        onClick={() => setPlannedParts(opt.val)}
+                        key={num}
+                        className={`hw-btn sm ${plannedParts === num ? "primary" : ""}`}
+                        style={{ minWidth: 32, padding: "4px 8px" }}
+                        onClick={() => setPlannedParts(num)}
                       >
-                        {opt.label}
+                        {num}
                       </button>
                     ))}
+                    <input
+                      type="number"
+                      min={1}
+                      max={50}
+                      className="hw-input mono"
+                      style={{ width: 58, padding: "4px 7px", fontSize: 12 }}
+                      value={plannedParts ?? ""}
+                      placeholder="∞"
+                      onChange={(e) => {
+                        const raw = e.target.value.trim();
+                        if (!raw) {
+                          setPlannedParts(null);
+                          return;
+                        }
+                        const n = Math.max(1, Math.min(50, Number(raw) || 1));
+                        setPlannedParts(n);
+                      }}
+                      title="Custom number of videos"
+                    />
                   </div>
                 </div>
 

@@ -270,6 +270,13 @@ export const App: React.FC = () => {
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [selectedSeriesId, setSelectedSeriesId] = useState("");
   const [page, setPage] = useState<PageId>("landing");
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("rinoshek_auth") === "1";
+    } catch {
+      return false;
+    }
+  });
   const [createDefaultPlat, setCreateDefaultPlat] = useState<"IG" | "YT">("IG");
   const [castFocusId, setCastFocusId] = useState<string | undefined>(undefined);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -687,12 +694,37 @@ export const App: React.FC = () => {
     return list;
   }, [vault, handleSaveBeats, handleUndo, handleRedo]);
 
-  if (page === "landing") {
+  const handleLoginSuccess = useCallback(() => {
+    setIsAuthenticated(true);
+    try {
+      localStorage.setItem("rinoshek_auth", "1");
+    } catch {
+      // ignore
+    }
+    setPage("landing");
+    setToast("Welcome back, ShekRino");
+  }, []);
+
+  const handleLogout = useCallback(() => {
+    setIsAuthenticated(false);
+    try {
+      localStorage.removeItem("rinoshek_auth");
+    } catch {
+      // ignore
+    }
+    setPage("landing");
+    setToast("Signed out");
+  }, []);
+
+  if (!isAuthenticated || page === "landing") {
     return (
       <>
         <Suspense fallback={<div style={{ padding: 32, color: "var(--text-secondary)" }}>Loading RinoShek...</div>}>
           <LandingPage
             accounts={vault?.accounts || []}
+            isAuthenticated={isAuthenticated}
+            onLoginSuccess={handleLoginSuccess}
+            onLogout={handleLogout}
             theme={theme}
             onToggleTheme={toggleTheme}
             onCreateProject={(plat = "IG") => {
