@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useState } from "react";
-import { ArrowRight, Clapperboard, Download, Film, FolderPlus, Plus, Search, Upload } from "lucide-react";
-import { VaultAccount, VaultSeries } from "../types";
+import { ArrowRight, Clapperboard, Download, Film, FolderPlus, Plus, Search, Trash2, Upload } from "lucide-react";
+import { ProjectStatus, VaultAccount, VaultSeries } from "../types";
 
 type ProjectItem = {
   account: VaultAccount;
@@ -21,6 +21,15 @@ export type ProjectsPageProps = {
   onCreateChannel: () => void;
   onExportBackup?: () => void;
   onImportBackup?: (file: File) => void;
+  onDeleteProject?: (accountId: string, seriesId: string, title: string) => Promise<void>;
+  onSetProjectStatus?: (accountId: string, seriesId: string, status: ProjectStatus) => Promise<void>;
+};
+
+const getProjectStatus = (s: VaultSeries, postedCount: number, renderedCount: number): ProjectStatus => {
+  if (s.projectStatus) return s.projectStatus;
+  if (s.storyStatus === "completed" || postedCount > 0) return "posted";
+  if (renderedCount > 0) return "not_posted";
+  return "in_progress";
 };
 
 const ProjectPoster: React.FC<{
@@ -65,9 +74,12 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
   onCreateChannel,
   onExportBackup,
   onImportBackup,
+  onDeleteProject,
+  onSetProjectStatus,
 }) => {
   const [platformFilter, setPlatformFilter] = useState<"ALL" | "IG" | "YT">("ALL");
   const [search, setSearch] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<{ accountId: string; seriesId: string; title: string } | null>(null);
   const importRef = useRef<HTMLInputElement>(null);
 
   const allProjects: ProjectItem[] = useMemo(() => {
@@ -215,12 +227,20 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
           {filtered.map(({ account, series, postedCount, renderedCount, totalVideos, posterCandidates }) => {
             const isCurrent = account.id === activeAccountId && series.id === activeSeriesId;
+            const projStatus = getProjectStatus(series, postedCount, renderedCount);
             return (
-              <button
-                type="button"
+              <div
+                role="button"
+                tabIndex={0}
                 key={`${account.id}_${series.id}`}
                 className={`project-card ${isCurrent ? "active" : ""}`}
                 onClick={() => onOpenProject(account.id, series.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onOpenProject(account.id, series.id);
+                  }
+                }}
               >
                 <div className="project-card-media">
                   <ProjectPoster
@@ -239,35 +259,107 @@ export const ProjectsPage: React.FC<ProjectsPageProps> = ({
 
                 <div className="project-card-body">
                   <div style={{ fontSize: 11.5, color: "var(--text-muted)", fontWeight: 500 }}>
-                    {account.handle} · {series.plannedParts ? `${series.plannedParts}-Part Arc` : "Ongoing"}
+                    {account.handle} · {series.plannedParts ? `${series.plannedParts} Videos` : "Ongoing"}
                   </div>
                   <div className="project-card-title">{series.title}</div>
                   <div className="project-card-premise">
                     {series.premise || series.genreTone || "No story premise added yet."}
                   </div>
 
-                  <div className="project-card-footer">
-                    <div className="row" style={{ gap: 5, flexWrap: "wrap" }}>
-                      {postedCount > 0 && (
-                        <span className="ep-pill posted">{postedCount} Posted</span>
+                  <div className="project-card-footer" onClick={(e) => e.stopPropagation()}>
+                    <div className="row" style={{ gap: 6 }}>
+                      {onSetProjectStatus ? (
+                        <select
+                          className="hw-select"
+                          style={{
+                            width: "auto",
+                            padding: "3px 8px",
+                            fontSize: 11,
+                            fontWeight: 600,
+                            borderRadius: 99,
+                            color:
+                              projStatus === "posted"
+                                ? "var(--status-ok-text)"
+                                : projStatus === "not_posted"
+                                  ? "var(--status-warn-text)"
+                                  : "var(--accent)",
+                          }}
+                          value={projStatus}
+                          onChange={(e) => onSetProjectStatus(account.id, series.id, e.target.value as ProjectStatus)}
+                          aria-label={`Project status for ${series.title}`}
+                        >
+                          <option value="in_progress">In Progress</option>
+                          <option value="not_posted">Not Posted</option>
+                          <option value="posted">Posted</option>
+                        </select>
+                      ) : (
+                        <span className={`ep-pill ${projStatus === "posted" ? "posted" : projStatus === "not_posted" ? "rendered" : ""}`}>
+                          {projStatus === "posted" ? "Posted" : projStatus === "not_posted" ? "Not Posted" : "In Progress"}
+                        </span>
                       )}
-                      {renderedCount > 0 && (
-                        <span className="ep-pill rendered">{renderedCount} Ready</span>
-                      )}
-                      {postedCount === 0 && renderedCount === 0 && (
-                        <span className="ep-pill">Draft</span>
+
+                      {onDeleteProject && (
+                        <button
+                          type="button"
+                          className="hw-btn sm danger icon"
+                          style={{ width: 26, height: 26, padding: 0 }}
+                          title={`Delete "${series.title}"`}
+                          onClick={() => setPendingDelete({ accountId: account.id, seriesId: series.id, title: series.title })}
+                        >
+                          <Trash2 size={12} />
+                        </button>
                       )}
                     </div>
-                    <span className="project-open-link">
+
+                    <button
+                      type="button"
+                      className="claude-text-link"
+                      style={{ color: "var(--accent)", fontWeight: 600, padding: 0 }}
+                      onClick={() => onOpenProject(account.id, series.id)}
+                    >
                       Open <ArrowRight size={13} />
-                    </span>
+                    </button>
                   </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
       </div>
+
+      {pendingDelete && (
+        <div className="modal-backdrop" onClick={() => setPendingDelete(null)}>
+          <div className="modal-box" style={{ maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <span className="section-title">Delete Project?</span>
+              <button type="button" className="hw-btn sm" onClick={() => setPendingDelete(null)}>
+                Close
+              </button>
+            </div>
+            <div className="modal-body">
+              <div style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.5 }}>
+                Are you sure you want to delete <strong>{pendingDelete.title}</strong>?
+              </div>
+              <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
+                <button type="button" className="hw-btn" onClick={() => setPendingDelete(null)}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="hw-btn danger"
+                  onClick={async () => {
+                    const target = pendingDelete;
+                    setPendingDelete(null);
+                    await onDeleteProject?.(target.accountId, target.seriesId, target.title);
+                  }}
+                >
+                  <Trash2 size={13} /> Delete Project
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

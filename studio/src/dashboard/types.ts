@@ -160,6 +160,8 @@ export type EpisodeRecord = {
   manifest?: FernEpisodeManifest;
 };
 
+export type ProjectStatus = "in_progress" | "not_posted" | "posted";
+
 export type VaultSeries = {
   id: string;
   title: string;
@@ -168,6 +170,7 @@ export type VaultSeries = {
   targetDurationSec: number;
   plannedParts?: number | null;
   storyStatus?: "ongoing" | "completed";
+  projectStatus?: ProjectStatus;
   storyFormat?: FernStoryFormat;
   defaultSet: FernSetKind;
   defaultMood: FernMood;

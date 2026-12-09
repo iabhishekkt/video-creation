@@ -1131,6 +1131,15 @@ def delete_character(account_id: str, series_id: str, cast_id: str) -> Dict[str,
         return vault
 
 
+def delete_series(account_id: str, series_id: str) -> Dict[str, Any]:
+    with _LOCK:
+        vault = load_vault()
+        acc, _ = find_account_series(vault, account_id, series_id)
+        acc["series"] = [s for s in acc.get("series", []) if s.get("id") != series_id]
+        save_vault(vault, backup_reason=f"del_series_{series_id}")
+        return vault
+
+
 def update_series_memory(account_id: str, series_id: str, updates: Dict[str, Any]) -> Dict[str, Any]:
     with _LOCK:
         vault = load_vault()
@@ -1142,9 +1151,11 @@ def update_series_memory(account_id: str, series_id: str, updates: Dict[str, Any
             ser["targetDurationSec"] = max(15, min(58, int(updates["targetDurationSec"])))
         if "plannedParts" in updates:
             pp = updates["plannedParts"]
-            ser["plannedParts"] = int(pp) if pp in (3, 5) else None
+            ser["plannedParts"] = max(1, min(50, int(pp))) if pp is not None else None
         if "storyStatus" in updates and updates["storyStatus"] in ("ongoing", "completed"):
             ser["storyStatus"] = updates["storyStatus"]
+        if "projectStatus" in updates and updates["projectStatus"] in ("in_progress", "not_posted", "posted"):
+            ser["projectStatus"] = updates["projectStatus"]
         if "storyFormat" in updates and updates["storyFormat"] in ALLOWED_STORY_FORMATS:
             ser["storyFormat"] = updates["storyFormat"]
         for list_key in ("loreFacts", "unresolvedThreads", "locationsSeen"):

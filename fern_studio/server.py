@@ -51,6 +51,7 @@ from .vault import (
     commit_episode_record,
     create_backup,
     delete_character,
+    delete_series,
     import_vault_bundle,
     list_backups,
     load_episode_into_draft,
@@ -500,6 +501,14 @@ def api_add_series(account_id: str, req: CreateSeriesReq):
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
+
+
+@app.delete("/api/accounts/{account_id}/series/{series_id}")
+def api_delete_series(account_id: str, series_id: str) -> Dict[str, Any]:
+    try:
+        return delete_series(account_id, series_id)
+    except ValueError as e:
+        raise HTTPException(status_code=404, detail=str(e))
 
 
 @app.patch("/api/accounts/{account_id}/series/{series_id}/memory")
