@@ -1,10 +1,10 @@
 import React, { useState } from "react";
-import { ArrowRight, BookOpen, CheckCircle2, Clapperboard, Download, Plus, Sparkles, Star, UploadCloud, Wand2 } from "lucide-react";
+import { ArrowRight, BookOpen, CheckCircle2, Clapperboard, Download, Plus, Sparkles, Star, Trash2, UploadCloud, Wand2 } from "lucide-react";
 import { STORY_FORMAT_OPTIONS } from "../../fern/types";
 import { api } from "../api";
 import { CastAvatar } from "../CastAvatar";
 import { setToast } from "../studioStore";
-import { EndingMode, EpisodeRecord, HookCandidate, PitchDirectionCard, VaultAccount, VaultSeries } from "../types";
+import { EndingMode, EpisodeRecord, HookCandidate, PitchDirectionCard, ProjectStatus, VaultAccount, VaultSeries } from "../types";
 
 export type HubPageProps = {
   account: VaultAccount;
@@ -29,6 +29,8 @@ export type HubPageProps = {
   onCreateSeries: () => void;
   onApproveAndRender?: () => Promise<void>;
   onMarkEpisodePosted?: (episodeId: string) => Promise<void>;
+  onDeleteProject?: () => Promise<void>;
+  onSetProjectStatus?: (status: ProjectStatus) => Promise<void>;
   isRendering?: boolean;
   renderProgressText?: string;
 };
@@ -92,6 +94,8 @@ export const HubPage: React.FC<HubPageProps> = ({
   onCreateSeries,
   onApproveAndRender,
   onMarkEpisodePosted,
+  onDeleteProject,
+  onSetProjectStatus,
   isRendering = false,
   renderProgressText = "",
 }) => {
@@ -127,6 +131,15 @@ export const HubPage: React.FC<HubPageProps> = ({
   const [loadingEp, setLoadingEp] = useState(false);
   const [confirmNextModal, setConfirmNextModal] = useState(false);
   const [confirmOverwriteModal, setConfirmOverwriteModal] = useState(false);
+  const [confirmDeleteModal, setConfirmDeleteModal] = useState(false);
+
+  const currentProjectStatus: ProjectStatus =
+    series.projectStatus ||
+    (series.storyStatus === "completed" || series.episodes.some((e) => e.status === "posted")
+      ? "posted"
+      : series.episodes.some((e) => e.status === "rendered")
+        ? "not_posted"
+        : "in_progress");
 
   const hooks: HookCandidate[] = ad?.hooks || [];
   const castList = Object.values(series.cast || {});
@@ -235,6 +248,24 @@ export const HubPage: React.FC<HubPageProps> = ({
                   ))}
                 </div>
               </div>
+              <div className="hub-meta-group">
+                <span className="hub-meta-label">Status</span>
+                <div className="seg-tabs">
+                  {([
+                    { val: "in_progress", label: "In Progress" },
+                    { val: "not_posted", label: "Not Posted" },
+                    { val: "posted", label: "Posted" },
+                  ] as const).map((st) => (
+                    <button
+                      key={st.val}
+                      className={`seg-tab ${currentProjectStatus === st.val ? "active" : ""}`}
+                      onClick={() => onSetProjectStatus?.(st.val)}
+                    >
+                      {st.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
 
@@ -245,6 +276,11 @@ export const HubPage: React.FC<HubPageProps> = ({
             <button className="hw-btn sm" onClick={onCreateSeries}>
               <Plus size={13} /> New Story
             </button>
+            {onDeleteProject && (
+              <button className="hw-btn sm danger" onClick={() => setConfirmDeleteModal(true)} title="Delete Project">
+                <Trash2 size={13} /> Delete
+              </button>
+            )}
             <button className="btn-primary" onClick={onOpenDirector}>
               Open Storyboard <ArrowRight size={14} />
             </button>
@@ -805,6 +841,33 @@ export const HubPage: React.FC<HubPageProps> = ({
                 <button className="hw-btn sm" onClick={() => setConfirmOverwriteModal(false)}>Cancel</button>
                 <button className="btn-primary" onClick={runWriterConfirmed}>
                   Yes, Generate Part {effectiveWriteNum} <ArrowRight size={13} />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {confirmDeleteModal && (
+        <div className="modal-backdrop" onClick={() => setConfirmDeleteModal(false)}>
+          <div className="modal-box" style={{ maxWidth: 400 }} onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <span className="section-title">Delete Project?</span>
+              <button className="hw-btn sm" onClick={() => setConfirmDeleteModal(false)}>Close</button>
+            </div>
+            <div className="modal-body">
+              <div style={{ fontSize: 13.5, color: "var(--text-secondary)", lineHeight: 1.55 }}>
+                Are you sure you want to delete <strong>{series.title}</strong>?
+              </div>
+              <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
+                <button className="hw-btn" onClick={() => setConfirmDeleteModal(false)}>Cancel</button>
+                <button
+                  className="hw-btn danger"
+                  onClick={async () => {
+                    setConfirmDeleteModal(false);
+                    await onDeleteProject?.();
+                  }}
+                >
+                  <Trash2 size={13} /> Delete Project
                 </button>
               </div>
             </div>

@@ -420,6 +420,95 @@ export const App: React.FC = () => {
     }
   }, []);
 
+  const updateSeriesMemoryLocal = useCallback(
+    (accId: string, serId: string, updates: Record<string, unknown>) => {
+      if (!vault) return null;
+      const next: VaultState = JSON.parse(JSON.stringify(vault));
+      const acc = next.accounts.find((a) => a.id === accId);
+      const ser = acc?.series.find((s) => s.id === serId);
+      if (!ser) return null;
+      Object.assign(ser, updates);
+      next.vaultRevision = (next.vaultRevision || 1) + 1;
+      setVault(next);
+      persistLocalIfPreview(next, true);
+      return next;
+    },
+    [vault, persistLocalIfPreview]
+  );
+
+  const handleSetProjectStatus = useCallback(
+    async (accId: string, serId: string, status: "in_progress" | "not_posted" | "posted") => {
+      const label = status === "posted" ? "Posted" : status === "not_posted" ? "Not Posted" : "In Progress";
+      if (staticPreviewMode) {
+        updateSeriesMemoryLocal(accId, serId, { projectStatus: status });
+        setToast(`Project marked ${label}`);
+        return;
+      }
+      try {
+        const nextV = await api.updateMemory(accId, serId, { projectStatus: status });
+        setVault(nextV);
+        setToast(`Project marked ${label}`);
+      } catch (e) {
+        const msg = (e as Error).message || "";
+        if (msg.includes("Backend API not connected") || msg.includes("404") || msg.includes("NOT_FOUND")) {
+          updateSeriesMemoryLocal(accId, serId, { projectStatus: status });
+          setToast(`Project marked ${label}`);
+          return;
+        }
+        setToast(msg);
+      }
+    },
+    [staticPreviewMode, updateSeriesMemoryLocal]
+  );
+
+  const handleDeleteProject = useCallback(
+    async (accId: string, serId: string, title?: string) => {
+      const applyLocalDelete = () => {
+        if (!vault) return;
+        const next: VaultState = JSON.parse(JSON.stringify(vault));
+        const acc = next.accounts.find((a) => a.id === accId);
+        if (acc) {
+          acc.series = acc.series.filter((s) => s.id !== serId);
+        }
+        next.vaultRevision = (next.vaultRevision || 1) + 1;
+        setVault(next);
+        persistLocalIfPreview(next, true);
+        if (selectedAccountId === accId && selectedSeriesId === serId) {
+          const fallbackAcc = next.accounts.find((a) => a.series.length > 0);
+          setSelectedAccountId(fallbackAcc?.id || "");
+          setSelectedSeriesId(fallbackAcc?.series[0]?.id || "");
+          setPage("projects");
+        }
+      };
+
+      if (staticPreviewMode) {
+        applyLocalDelete();
+        setToast(`Deleted project${title ? ` "${title}"` : ""}`);
+        return;
+      }
+      try {
+        const nextV = await api.deleteSeries(accId, serId);
+        setVault(nextV);
+        if (selectedAccountId === accId && selectedSeriesId === serId) {
+          const fallbackAcc = nextV.accounts.find((a) => a.series.length > 0);
+          setSelectedAccountId(fallbackAcc?.id || "");
+          setSelectedSeriesId(fallbackAcc?.series[0]?.id || "");
+          setPage("projects");
+        }
+        setToast(`Deleted project${title ? ` "${title}"` : ""}`);
+      } catch (e) {
+        const msg = (e as Error).message || "";
+        if (msg.includes("Backend API not connected") || msg.includes("404") || msg.includes("NOT_FOUND")) {
+          applyLocalDelete();
+          setToast(`Deleted project${title ? ` "${title}"` : ""}`);
+          return;
+        }
+        setToast(msg);
+      }
+    },
+    [vault, staticPreviewMode, persistLocalIfPreview, selectedAccountId, selectedSeriesId]
+  );
+
   useEffect(() => {
     refreshVault();
     return connectStudioEvents(() => {
@@ -1135,6 +1224,8 @@ export const App: React.FC = () => {
               }}
               onCreateProject={() => setCreateModal("project")}
               onCreateChannel={() => setCreateModal("account")}
+              onDeleteProject={handleDeleteProject}
+              onSetProjectStatus={handleSetProjectStatus}
               onExportBackup={() => {
                 if (!vault) return;
                 const blob = new Blob([JSON.stringify(vault, null, 2)], { type: "application/json" });
@@ -1221,14 +1312,27 @@ export const App: React.FC = () => {
                 onLoadEpisodeDraft={handleLoadEpisode}
                 onStartNextEpisode={handleStartNextEpisode}
                 onUpdateStoryMemory={async (updates, msg) => {
+                  if (staticPreviewMode) {
+                    updateSeriesMemoryLocal(activeAccount.id, activeSeries.id, updates);
+                    setToast(msg);
+                    return;
+                  }
                   try {
                     const nextV = await api.updateMemory(activeAccount.id, activeSeries.id, updates);
                     setVault(nextV);
                     setToast(msg);
                   } catch (e) {
-                    setToast((e as Error).message);
+                    const errMsg = (e as Error).message || "";
+                    if (errMsg.includes("Backend API not connected") || errMsg.includes("404") || errMsg.includes("NOT_FOUND")) {
+                      updateSeriesMemoryLocal(activeAccount.id, activeSeries.id, updates);
+                      setToast(msg);
+                      return;
+                    }
+                    setToast(errMsg);
                   }
                 }}
+                onDeleteProject={() => handleDeleteProject(activeAccount.id, activeSeries.id, activeSeries.title)}
+                onSetProjectStatus={(status) => handleSetProjectStatus(activeAccount.id, activeSeries.id, status)}
                 onOpenCastMember={(cid) => {
                   setCastFocusId(cid);
                   setPage("cast");

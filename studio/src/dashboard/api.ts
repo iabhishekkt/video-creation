@@ -68,6 +68,11 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
+  deleteSeries: (accountId: string, seriesId: string) =>
+    jsonReq<VaultState>(`/api/accounts/${accountId}/series/${seriesId}`, {
+      method: "DELETE",
+    }),
+
   updateMemory: (accountId: string, seriesId: string, updates: Record<string, unknown>) =>
     jsonReq<VaultState>(`/api/accounts/${accountId}/series/${seriesId}/memory`, {
       method: "PATCH",
