@@ -122,9 +122,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
-      {/* ASYMMETRIC EDITORIAL HERO */}
+      {/* FULL-VIEWPORT EDITORIAL COMPOSITION */}
       <main className="ascii-main">
-        <section className="ascii-hero-grid">
+        <section className="ascii-hero-top">
           <div className="ascii-hero-copy">
             <div className="ascii-index-line">
               <span>RINOSHEK // EDITION 01</span>
@@ -142,29 +142,46 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               A quiet studio for turning written premises into structured storyboards, voiced scenes, and finished vertical videos.
             </p>
 
-            {isAuthenticated ? (
+            {isAuthenticated && (
               <div className="ascii-auth-actions">
-                <button type="button" className="btn-primary landing-btn-lg" onClick={() => onCreateProject("IG")}>
-                  <Plus size={15} /> New Project
+                <button type="button" className="ascii-btn-solid" onClick={() => onCreateProject("IG")}>
+                  <Plus size={14} /> New Project
                 </button>
-                <button type="button" className="hw-btn landing-btn-lg" onClick={onOpenRepository}>
-                  Projects <ArrowRight size={14} />
+                <button type="button" className="ascii-btn-outline" onClick={onOpenRepository}>
+                  Projects <ArrowRight size={13} />
                 </button>
-              </div>
-            ) : (
-              <div className="ascii-meta-strip">
-                <span>01 / PREMISE</span>
-                <span>·</span>
-                <span>02 / STORYBOARD</span>
-                <span>·</span>
-                <span>03 / MOVING PICTURE</span>
               </div>
             )}
           </div>
 
-          <div className="ascii-hero-art">
-            <AsciiCinemaArt />
+          {/* ARCHITECTURAL TERMINAL INDEX */}
+          <div className="ascii-spec-table" aria-label="Studio pipeline">
+            <div className="ascii-spec-row">
+              <span className="ascii-spec-idx">01</span>
+              <div className="ascii-spec-body">
+                <div className="ascii-spec-title">PREMISE TO SCRIPT</div>
+                <div className="ascii-spec-desc">Written ideas structured into paced scenes and opening hooks.</div>
+              </div>
+            </div>
+            <div className="ascii-spec-row">
+              <span className="ascii-spec-idx">02</span>
+              <div className="ascii-spec-body">
+                <div className="ascii-spec-title">VOICE &amp; STORYBOARD</div>
+                <div className="ascii-spec-desc">Framing, character poses, and synced narration in one view.</div>
+              </div>
+            </div>
+            <div className="ascii-spec-row">
+              <span className="ascii-spec-idx">03</span>
+              <div className="ascii-spec-body">
+                <div className="ascii-spec-title">MOVING PICTURE</div>
+                <div className="ascii-spec-desc">Rendered 9:16 video ready to download and continue part by part.</div>
+              </div>
+            </div>
           </div>
+        </section>
+
+        <section className="ascii-pano-wrap">
+          <AsciiCinemaArt />
         </section>
       </main>
 
