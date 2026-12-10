@@ -7,39 +7,41 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Warm Apple-Editorial Beige Palette */
-  --bg-canvas: #f3efe6;
-  --bg-surface: #faf7f0;
+  /* Warm Beige Editorial + Cobalt/Light Blue Accent */
+  --bg-canvas: #f6f2e9;
+  --bg-surface: #fbf8f1;
   --bg-elevated: #fffdf8;
-  --bg-sidebar: rgba(237, 231, 219, 0.9);
-  --bg-toolbar: rgba(246, 242, 233, 0.88);
-  --bg-popover: rgba(250, 247, 240, 0.98);
-  --bg-input: rgba(60, 48, 32, 0.055);
-  --bg-hover: rgba(60, 48, 32, 0.06);
-  --bg-active-row: rgba(0, 122, 255, 0.12);
+  --bg-sidebar: rgba(240, 234, 222, 0.92);
+  --bg-toolbar: rgba(246, 242, 233, 0.9);
+  --bg-popover: rgba(251, 248, 241, 0.98);
+  --bg-input: rgba(43, 94, 168, 0.045);
+  --bg-hover: rgba(43, 94, 168, 0.065);
+  --bg-active-row: rgba(43, 94, 168, 0.11);
 
   /* Backward-compatible semantic aliases */
-  --bg-graphite: #faf7f0;
-  --bg-panel: #faf7f0;
-  --bg-well: rgba(60, 48, 32, 0.045);
+  --bg-graphite: #fbf8f1;
+  --bg-panel: #fbf8f1;
+  --bg-well: rgba(43, 94, 168, 0.04);
 
-  --border-subtle: rgba(60, 48, 32, 0.09);
-  --border-strong: rgba(60, 48, 32, 0.16);
-  --line: rgba(60, 48, 32, 0.09);
-  --line-strong: rgba(60, 48, 32, 0.16);
+  --border-subtle: rgba(43, 94, 168, 0.14);
+  --border-strong: rgba(43, 94, 168, 0.26);
+  --line: rgba(43, 94, 168, 0.14);
+  --line-strong: rgba(43, 94, 168, 0.26);
 
-  --text-primary: #1f1b16;
-  --text-secondary: #5c5449;
-  --text-muted: #8a8175;
-  --ink: #1f1b16;
-  --ink-dim: #5c5449;
-  --ink-mute: #8a8175;
+  --text-primary: #141413;
+  --text-secondary: #4a5362;
+  --text-muted: #768090;
+  --ink: #141413;
+  --ink-dim: #4a5362;
+  --ink-mute: #768090;
 
-  --accent: #007aff;
-  --accent-hover: #0066d6;
+  --accent: #2b5ea8;
+  --accent-hover: #214a87;
   --accent-ink: #ffffff;
-  --accent-soft: rgba(0, 122, 255, 0.12);
-  --accent-ring: rgba(0, 122, 255, 0.28);
+  --accent-soft: rgba(43, 94, 168, 0.1);
+  --accent-ring: rgba(43, 94, 168, 0.24);
+  --ascii-ink: #2b5ea8;
+  --ascii-dim: rgba(43, 94, 168, 0.42);
 
   --accent-primary: #007aff;
   --accent-primary-ink: #ffffff;
@@ -79,43 +81,45 @@
   --font-ui: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
   --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif;
   --font-editorial: "Instrument Serif", Georgia, "Times New Roman", serif;
-  --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-mono: "IBM Plex Mono", "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --bg-canvas: #161618;
-  --bg-surface: #202024;
-  --bg-elevated: #28282d;
-  --bg-sidebar: rgba(34, 34, 38, 0.88);
-  --bg-toolbar: rgba(28, 28, 32, 0.88);
-  --bg-popover: rgba(38, 38, 43, 0.97);
-  --bg-input: rgba(255, 255, 255, 0.065);
-  --bg-hover: rgba(255, 255, 255, 0.07);
-  --bg-active-row: rgba(10, 132, 255, 0.18);
+  --bg-canvas: #09090b;
+  --bg-surface: #121215;
+  --bg-elevated: #1a1a1f;
+  --bg-sidebar: rgba(14, 14, 17, 0.9);
+  --bg-toolbar: rgba(10, 10, 13, 0.88);
+  --bg-popover: rgba(18, 18, 22, 0.98);
+  --bg-input: rgba(255, 255, 255, 0.06);
+  --bg-hover: rgba(255, 255, 255, 0.08);
+  --bg-active-row: rgba(255, 255, 255, 0.12);
 
-  --bg-graphite: #202024;
-  --bg-panel: #202024;
-  --bg-well: rgba(255, 255, 255, 0.045);
+  --bg-graphite: #121215;
+  --bg-panel: #121215;
+  --bg-well: rgba(255, 255, 255, 0.04);
 
-  --border-subtle: rgba(255, 255, 255, 0.085);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --line: rgba(255, 255, 255, 0.085);
-  --line-strong: rgba(255, 255, 255, 0.16);
+  --border-subtle: rgba(255, 255, 255, 0.11);
+  --border-strong: rgba(255, 255, 255, 0.22);
+  --line: rgba(255, 255, 255, 0.11);
+  --line-strong: rgba(255, 255, 255, 0.22);
 
-  --text-primary: #f5f5f7;
-  --text-secondary: #a1a1a6;
-  --text-muted: #6e6e73;
-  --ink: #f5f5f7;
-  --ink-dim: #a1a1a6;
-  --ink-mute: #6e6e73;
+  --text-primary: #fafafa;
+  --text-secondary: #a1a1aa;
+  --text-muted: #71717a;
+  --ink: #fafafa;
+  --ink-dim: #a1a1aa;
+  --ink-mute: #71717a;
 
-  --accent: #0a84ff;
-  --accent-hover: #409cff;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(10, 132, 255, 0.18);
-  --accent-ring: rgba(10, 132, 255, 0.35);
+  --accent: #f4f4f5;
+  --accent-hover: #d4d4d8;
+  --accent-ink: #09090b;
+  --accent-soft: rgba(255, 255, 255, 0.12);
+  --accent-ring: rgba(255, 255, 255, 0.26);
+  --ascii-ink: #e4e4e7;
+  --ascii-dim: rgba(228, 228, 231, 0.38);
 
   --accent-primary: #0a84ff;
   --accent-primary-ink: #ffffff;
@@ -253,12 +257,12 @@ body,
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: linear-gradient(145deg, #007aff 0%, #5856d6 100%);
-  color: #fff;
+  background: var(--accent);
+  color: var(--accent-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 122, 255, 0.28);
+  box-shadow: var(--shadow-card);
   flex-shrink: 0;
 }
 
@@ -1443,6 +1447,261 @@ body,
   .gallery-dock-primary {
     padding: 8px 11px;
     font-size: 12px;
+  }
+}
+
+/* ==========================================================================
+   ASCII EDITORIAL LANDING IDENTITY
+   ========================================================================== */
+.ascii-shell {
+  min-height: 100vh;
+  width: 100vw;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+}
+
+.ascii-header {
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+}
+
+.ascii-header-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.ascii-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  user-select: none;
+}
+
+.ascii-brand-glyph {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  letter-spacing: -0.02em;
+}
+
+.ascii-brand-name {
+  font-family: var(--font-editorial);
+  font-size: 24px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--text-primary);
+}
+
+.ascii-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 120ms ease, border-color 120ms ease, background 120ms ease;
+}
+
+.ascii-nav-link:hover {
+  color: var(--text-primary);
+  border-color: var(--border-subtle);
+  background: var(--bg-hover);
+}
+
+.ascii-login-btn {
+  padding: 7px 18px;
+  border-radius: 4px;
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.ascii-login-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.ascii-main {
+  flex: 1;
+  max-width: 1280px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 40px 32px 48px;
+  display: flex;
+  align-items: center;
+}
+
+.ascii-hero-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(320px, 0.92fr) minmax(380px, 1.08fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.ascii-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 22px;
+}
+
+.ascii-index-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.ascii-headline {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: clamp(46px, 5.6vw, 76px);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.ascii-headline-accent {
+  color: var(--accent);
+  font-style: italic;
+}
+
+.ascii-cursor {
+  font-family: var(--font-mono);
+  font-weight: 400;
+  color: var(--accent);
+  animation: dotPulse 0.9s steps(2, start) infinite;
+}
+
+.ascii-lead {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.65;
+  color: var(--text-secondary);
+  max-width: 460px;
+}
+
+.ascii-meta-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding-top: 8px;
+}
+
+.ascii-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.ascii-hero-art {
+  width: 100%;
+  min-width: 0;
+}
+
+.ascii-frame {
+  margin: 0;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-surface);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.ascii-frame-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.ascii-frame-foot {
+  border-bottom: none;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ascii-canvas {
+  margin: 0;
+  padding: 16px 14px;
+  font-family: var(--font-mono);
+  font-size: clamp(7px, 0.78vw, 10.5px);
+  line-height: 1.24;
+  letter-spacing: 0.04em;
+  color: var(--ascii-ink);
+  overflow: hidden;
+  user-select: none;
+  white-space: pre;
+}
+
+@media (max-width: 960px) {
+  .ascii-header-inner {
+    padding: 14px 20px;
+  }
+  .ascii-main {
+    padding: 28px 20px 40px;
+  }
+  .ascii-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+  .ascii-canvas {
+    font-size: clamp(6px, 1.35vw, 9.5px);
+    padding: 12px 10px;
+  }
+}
+
+@media (max-width: 520px) {
+  .ascii-canvas {
+    font-size: 5.2px;
+    letter-spacing: 0.01em;
+  }
+  .ascii-frame-bar {
+    font-size: 9.5px;
+    padding: 7px 10px;
   }
 }
 
