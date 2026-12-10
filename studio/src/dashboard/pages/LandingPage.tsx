@@ -122,9 +122,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </header>
 
-      {/* FULL-VIEWPORT EDITORIAL COMPOSITION */}
+      {/* 2-COLUMN MAC EDITORIAL HERO */}
       <main className="ascii-main">
-        <section className="ascii-hero-top">
+        <section className="ascii-hero-grid">
           <div className="ascii-hero-copy">
             <div className="ascii-index-line">
               <span>RINOSHEK // EDITION 01</span>
@@ -154,34 +154,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             )}
           </div>
 
-          {/* ARCHITECTURAL TERMINAL INDEX */}
-          <div className="ascii-spec-table" aria-label="Studio pipeline">
-            <div className="ascii-spec-row">
-              <span className="ascii-spec-idx">01</span>
-              <div className="ascii-spec-body">
-                <div className="ascii-spec-title">PREMISE TO SCRIPT</div>
-                <div className="ascii-spec-desc">Written ideas structured into paced scenes and opening hooks.</div>
-              </div>
-            </div>
-            <div className="ascii-spec-row">
-              <span className="ascii-spec-idx">02</span>
-              <div className="ascii-spec-body">
-                <div className="ascii-spec-title">VOICE &amp; STORYBOARD</div>
-                <div className="ascii-spec-desc">Framing, character poses, and synced narration in one view.</div>
-              </div>
-            </div>
-            <div className="ascii-spec-row">
-              <span className="ascii-spec-idx">03</span>
-              <div className="ascii-spec-body">
-                <div className="ascii-spec-title">MOVING PICTURE</div>
-                <div className="ascii-spec-desc">Rendered 9:16 video ready to download and continue part by part.</div>
-              </div>
-            </div>
+          <div className="ascii-hero-art">
+            <AsciiCinemaArt />
           </div>
-        </section>
-
-        <section className="ascii-pano-wrap">
-          <AsciiCinemaArt />
         </section>
       </main>
 
