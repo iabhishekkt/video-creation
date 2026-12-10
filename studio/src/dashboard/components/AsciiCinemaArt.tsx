@@ -1,40 +1,43 @@
 import React, { useEffect, useMemo, useState } from "react";
 
-const COLS = 128;
-const ROWS = 22;
-const RAMP = "  ..,:;+*x#@";
+const COLS = 84;
+const ROWS = 28;
 
-function hash2d(x: number, y: number): number {
-  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453123;
-  return n - Math.floor(n);
-}
+// Base 84x28 cinematic noir rooftop + skyline + film camera scene
+const SCENE_TEMPLATE: string[] = [
+  "....................................................................................",
+  "..+------------------------------------------------------------------------------+..",
+  "..| REC  00:00:14:08                                            9:16 // 1080p    |..",
+  "..|                                                                      _.._    |..",
+  "..|       .        *            .                 .            *        .'  .'   |..",
+  "..|                        .                           .               /   /     |..",
+  "..|    .        .                  .         +                        |   |      |..",
+  "..|                                                 .          .       \\   \\     |..",
+  "..|           .          ._______.        ._______                      '._.'    |..",
+  "..|    ._______          |::   ::|        |  :::  |     ._____                   |..",
+  "..|    | :: :: |   ._____|::   ::|  ._____|  :::  |     | ::: |   .______.       |..",
+  "..|    | :: :: |   | : : |:: : ::|  | ::: |  :::  |  .__| ::: |___| :  : |  .___ |..",
+  "..|    | :: :: |   | : : |:: : ::|  | ::: |  :::  |  |  | ::: |   | :  : |  |:::||..",
+  "..|    | :: :: |___| : : |:: : ::|__| ::: |  :::  |__|  | ::: |   | :  : |__|:::||..",
+  "..|____| :: :: |   | : : |:: : ::|  | ::: |  :::  |  |  | ::: |   | :  : |  |:::||..",
+  "..|====|=======|===|=====|=======|==|=====|=======|==|==|=====|===|======|==|====|..",
+  "..|                                                                              |..",
+  "..|       (O)==(O)                                                               |..",
+  "..|       [======]====\\          /\\                                              |..",
+  "..|        \\____/     \\\\        /  \\      *  SCENE 01 // ROOFTOP NOIR            |..",
+  "..|         /||\\       \\\\      /    \\        EXT. SUBWAY OVERPASS - NIGHT        |..",
+  "..|        / || \\       \\\\____/      \\                                           |..",
+  "..|_______/__||__\\_______\\____________\\__________________________________________|..",
+  "..|::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::::|..",
+  "..|;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:::;;:|..",
+  "..|  [====================>............]   FRM:001   30FPS   AUDIO:SYNCED        |..",
+  "..+------------------------------------------------------------------------------+..",
+  "....................................................................................",
+];
 
-function smoothNoise(x: number, y: number): number {
-  const ix = Math.floor(x);
-  const iy = Math.floor(y);
-  const fx = x - ix;
-  const fy = y - iy;
-  const ux = fx * fx * (3 - 2 * fx);
-  const uy = fy * fy * (3 - 2 * fy);
-  const a = hash2d(ix, iy);
-  const b = hash2d(ix + 1, iy);
-  const c = hash2d(ix, iy + 1);
-  const d = hash2d(ix + 1, iy + 1);
-  return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
-}
-
-function fbm(x: number, y: number): number {
-  return (
-    0.58 * smoothNoise(x, y) +
-    0.28 * smoothNoise(x * 2.1 + 4.1, y * 2.1 + 1.7) +
-    0.14 * smoothNoise(x * 4.3 + 8.3, y * 4.3 + 3.9)
-  );
-}
-
-function buildPanoramicFrame(tick: number, revealProgress: number): string[] {
-  const phase = tick * 0.035;
-  const lines: string[] = [];
+function buildSceneFrame(tick: number, revealProgress: number): string[] {
   const maxRevealRow = Math.floor(revealProgress * ROWS);
+  const lines: string[] = [];
 
   for (let r = 0; r < ROWS; r++) {
     if (r > maxRevealRow) {
@@ -42,58 +45,65 @@ function buildPanoramicFrame(tick: number, revealProgress: number): string[] {
       continue;
     }
 
-    const rowRatio = r / ROWS;
-    const rowChars: string[] = [];
+    const base = (SCENE_TEMPLATE[r] || "").padEnd(COLS, " ").slice(0, COLS);
+    const chars = base.split("");
 
-    for (let c = 0; c < COLS; c++) {
-      const colRatio = c / COLS;
-      const n = fbm(colRatio * 5.6 + phase, rowRatio * 2.9);
-
-      // Sweeping ridge line inspired by stipple landscape + cinema horizon
-      const ridge =
-        0.46 -
-        0.16 * Math.sin(colRatio * 3.4 + 0.5) -
-        0.07 * Math.cos(colRatio * 9.2 - 0.3);
-
-      let density = 0;
-      if (rowRatio < ridge - 0.07) {
-        // Textured atmospheric sky with open cloud cutouts
-        density = n > 0.54 ? 0.08 : 0.72 - n * 0.6;
-      } else if (rowRatio < ridge + 0.05) {
-        // Crisp negative-space cloud crest
-        density = n > 0.65 ? 0.28 : 0.02;
-      } else {
-        // Rolling hills & water reflection ripples
-        const ripple = Math.sin(rowRatio * 38 - tick * 0.18 + colRatio * 8) * 0.5 + 0.5;
-        density = (0.34 + 0.5 * n) * (0.48 + 0.52 * ripple) * (0.6 + rowRatio * 0.4);
+    // Subtle twinkling stars in upper sky rows (rows 4..8)
+    if (r >= 4 && r <= 8) {
+      for (let c = 4; c < COLS - 4; c++) {
+        if (chars[c] === "." && ((c * 17 + r * 31 + tick) % 29 === 0)) {
+          chars[c] = "*";
+        } else if (chars[c] === "*" && ((c * 13 + r * 19 + tick) % 11 === 0)) {
+          chars[c] = "+";
+        }
       }
-
-      const bayer = ((c % 2) * 2 + (r % 2)) * 0.055 - 0.08;
-      const clamped = Math.max(0, Math.min(0.99, density + bayer));
-      const idx = Math.floor(clamped * RAMP.length);
-      rowChars.push(RAMP[idx]);
     }
 
-    lines.push(rowChars.join(""));
-  }
-
-  const putOverlay = (row: number, col: number, text: string) => {
-    if (row >= lines.length || row > maxRevealRow) return;
-    const arr = lines[row].split("");
-    for (let i = 0; i < text.length && col + i < COLS; i++) {
-      arr[col + i] = text[i];
+    // Subtle animated spotlight beam sweeping gently from camera lens (rows 17..21)
+    if (r >= 17 && r <= 20) {
+      const beamPhase = Math.floor((tick % 16) / 4);
+      const beamStart = 24 + (r - 17) * 2 + beamPhase;
+      if (beamStart < 40 && chars[beamStart] === " ") {
+        chars[beamStart] = ":";
+      }
+      if (beamStart + 3 < 42 && chars[beamStart + 3] === " ") {
+        chars[beamStart + 3] = ".";
+      }
     }
-    lines[row] = arr.join("");
-  };
 
-  if (maxRevealRow >= 2) {
-    putOverlay(1, 3, "+-- [01] IDEA -----> [02] STORYBOARD -----> [03] MOVING PICTURE --+");
-  }
-  if (maxRevealRow >= 19) {
-    const playStep = tick % 20;
-    const bar = "=".repeat(playStep) + ">" + ".".repeat(19 - playStep);
-    const frameNum = String((tick % 240) + 1).padStart(3, "0");
-    putOverlay(19, 3, `+-- [ ${bar} ]  FRM:${frameNum}  30FPS  9:16 --+`);
+    // Subtle water/asphalt shimmer in rows 23..24
+    if (r === 23 || r === 24) {
+      for (let c = 4; c < COLS - 4; c++) {
+        if ((c + tick + r * 3) % 13 === 0) {
+          chars[c] = chars[c] === ":" ? ";" : ":";
+        }
+      }
+    }
+
+    // Live REC dot & timecode on row 2
+    if (r === 2) {
+      const sec = Math.floor(tick / 6) % 60;
+      const frm = (tick * 5) % 30;
+      const tc = `00:00:${String(14 + sec).padStart(2, "0")}:${String(frm).padStart(2, "0")}`;
+      const recChar = tick % 6 < 3 ? "*" : "o";
+      const headerText = `${recChar} REC  ${tc}`;
+      for (let i = 0; i < headerText.length && 4 + i < COLS - 2; i++) {
+        chars[4 + i] = headerText[i];
+      }
+    }
+
+    // Live timeline progress bar on row 25
+    if (r === 25) {
+      const playStep = tick % 30;
+      const bar = "=".repeat(playStep) + ">" + ".".repeat(29 - playStep);
+      const frmStr = String((tick % 240) + 1).padStart(3, "0");
+      const barText = `[${bar}]   FRM:${frmStr}   30FPS   AUDIO:SYNCED`.padEnd(74, " ");
+      for (let i = 0; i < barText.length && 5 + i < COLS - 4; i++) {
+        chars[5 + i] = barText[i];
+      }
+    }
+
+    lines.push(chars.join(""));
   }
 
   return lines;
@@ -110,27 +120,42 @@ export const AsciiCinemaArt: React.FC = () => {
       const p = Math.min(1, frame / 14);
       setReveal(p);
       if (p >= 1) window.clearInterval(revealTimer);
-    }, 36);
+    }, 32);
 
-    const driftTimer = window.setInterval(() => {
-      setTick((t) => (t + 1) % 2400);
-    }, 150);
+    const animTimer = window.setInterval(() => {
+      setTick((t) => (t + 1) % 1800);
+    }, 160);
 
     return () => {
       window.clearInterval(revealTimer);
-      window.clearInterval(driftTimer);
+      window.clearInterval(animTimer);
     };
   }, []);
 
-  const lines = useMemo(() => buildPanoramicFrame(tick, reveal), [tick, reveal]);
+  const lines = useMemo(() => buildSceneFrame(tick, reveal), [tick, reveal]);
 
   return (
-    <figure className="ascii-pano-frame" aria-label="Panoramic ASCII landscape and film timeline">
-      <div className="ascii-frame-bar">
-        <span>FIG. 01 // TEXT-TO-MOTION FIELD</span>
-        <span>128x22 MONOSPACE MATRIX · 30FPS</span>
+    <figure className="mac-window" aria-label="macOS ASCII cinema scene preview">
+      <div className="mac-titlebar">
+        <div className="mac-traffic-lights" aria-hidden="true">
+          <span className="mac-dot mac-dot-close" />
+          <span className="mac-dot mac-dot-min" />
+          <span className="mac-dot mac-dot-max" />
+        </div>
+        <div className="mac-title">RinoShek — scene_01.mov</div>
+        <div className="mac-meta">9:16 // 1080x1920</div>
       </div>
-      <pre className="ascii-pano-canvas">{lines.join("\n")}</pre>
+
+      <div className="mac-ascii-body">
+        <pre className="mac-ascii-pre">{lines.join("\n")}</pre>
+      </div>
+
+      <div className="mac-statusbar">
+        <span>[01] PREMISE</span>
+        <span>[02] BEATS</span>
+        <span>[03] VOICE</span>
+        <span>[04] RENDER</span>
+      </div>
     </figure>
   );
 };
