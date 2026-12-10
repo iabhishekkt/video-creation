@@ -1,4 +1,4 @@
-import{n as e}from"./rolldown-runtime-Dl_DZoUm.js";import{ct as t,st as n,t as r}from"./vendor-react-c7Z96PV2.js";var i=e(t(),1),a=r(),o=n(),s=Object.defineProperty,c=(e,t)=>{for(var n in t)s(e,n,{get:t[n],enumerable:!0,configurable:!0,set:e=>t[n]=()=>e})};if(typeof i.createContext!=`function`)throw Error(`Remotion requires React.createContext, but it is "undefined".
+import{n as e}from"./rolldown-runtime-Dl_DZoUm.js";import{ot as t,st as n,t as r}from"./vendor-react-5uDNXl7e.js";var i=e(n(),1),a=r(),o=t(),s=Object.defineProperty,c=(e,t)=>{for(var n in t)s(e,n,{get:t[n],enumerable:!0,configurable:!0,set:e=>t[n]=()=>e})};if(typeof i.createContext!=`function`)throw Error(`Remotion requires React.createContext, but it is "undefined".
 If you are in a React Server Component, turn it into a client component by adding "use client" at the top of the file.
 
 Before:
