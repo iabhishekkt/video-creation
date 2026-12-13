@@ -1867,9 +1867,18 @@ export default async function handler(req, res) {
       sonia: "Kore",
     };
 
-    async function synthGeminiBeatPcm(text, voiceKey, expression, mood) {
+    function sanitizeTtsTranscript(raw) {
+      return String(raw || "")
+        .replace(/\*\*|\*/g, "")
+        .replace(/\[[^\]]{1,60}\]|\([^)]{1,60}\)/g, "")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    async function synthGeminiBeatPcm(text, voiceKey) {
       if (!keys.GEMINI_API_KEY) throw new Error("GEMINI_KEY_MISSING");
       const speaker = GEMINI_VOICE_MAP[String(voiceKey || "andrew").toLowerCase()] || "Charon";
+      const verbatimText = sanitizeTtsTranscript(text);
       let lastErr = "Gemini TTS failed";
       for (const ttsModel of GEMINI_TTS_MODELS) {
         try {
@@ -1879,15 +1888,7 @@ export default async function handler(req, res) {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
-                contents: [
-                  {
-                    parts: [
-                      {
-                        text: `Speak clearly in a gripping late-night storytelling tone (${expression || "suspicious"}, ${mood || "cold_cyan"}) with natural brief pauses between sentences: ${text}`,
-                      },
-                    ],
-                  },
-                ],
+                contents: [{ parts: [{ text: verbatimText }] }],
                 generationConfig: {
                   responseModalities: ["AUDIO"],
                   speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: speaker } } },
@@ -1909,11 +1910,37 @@ export default async function handler(req, res) {
           }
           const rawBuf = Buffer.from(inline.data, "base64");
           const mime = String(inline.mimeType || "").toLowerCase();
-          const pcm =
-            mime.includes("wav") && rawBuf.length > 44 && rawBuf.slice(0, 4).toString("ascii") === "RIFF"
-              ? rawBuf.slice(44)
-              : rawBuf;
-          return { pcm, model: ttsModel };
+          let sampleRate = 24000;
+          let channels = 1;
+          let pcm = rawBuf;
+          if (rawBuf.length > 44 && rawBuf.slice(0, 4).toString("ascii") === "RIFF") {
+            channels = Math.max(1, rawBuf.readUInt16LE(22));
+            sampleRate = Math.max(8000, rawBuf.readUInt32LE(24));
+            let pos = 12;
+            while (pos + 8 <= rawBuf.length) {
+              const chunkId = rawBuf.slice(pos, pos + 4).toString("ascii");
+              const chunkSize = rawBuf.readUInt32LE(pos + 4);
+              if (chunkId === "data") {
+                pcm = rawBuf.slice(pos + 8, Math.min(rawBuf.length, pos + 8 + chunkSize));
+                break;
+              }
+              pos += 8 + chunkSize + (chunkSize % 2);
+            }
+          } else {
+            const rateMatch = mime.match(/rate=(\d+)/);
+            if (rateMatch) sampleRate = Number(rateMatch[1]) || 24000;
+          }
+          if (channels === 2) {
+            const monoSamples = Math.floor(pcm.length / 4);
+            const mono = Buffer.alloc(monoSamples * 2);
+            for (let i = 0; i < monoSamples; i += 1) {
+              const l = pcm.readInt16LE(i * 4);
+              const r = pcm.readInt16LE(i * 4 + 2);
+              mono.writeInt16LE(Math.round((l + r) / 2), i * 2);
+            }
+            pcm = mono;
+          }
+          return { pcm, sampleRate, model: ttsModel };
         } catch (err) {
           lastErr = `${ttsModel}: ${err.message || "error"}`;
         }
@@ -1973,11 +2000,11 @@ export default async function handler(req, res) {
       if (!keys.GEMINI_API_KEY) {
         return sendError(res, 400, "GEMINI_KEY_NEEDED", "Add Gemini API key in API Keys to preview Cloud Neural TTS.");
       }
-      const { pcm } = await synthGeminiBeatPcm(String(body.text || ""), body.voice, "suspicious", "cold_cyan");
-      const wav = encodeWavFromPcm(pcm, 24000);
+      const { pcm, sampleRate } = await synthGeminiBeatPcm(String(body.text || ""), body.voice);
+      const wav = encodeWavFromPcm(pcm, sampleRate);
       return sendJson(res, 200, {
         audioUrl: `data:audio/wav;base64,${wav.toString("base64")}`,
-        durationSec: Number((pcm.length / 48000).toFixed(2)),
+        durationSec: Number((pcm.length / (sampleRate * 2)).toFixed(2)),
       });
     }
 
@@ -2034,25 +2061,23 @@ export default async function handler(req, res) {
       const beats = draft.beats || [];
       if (beats.length === 0) return sendError(res, 400, "NO_BEATS", "Add at least one beat before syncing audio.");
 
-      // 1-call TTS across entire episode (1 RPM / 1 RPD), then Groq Whisper word-level alignment (<1s).
+      // 1-call verbatim TTS across entire episode (1 RPM / 1 RPD), then Groq Whisper word-level alignment.
       const leadBeat = beats[0];
       const fullScript = beats
-        .map((b) => String(b.narration || "").trim())
+        .map((b) => sanitizeTtsTranscript(b.narration))
         .filter(Boolean)
-        .join(" ... ");
-      const { pcm: singlePcm, model: usedTtsModel } = await synthGeminiBeatPcm(
+        .join("\n\n");
+      const { pcm: singlePcm, sampleRate: ttsSampleRate, model: usedTtsModel } = await synthGeminiBeatPcm(
         fullScript,
-        leadBeat?.voice || ser.cast?.[leadBeat?.speakerCastId]?.voice || "andrew",
-        leadBeat?.expression,
-        leadBeat?.mood
+        leadBeat?.voice || ser.cast?.[leadBeat?.speakerCastId]?.voice || "andrew"
       );
 
       let combinedPcm = singlePcm;
-      let outRate = 24000;
-      const rawTotalSpeechSec = Math.max(1.0, combinedPcm.length / (outRate * 2));
+      let outRate = ttsSampleRate || 24000;
+      const rawTotalSpeechSec = Math.max(0.8, combinedPcm.length / (outRate * 2));
       if (combinedPcm.length > 2200000) {
         combinedPcm = downsamplePcmHalf(combinedPcm);
-        outRate = 12000;
+        outRate = Math.max(8000, Math.round(outRate / 2));
       }
       const wavBuf = encodeWavFromPcm(combinedPcm, outRate);
       const peaks = computeWaveformPeaks(combinedPcm, 140);
@@ -2066,43 +2091,61 @@ export default async function handler(req, res) {
 
       const fps = 30;
       const totalSpeechSec = rawTotalSpeechSec;
-      const beatWeights = beats.map((b) => Math.max(4, String(b.narration || "...").trim().length));
+      const beatWeights = beats.map((b) => Math.max(4, sanitizeTtsTranscript(b.narration).length));
       const sumWeights = Math.max(1, beatWeights.reduce((a, b) => a + b, 0));
 
       const words = [];
       const shots = [];
       const wWords = whisperRes.words || [];
-      let wIdx = 0;
+      let wCursor = 0;
       let cursorSec = 0;
+      let cumWeight = 0;
 
       for (let i = 0; i < beats.length; i += 1) {
         const b = beats[i];
         const fallbackBeatDur = totalSpeechSec * (beatWeights[i] / sumWeights);
-        const tokens = String(b.narration || "...").split(/\s+/).filter(Boolean);
+        cumWeight += beatWeights[i];
+        const expectedBeatEndSec = totalSpeechSec * (cumWeight / sumWeights);
+        const tokens = sanitizeTtsTranscript(b.narration).split(/\s+/).filter(Boolean);
+        const safeTokens = tokens.length > 0 ? tokens : ["..."];
         const hlSet = new Set((b.highlightWords || []).map((w) => String(w).toUpperCase().replace(/[.,;:!?]/g, "")));
         const beatWords = [];
 
         if (wWords.length > 0) {
-          let beatStartSec = null;
+          // Advance anchor index to near current timeline position so drifted beats re-sync
+          while (wCursor < wWords.length - 1 && Number(wWords[wCursor].end || 0) < cursorSec - 0.15) {
+            wCursor += 1;
+          }
+          const maxSearchSec = Math.min(totalSpeechSec, expectedBeatEndSec + 2.0);
+          let beatStartSec = cursorSec;
           let beatEndSec = cursorSec;
-          for (let ti = 0; ti < tokens.length; ti += 1) {
-            const tok = tokens[ti];
+          let matchedCount = 0;
+
+          for (let ti = 0; ti < safeTokens.length; ti += 1) {
+            const tok = safeTokens[ti];
             const nt = normTok(tok);
             let matched = null;
-            for (let look = 0; look < 6 && wIdx + look < wWords.length; look += 1) {
-              const cand = normTok(wWords[wIdx + look]?.word);
-              if (nt && cand && (cand === nt || cand.startsWith(nt) || nt.startsWith(cand))) {
-                matched = wWords[wIdx + look];
-                wIdx = wIdx + look + 1;
+            for (let k = wCursor; k < Math.min(wWords.length, wCursor + 12); k += 1) {
+              if (Number(wWords[k]?.start || 0) > maxSearchSec) break;
+              const cand = normTok(wWords[k]?.word);
+              if (nt && cand && (cand === nt || (nt.length >= 3 && (cand.startsWith(nt) || nt.startsWith(cand))))) {
+                matched = wWords[k];
+                wCursor = k + 1;
+                matchedCount += 1;
                 break;
               }
             }
-            const estStart = matched ? Number(matched.start || cursorSec) : Math.max(cursorSec, beatEndSec);
+            const fracRemaining = (safeTokens.length - ti) / Math.max(1, safeTokens.length);
+            const fallbackStart = Math.max(cursorSec, beatEndSec);
+            const estStart = matched ? Math.max(beatEndSec, Number(matched.start || fallbackStart)) : fallbackStart;
             const estEnd = matched
-              ? Math.max(estStart + 0.08, Number(matched.end || estStart + 0.2))
-              : Math.min(totalSpeechSec, estStart + fallbackBeatDur / Math.max(1, tokens.length));
-            if (beatStartSec === null) beatStartSec = estStart;
+              ? Math.max(estStart + 0.08, Number(matched.end || estStart + 0.18))
+              : Math.min(totalSpeechSec, estStart + fallbackBeatDur / Math.max(1, safeTokens.length));
+            if (ti === 0 && matched) beatStartSec = estStart;
             beatEndSec = Math.max(beatEndSec, estEnd);
+            if (!matched && ti === safeTokens.length - 1 && matchedCount === 0) {
+              beatEndSec = Math.max(beatStartSec + 0.4, Math.min(totalSpeechSec, expectedBeatEndSec));
+            }
             const sF = Math.round(estStart * fps);
             const eF = Math.max(sF + 2, Math.round(estEnd * fps));
             beatWords.push({
@@ -2114,25 +2157,26 @@ export default async function handler(req, res) {
               beatId: b.id || `b${i + 1}`,
               isHighlight: hlSet.has(tok.toUpperCase().replace(/[.,;:!?]/g, "")),
             });
+            void fracRemaining;
           }
-          cursorSec = Math.max(cursorSec + 0.35, beatEndSec);
+          cursorSec = Math.max(cursorSec + 0.3, beatEndSec);
         } else {
-          const totalChars = Math.max(1, tokens.reduce((n, t) => n + t.length + 1, 0));
-          let wCursor = cursorSec;
-          for (const tok of tokens) {
+          const totalChars = Math.max(1, safeTokens.reduce((n, t) => n + t.length + 1, 0));
+          let tCur = cursorSec;
+          for (const tok of safeTokens) {
             const wDur = fallbackBeatDur * ((tok.length + 1) / totalChars);
-            const sF = Math.round(wCursor * fps);
-            const eF = Math.max(sF + 2, Math.round((wCursor + wDur) * fps));
+            const sF = Math.round(tCur * fps);
+            const eF = Math.max(sF + 2, Math.round((tCur + wDur) * fps));
             beatWords.push({
               text: tok,
-              startSec: Number(wCursor.toFixed(3)),
-              endSec: Number((wCursor + wDur).toFixed(3)),
+              startSec: Number(tCur.toFixed(3)),
+              endSec: Number((tCur + wDur).toFixed(3)),
               startFrame: sF,
               endFrame: eF,
               beatId: b.id || `b${i + 1}`,
               isHighlight: hlSet.has(tok.toUpperCase().replace(/[.,;:!?]/g, "")),
             });
-            wCursor += wDur;
+            tCur += wDur;
           }
           cursorSec += fallbackBeatDur;
         }
@@ -2235,6 +2279,7 @@ export default async function handler(req, res) {
         progressText: `Synced ${beats.length} beats (${(totalFrames / fps).toFixed(1)}s) via ${usedTtsModel}${whisperRes.method === "groq_whisper" ? " + Whisper" : ""}`,
         modelsUsed: { voice: usedTtsModel, alignment: whisperRes.method },
         createdAt: nowIso(),
+        inlineAudioDataUrl: hasR2Config() ? undefined : `data:audio/wav;base64,${wavBuf.toString("base64")}`,
         vault: updatedVault,
       });
     }

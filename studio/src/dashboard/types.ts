@@ -272,6 +272,7 @@ export type BackgroundTaskItem = {
   modelsUsed: Record<string, string>;
   createdAt: string;
   finishedAt?: string | null;
+  inlineAudioDataUrl?: string;
   vault?: VaultState;
   result?: Record<string, unknown> | null;
   error?: string;
