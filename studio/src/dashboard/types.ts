@@ -210,6 +210,8 @@ export type VaultState = {
   updatedAt: string;
   undoDepth?: number;
   redoDepth?: number;
+  persistence?: "disk" | "upstash" | "ephemeral" | string;
+  mode?: "full" | "serverless" | string;
   accounts: VaultAccount[];
 };
 
@@ -256,6 +258,7 @@ export type BackgroundTaskItem = {
   modelsUsed: Record<string, string>;
   createdAt: string;
   finishedAt?: string | null;
+  vault?: VaultState;
   result?: Record<string, unknown> | null;
   error?: string;
 };

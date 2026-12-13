@@ -1,0 +1,23 @@
+# Exclude local heavy assets, environments, and runtime caches from Vercel uploads
+.venv/
+venv/
+node_modules/
+studio/node_modules/
+exports/
+vendor_repos/
+viral_studio/
+viral_director/
+director/
+claude-animated-shorts/
+walking-characters/
+fern_studio/work/
+fern_studio/backups/
+fern_studio/data/.auth_secret
+fern_studio/data/users.json
+fern_studio/data/vault_history.json
+fern_studio/data/jobs.json
+.env
+*.mp4
+*.mkv
+*.mov
+*.zip

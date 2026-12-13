@@ -23,10 +23,83 @@ export type AuthUser = {
   role: string;
 };
 
+export type BackendHealth = {
+  ok: boolean;
+  mode: "full" | "serverless" | string;
+  canRenderVideo?: boolean;
+  canGenerateAi?: boolean;
+  persistence?: string;
+  driveFolderId?: string;
+};
+
+const REMOTE_BACKEND_KEY = "rinoshek_remote_backend_url";
+const SESSION_KEYS_STORAGE = "rinoshek_session_keys";
+
+export function getRemoteBackendUrl(): string {
+  try {
+    const raw = (localStorage.getItem(REMOTE_BACKEND_KEY) || "").trim();
+    return raw.replace(/\/+$/, "");
+  } catch {
+    return "";
+  }
+}
+
+export function setRemoteBackendUrl(url: string): string {
+  const clean = (url || "").trim().replace(/\/+$/, "");
+  try {
+    if (clean) localStorage.setItem(REMOTE_BACKEND_KEY, clean);
+    else localStorage.removeItem(REMOTE_BACKEND_KEY);
+  } catch {
+    // ignore storage errors
+  }
+  return clean;
+}
+
+export function getSessionKeys(): Record<string, string> {
+  try {
+    const raw = localStorage.getItem(SESSION_KEYS_STORAGE);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+export function setSessionKeys(updates: Record<string, string>, clearKeys: string[] = []): void {
+  try {
+    const cur = getSessionKeys();
+    for (const [k, v] of Object.entries(updates || {})) {
+      const clean = String(v || "").trim();
+      if (clean) cur[k] = clean;
+    }
+    for (const k of clearKeys || []) {
+      delete cur[k];
+    }
+    localStorage.setItem(SESSION_KEYS_STORAGE, JSON.stringify(cur));
+  } catch {
+    // ignore
+  }
+}
+
+export function resolveApiUrl(url: string): string {
+  const base = getRemoteBackendUrl();
+  if (!base || !url.startsWith("/")) return url;
+  return `${base}${url}`;
+}
+
 async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
+  const sessionKeys = getSessionKeys();
+  const headers = new Headers(init?.headers || {});
+  if (sessionKeys.GEMINI_API_KEY && !headers.has("X-Gemini-Api-Key")) {
+    headers.set("X-Gemini-Api-Key", sessionKeys.GEMINI_API_KEY);
+  }
+  if (sessionKeys.GROQ_API_KEY && !headers.has("X-Groq-Api-Key")) {
+    headers.set("X-Groq-Api-Key", sessionKeys.GROQ_API_KEY);
+  }
   try {
-    res = await fetch(url, { credentials: "include", ...init });
+    res = await fetch(resolveApiUrl(url), { credentials: "include", ...init, headers });
   } catch (err) {
     throw new ApiError(
       "BACKEND_UNREACHABLE",
@@ -89,6 +162,8 @@ async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  getHealth: () => jsonReq<BackendHealth>("/api/health"),
+
   authMe: () =>
     jsonReq<{ authenticated: boolean; authRequired: boolean; user: AuthUser | null }>("/api/auth/me"),
 
@@ -173,11 +248,11 @@ export const api = {
       body: JSON.stringify(updates),
     }),
 
-  upsertCast: (accountId: string, seriesId: string, charDef: FernCharacterDef) =>
+  upsertCast: (accountId: string, seriesId: string, charDef: FernCharacterDef, seriesContext?: unknown) =>
     jsonReq<VaultState>(`/api/accounts/${accountId}/series/${seriesId}/cast`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(charDef),
+      body: JSON.stringify(seriesContext ? { ...charDef, seriesContext } : charDef),
     }),
 
   deleteCast: (accountId: string, seriesId: string, castId: string) =>
@@ -185,13 +260,13 @@ export const api = {
       method: "DELETE",
     }),
 
-  pitchDirections: (accountId: string, seriesId: string, viewerComment = "") =>
+  pitchDirections: (accountId: string, seriesId: string, viewerComment = "", seriesContext?: unknown) =>
     jsonReq<{ directions: PitchDirectionCard[]; provider: string; fallbackReason?: string; nextPartNumber: number }>(
       `/api/accounts/${accountId}/series/${seriesId}/pitch-directions`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ viewerComment }),
+        body: JSON.stringify({ viewerComment, ...(seriesContext ? { seriesContext } : {}) }),
       }
     ),
 
@@ -205,6 +280,7 @@ export const api = {
       toneMode?: string;
       promptNote?: string;
       beats?: BeatSpec[];
+      seriesContext?: unknown;
     }
   ) =>
     jsonReq<{
@@ -228,6 +304,7 @@ export const api = {
       preferProvider: string;
       endingMode?: string;
       targetEpisodeNumber?: number;
+      seriesContext?: unknown;
     }
   ) =>
     jsonReq<BackgroundTaskItem>(`/api/accounts/${accountId}/series/${seriesId}/tasks/writer`, {
@@ -250,6 +327,7 @@ export const api = {
       publishKit?: unknown;
       endingMode?: string;
       expectedVersion?: number;
+      seriesContext?: unknown;
     }
   ) =>
     jsonReq<{ vault: VaultState }>(`/api/accounts/${accountId}/series/${seriesId}/draft`, {

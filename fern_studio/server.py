@@ -96,6 +96,7 @@ _frontend_origins = [
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_frontend_origins,
+    allow_origin_regex=r"^https://.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -436,9 +437,15 @@ def api_test_settings_key(req: TestKeyReq):
 
 @app.get("/api/health")
 def api_health():
+    env = load_env()
     return {
         "ok": True,
         "service": "fern_studio",
+        "mode": "full",
+        "canRenderVideo": True,
+        "canGenerateAi": bool((env.get("GEMINI_API_KEY") or "").strip() or (env.get("GROQ_API_KEY") or "").strip()),
+        "persistence": "disk",
+        "driveFolderId": (env.get("RINOSHEK_DRIVE_FOLDER_ID") or "").strip(),
         "dashboardBuilt": os.path.isfile(os.path.join(DASHBOARD_DIST_DIR, "index.html")),
         "authRequired": is_auth_required(),
     }
@@ -501,6 +508,8 @@ def api_get_vault(request: Request, seriesId: str = "", _user: Dict[str, str] = 
         return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
     v["undoDepth"] = u
     v["redoDepth"] = r
+    v["persistence"] = "disk"
+    v["mode"] = "full"
     return JSONResponse(content=v, headers={"ETag": etag, "Cache-Control": "no-cache"})
 
 

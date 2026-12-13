@@ -3,7 +3,13 @@
   "installCommand": "npm --prefix studio install",
   "buildCommand": "npm --prefix studio run build",
   "outputDirectory": "studio/dist-dashboard",
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 60
+    }
+  },
   "rewrites": [
+    { "source": "/api/:path*", "destination": "/api/index.mjs?__path=:path*" },
     { "source": "/((?!api/|assets/|fern_assets/|prev_climax/|fonts/|.*\\..*).*)", "destination": "/index.html" }
   ]
 }
