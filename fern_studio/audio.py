@@ -358,49 +358,97 @@ def _gemini_tts_beat(
     expression: str = "suspicious",
     mood: str = "cold_cyan",
 ) -> bool:
-    """Synthesize a single beat via gemini-2.5-flash-preview-tts if user selects Pro Voice."""
+    """Synthesize a single beat via Gemini 3.8 Interactions (speech_metadata.style) or 2.5 TTS."""
     env = load_env()
     api_key = env.get("GEMINI_API_KEY", "").strip()
     if not api_key:
         return False
     speaker = GEMINI_SPEAKER_MAP.get(voice_key, "Charon")
     clean_text = re.sub(r"\[[^\]]{1,60}\]|\([^)]{1,60}\)", "", text or "").strip()
-    payload = {
-        "contents": [
-            {
-                "parts": [
+    verbatim = clean_text or text
+    style_hint = (
+        "Deep, gravelly intense late-night thriller storytelling with urgent dramatic tension"
+        if "crimson" in str(mood).lower()
+        else "Deep, commanding hushed thriller storyteller voice, low resonant tone, taut gripping suspense"
+    )
+    import base64
+
+    audio_bytes = b""
+    mime = ""
+    # 1. Try Gemini 3.8 Interactions API with silent speech_metadata.style control
+    for tts_model in ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"):
+        try:
+            inter_payload = {
+                "model": tts_model,
+                "input": [
                     {
-                        "text": clean_text or text,
+                        "type": "user_input",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": verbatim,
+                                "annotations": [{"type": "speech_metadata", "style": style_hint}],
+                            }
+                        ],
                     }
-                ]
+                ],
+                "response_format": {"type": "audio"},
+                "generation_config": {"speech_config": [{"voice": speaker}]},
             }
-        ],
-        "generationConfig": {
-            "responseModalities": ["AUDIO"],
-            "speechConfig": {
-                "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": speaker}}
-            },
-        },
-    }
-    try:
-        resp = None
-        for tts_model in ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"):
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{tts_model}:generateContent"
-            cand = requests.post(url, params={"key": api_key}, json=payload, timeout=60)
+            cand = requests.post(
+                "https://generativelanguage.googleapis.com/v1beta/interactions",
+                headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
+                json=inter_payload,
+                timeout=60,
+            )
             if cand.status_code == 200:
-                resp = cand
-                break
-        if resp is None or resp.status_code != 200:
+                idata = cand.json()
+                b64 = (idata.get("output_audio") or {}).get("data")
+                if not b64:
+                    for step in idata.get("steps") or []:
+                        if step.get("type") == "model_output":
+                            for c in step.get("content") or []:
+                                if c.get("type") == "audio" and c.get("data"):
+                                    b64 = c["data"]
+                                    mime = c.get("mime_type", "audio/wav")
+                if b64:
+                    audio_bytes = base64.b64decode(b64)
+                    mime = mime or "audio/wav"
+                    break
+        except Exception:
+            pass
+
+    # 2. Fallback to generateContent (strictly verbatim text — never spoken stage directions)
+    if not audio_bytes:
+        payload = {
+            "contents": [{"parts": [{"text": verbatim}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": speaker}}},
+            },
+        }
+        try:
+            resp = None
+            for tts_model in ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"):
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{tts_model}:generateContent"
+                cand = requests.post(url, params={"key": api_key}, json=payload, timeout=60)
+                if cand.status_code == 200:
+                    resp = cand
+                    break
+            if resp is None or resp.status_code != 200:
+                return False
+            data = resp.json()
+            part = data["candidates"][0]["content"]["parts"][0]["inlineData"]
+            audio_bytes = base64.b64decode(part["data"])
+            mime = part.get("mimeType", "")
+        except Exception:
             return False
-        data = resp.json()
-        part = data["candidates"][0]["content"]["parts"][0]["inlineData"]
-        import base64
-        audio_bytes = base64.b64decode(part["data"])
-        mime = part.get("mimeType", "")
+
+    try:
         raw_path = out_raw_pcm_or_wav + ".raw"
         with open(raw_path, "wb") as f:
             f.write(audio_bytes)
-        if "L16" in mime or "pcm" in mime.lower():
+        if ("L16" in mime or "pcm" in mime.lower()) and audio_bytes[:4] != b"RIFF":
             subprocess.run(
                 ["ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", "24000", "-ac", "1", "-i", raw_path,
                  "-ar", str(dsp.SR), "-ac", "1", "-c:a", "pcm_s24le", out_raw_pcm_or_wav],

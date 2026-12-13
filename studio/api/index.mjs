@@ -742,27 +742,40 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
     const hl = Array.isArray(rb?.highlightWords) && rb.highlightWords.length > 0
       ? rb.highlightWords.slice(0, 4).map((x) => String(x).toUpperCase())
       : toks;
+    const rawPresent = Array.isArray(rb?.presentCastIds)
+      ? rb.presentCastIds.filter((id) => ser.cast?.[id])
+      : [];
+    const leadCastId = rawPresent[0] || (cid !== "narrator" && ser.cast?.[cid] ? cid : castIds[0] || "subject_01");
+    const secondCastId = rawPresent[1] && rawPresent[1] !== leadCastId ? rawPresent[1] : null;
+    const presentCastIds = secondCastId ? [leadCastId, secondCastId] : [leadCastId];
+    const resolvedActors =
+      Array.isArray(rb?.actors) && rb.actors.length > 0
+        ? rb.actors
+        : [
+            { castId: leadCastId, startPos: [0, 0, -4.6], facingDeg: 0, mode: "stand", expression: rb?.expression || "suspicious" },
+            ...(secondCastId
+              ? [{ castId: secondCastId, startPos: [1.4, 0, -4.8], facingDeg: 180, mode: "stand", expression: "focused" }]
+              : []),
+          ];
 
     return {
       id: String(rb?.id || `b${idx + 1}`),
       narration,
-      speakerCastId: cid,
-      voice: ser.cast?.[cid]?.voice || rb?.voice || defaultVoice,
+      speakerCastId: leadCastId,
+      voice: ser.cast?.[leadCastId]?.voice || rb?.voice || defaultVoice,
       set: sKind,
       mood,
       cameraPreset: DEFAULT_CAMERAS.includes(rb?.cameraPreset) ? rb.cameraPreset : DEFAULT_CAMERAS[idx % DEFAULT_CAMERAS.length],
       visualType: vType,
       expression: rb?.expression || (idx === 0 ? "shocked" : "suspicious"),
-      framing: rb?.framing || (idx % 2 === 0 ? "medium" : "closeup"),
+      framing: rb?.framing || (secondCastId ? "two_shot" : idx % 2 === 0 ? "medium" : "closeup"),
       sfxTrigger: rb?.sfxTrigger || (vType === "editorial_card" ? "stamp_thud" : idx === 0 ? "shutter" : "radar_ping"),
       roomTone: "subway_hum",
       pauseAfterMs: idx === split.length - 2 ? 220 : 95,
       hudLeft: String(rb?.hudLeft || sKind.replace(/_/g, " ").toUpperCase()).slice(0, 24),
       hudRight: String(rb?.hudRight || (isLast ? "DECIDE" : `PART ${ser.activeDraft?.episodeNumber || 1}`)).slice(0, 16),
       highlightWords: hl,
-      actors: Array.isArray(rb?.actors) && rb.actors.length > 0
-        ? rb.actors
-        : [{ castId: cid === "narrator" ? castIds[0] || "subject_01" : cid, startPos: [0, 0, -4.6], facingDeg: 0, mode: "stand", expression: rb?.expression || "suspicious" }],
+      actors: resolvedActors,
       editorialCard: rb?.editorialCard || (vType === "editorial_card" ? {
         eyebrow: `PART ${String(ser.activeDraft?.episodeNumber || 1).padStart(2, "0")}`,
         headline: narration.split(/\s+/).slice(0, 5).join(" ").toUpperCase(),
@@ -793,7 +806,7 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
       shotGroupId: String(rb?.shotGroupId || `sg_${Math.floor(idx / 2) + 1}`),
       scenePrompt: String(rb?.scenePrompt || `${ser.genreTone || "Cinematic vertical film frame"} — ${narration}`).slice(0, 280),
       sceneAssetUrl: rb?.sceneAssetUrl || "",
-      presentCastIds: Array.isArray(rb?.presentCastIds) ? rb.presentCastIds : [cid === "narrator" ? castIds[0] || "subject_01" : cid],
+      presentCastIds,
       castMutations: Array.isArray(rb?.castMutations) ? rb.castMutations : [],
       cameraMotion: CAMERA_MOTIONS.includes(rb?.cameraMotion) ? rb.cameraMotion : idx === 0 ? "crash_zoom" : idx % 2 === 0 ? "slow_push" : "pan_left",
       moodGrade: String(rb?.moodGrade || (mood === "crimson_alert" ? "crimson_alert" : mood === "amber_noir" ? "mythic_gold" : "noir_cyan")),
@@ -1555,7 +1568,12 @@ export default async function handler(req, res) {
             {
               id: "char_id",
               name: "Character Name",
+              role: "Lead|Antagonist|Witness",
               voiceId: "andrew|christopher|aria|guy|ryan",
+              coatColor: "#1e293b|#7f1d1d|#1e3a5f|#312e81",
+              outfitStyle: "trench_coat|hoodie|blazer_tie|utility_vest|puffer_jacket",
+              hairStyle: "slick_back|bob_cut|messy_crop|ponytail|buzz",
+              eyewear: "none|wire_glasses|noir_shades",
               baseAppearance: "Concise physical look + outfit + 2D bold-ink graphic art style",
               activeVisualTraits: ["initial_trait"],
             },
@@ -1566,8 +1584,11 @@ export default async function handler(req, res) {
               narration: "7-13 spoken words (Frame-0 hook in Beat 1)",
               visualMode: "generated_scene|phone_ui|kinetic_stamp|choice_split",
               shotGroupId: "sg_1 (reuse across consecutive beats sharing the same room/angle!)",
-              scenePrompt: "When generated_scene: exact 9:16 vertical composition, lighting, props, action",
+              scenePrompt: "When generated_scene: exact 9:16 vertical composition, character framing, lighting, props, action",
               presentCastIds: ["char_id"],
+              speakerCastId: "char_id",
+              expression: "shocked|suspicious|panicked|focused|guilty|determined",
+              framing: "closeup|medium|two_shot|over_shoulder",
               castMutations: [{ castId: "char_id", addTraits: ["wet_hair"], removeTraits: [] }],
               cameraMotion: "slow_push|crash_zoom|pan_left|handheld_shake|static_cut",
               moodGrade: "noir_cyan|mythic_gold|harsh_fluorescent|pastel_comedy|crimson_alert",
@@ -1586,29 +1607,47 @@ export default async function handler(req, res) {
       });
 
       const sysP =
-        "You are RinoShek's 4-Stage Viral Reels Showrunner. Create script-born characters in dynamicCast and tailor every beat's visualMode (never force unrelated stories into generic subway rooms). Group consecutive same-angle scene beats with the same shotGroupId (target 4-6 unique shotGroups). Enforce Frame-0 stakes under 10 words, 7-13 spoken words/beat, natural spoken English. Output strict JSON.";
+        "You are RinoShek's 4-Stage Viral Reels Showrunner. Create 1-3 distinct script-born characters in dynamicCast (with unique outfitStyle, hairStyle, coatColor, voiceId, baseAppearance) and tailor every beat's visualMode + presentCastIds + speakerCastId so characters are always active in the reel. Group consecutive same-angle scene beats with the same shotGroupId (target 4-6 unique shotGroups). Enforce Frame-0 stakes under 10 words, 7-13 spoken words/beat, natural spoken English. Output strict JSON.";
 
       const ai = await callBestJson({ prompt, systemInstruction: sysP, keys, temperature: 0.6 });
       const gen = ai.data || {};
+      const CAST_DEFAULTS = [
+        { coat: "#1e293b", trouser: "#0f172a", skin: "#e2b698", accent: "#38bdf8", outfit: "trench_coat", hair: "slick_back", eye: "none" },
+        { coat: "#7f1d1d", trouser: "#18181b", skin: "#d6a485", accent: "#f87171", outfit: "blazer_tie", hair: "bob_cut", eye: "wire_glasses" },
+        { coat: "#1e3a5f", trouser: "#111827", skin: "#f0c8a8", accent: "#a78bfa", outfit: "hoodie", hair: "messy_crop", eye: "none" },
+        { coat: "#312e81", trouser: "#09090b", skin: "#c99776", accent: "#fbbf24", outfit: "utility_vest", hair: "ponytail", eye: "noir_shades" },
+      ];
       if (Array.isArray(gen.dynamicCast) && gen.dynamicCast.length > 0) {
-        ser.cast = ser.cast || {};
-        for (const dc of gen.dynamicCast.slice(0, 4)) {
-          if (!dc || !dc.name) continue;
+        const prevCast = ser.cast || {};
+        const hasOnlyPlaceholder =
+          Object.keys(prevCast).length <= 1 && Boolean(prevCast.subject_01) && !gen.dynamicCast.some((c) => c?.id === "subject_01");
+        ser.cast = hasOnlyPlaceholder ? {} : { ...prevCast };
+        gen.dynamicCast.slice(0, 4).forEach((dc, ci) => {
+          if (!dc || !dc.name) return;
           const cid = slugId(dc.id || dc.name, "cast");
-          const prev = ser.cast[cid] || {};
+          const prev = prevCast[cid] || {};
+          const pal = CAST_DEFAULTS[ci % CAST_DEFAULTS.length];
           ser.cast[cid] = {
             id: cid,
             name: String(dc.name).slice(0, 32),
             role: String(dc.role || prev.role || "Lead"),
-            coatColor: prev.coatColor || "#1e293b",
-            trouserColor: prev.trouserColor || "#131924",
-            skinTone: prev.skinTone || "#e2b698",
-            voice: String(dc.voiceId || prev.voice || acc?.defaultVoice || "andrew"),
+            coatColor: /^#[0-9a-f]{6}$/i.test(String(dc.coatColor || "")) ? dc.coatColor : prev.coatColor || pal.coat,
+            trouserColor: prev.trouserColor || pal.trouser,
+            skinTone: prev.skinTone || pal.skin,
+            accentColor: prev.accentColor || pal.accent,
+            hairStyle: prev.hairStyle || dc.hairStyle || pal.hair,
+            eyewear: prev.eyewear || dc.eyewear || pal.eye,
+            outfitStyle: prev.outfitStyle || dc.outfitStyle || pal.outfit,
+            faceStyle: prev.faceStyle || "minimal_eyes",
+            headgear: prev.headgear || "none",
+            accessory: prev.accessory || "none",
+            heightScale: prev.heightScale || 1,
+            voice: String(dc.voiceId || prev.voice || acc?.defaultVoice || (ci === 1 ? "aria" : "andrew")),
             baseAppearance: String(dc.baseAppearance || prev.baseAppearance || "").slice(0, 220),
             referenceImageUrl: prev.referenceImageUrl || "",
             activeVisualTraits: Array.isArray(dc.activeVisualTraits) ? dc.activeVisualTraits.slice(0, 8) : prev.activeVisualTraits || [],
           };
-        }
+        });
       }
       const fallbackRawBeats = [
         { narration: String(body.topicHint || ser.premise || "Every Tuesday at 2:14 AM, Platform B2 cameras freeze.").split(/\s+/).slice(0, 12).join(" "), visualType: "scene_2d", set: ser.defaultSet || "subway_corridor", mood: "cold_cyan" },
@@ -1863,9 +1902,20 @@ export default async function handler(req, res) {
       jenny: "Aoede",
       guy: "Orus",
       ryan: "Puck",
-      davis: "Charon",
+      davis: "Algenib",
       sonia: "Kore",
     };
+
+    function getActingStyleForMood(mood) {
+      const m = String(mood || "").toLowerCase();
+      if (m.includes("crimson") || m.includes("alert")) {
+        return "Deep, gravelly intense late-night thriller storytelling with urgent dramatic tension and crisp pacing";
+      }
+      if (m.includes("amber") || m.includes("gold") || m.includes("noir")) {
+        return "Deep, smoky resonant baritone narration with gripping noir suspense and slow ominous weight";
+      }
+      return "Deep, commanding hushed thriller storyteller voice, low resonant tone, taut gripping suspense and clean pauses";
+    }
 
     function sanitizeTtsTranscript(raw) {
       return String(raw || "")
@@ -1875,12 +1925,101 @@ export default async function handler(req, res) {
         .trim();
     }
 
-    async function synthGeminiBeatPcm(text, voiceKey) {
+    function decodeAudioBytesToPcm(rawBuf, mime = "") {
+      let sampleRate = 24000;
+      let channels = 1;
+      let pcm = rawBuf;
+      if (rawBuf.length > 44 && rawBuf.slice(0, 4).toString("ascii") === "RIFF") {
+        channels = Math.max(1, rawBuf.readUInt16LE(22));
+        sampleRate = Math.max(8000, rawBuf.readUInt32LE(24));
+        let pos = 12;
+        while (pos + 8 <= rawBuf.length) {
+          const chunkId = rawBuf.slice(pos, pos + 4).toString("ascii");
+          const chunkSize = rawBuf.readUInt32LE(pos + 4);
+          if (chunkId === "data") {
+            pcm = rawBuf.slice(pos + 8, Math.min(rawBuf.length, pos + 8 + chunkSize));
+            break;
+          }
+          pos += 8 + chunkSize + (chunkSize % 2);
+        }
+      } else {
+        const rateMatch = String(mime || "").toLowerCase().match(/rate=(\d+)/);
+        if (rateMatch) sampleRate = Number(rateMatch[1]) || 24000;
+      }
+      if (channels === 2) {
+        const monoSamples = Math.floor(pcm.length / 4);
+        const mono = Buffer.alloc(monoSamples * 2);
+        for (let i = 0; i < monoSamples; i += 1) {
+          const l = pcm.readInt16LE(i * 4);
+          const r = pcm.readInt16LE(i * 4 + 2);
+          mono.writeInt16LE(Math.round((l + r) / 2), i * 2);
+        }
+        pcm = mono;
+      }
+      return { pcm, sampleRate };
+    }
+
+    async function synthGeminiBeatPcm(text, voiceKey, actingStyle = "") {
       if (!keys.GEMINI_API_KEY) throw new Error("GEMINI_KEY_MISSING");
       const speaker = GEMINI_VOICE_MAP[String(voiceKey || "andrew").toLowerCase()] || "Charon";
       const verbatimText = sanitizeTtsTranscript(text);
+      const stylePrompt = actingStyle || getActingStyleForMood("cold_cyan");
       let lastErr = "Gemini TTS failed";
       for (const ttsModel of GEMINI_TTS_MODELS) {
+        // Gemini 3.8 TTS supports controllable speech_metadata.style over /v1beta/interactions without speaking directions aloud
+        if (ttsModel.startsWith("gemini-3.8")) {
+          try {
+            const interResp = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": keys.GEMINI_API_KEY,
+              },
+              body: JSON.stringify({
+                model: ttsModel,
+                input: [
+                  {
+                    type: "user_input",
+                    content: [
+                      {
+                        type: "text",
+                        text: verbatimText,
+                        annotations: [{ type: "speech_metadata", style: stylePrompt }],
+                      },
+                    ],
+                  },
+                ],
+                response_format: { type: "audio" },
+                generation_config: {
+                  speech_config: [{ voice: speaker }],
+                },
+              }),
+              signal: AbortSignal.timeout(45000),
+            });
+            if (interResp.ok) {
+              const idata = await interResp.json();
+              const stepAudio = (idata?.steps || [])
+                .filter((s) => s?.type === "model_output")
+                .flatMap((s) => s?.content || [])
+                .filter((c) => c?.type === "audio" && c?.data)
+                .pop();
+              const b64 = idata?.output_audio?.data || stepAudio?.data;
+              if (b64) {
+                const rawBuf = Buffer.from(b64, "base64");
+                const decoded = decodeAudioBytesToPcm(rawBuf, stepAudio?.mime_type || "audio/wav");
+                return { ...decoded, model: ttsModel };
+              }
+            } else {
+              const errTxt = await interResp.text().catch(() => "");
+              lastErr = `${ttsModel} interactions HTTP ${interResp.status}${errTxt ? `: ${errTxt.slice(0, 90)}` : ""}`;
+              LAST_MODEL_FALLBACKS.push(lastErr);
+            }
+          } catch (err) {
+            lastErr = `${ttsModel} interactions: ${err.message || "error"}`;
+          }
+        }
+
+        // Standard generateContent fallback (strictly verbatim text — never stage directions)
         try {
           const resp = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
@@ -1909,38 +2048,8 @@ export default async function handler(req, res) {
             continue;
           }
           const rawBuf = Buffer.from(inline.data, "base64");
-          const mime = String(inline.mimeType || "").toLowerCase();
-          let sampleRate = 24000;
-          let channels = 1;
-          let pcm = rawBuf;
-          if (rawBuf.length > 44 && rawBuf.slice(0, 4).toString("ascii") === "RIFF") {
-            channels = Math.max(1, rawBuf.readUInt16LE(22));
-            sampleRate = Math.max(8000, rawBuf.readUInt32LE(24));
-            let pos = 12;
-            while (pos + 8 <= rawBuf.length) {
-              const chunkId = rawBuf.slice(pos, pos + 4).toString("ascii");
-              const chunkSize = rawBuf.readUInt32LE(pos + 4);
-              if (chunkId === "data") {
-                pcm = rawBuf.slice(pos + 8, Math.min(rawBuf.length, pos + 8 + chunkSize));
-                break;
-              }
-              pos += 8 + chunkSize + (chunkSize % 2);
-            }
-          } else {
-            const rateMatch = mime.match(/rate=(\d+)/);
-            if (rateMatch) sampleRate = Number(rateMatch[1]) || 24000;
-          }
-          if (channels === 2) {
-            const monoSamples = Math.floor(pcm.length / 4);
-            const mono = Buffer.alloc(monoSamples * 2);
-            for (let i = 0; i < monoSamples; i += 1) {
-              const l = pcm.readInt16LE(i * 4);
-              const r = pcm.readInt16LE(i * 4 + 2);
-              mono.writeInt16LE(Math.round((l + r) / 2), i * 2);
-            }
-            pcm = mono;
-          }
-          return { pcm, sampleRate, model: ttsModel };
+          const decoded = decodeAudioBytesToPcm(rawBuf, inline.mimeType || "");
+          return { ...decoded, model: ttsModel };
         } catch (err) {
           lastErr = `${ttsModel}: ${err.message || "error"}`;
         }
@@ -2000,7 +2109,11 @@ export default async function handler(req, res) {
       if (!keys.GEMINI_API_KEY) {
         return sendError(res, 400, "GEMINI_KEY_NEEDED", "Add Gemini API key in API Keys to preview Cloud Neural TTS.");
       }
-      const { pcm, sampleRate } = await synthGeminiBeatPcm(String(body.text || ""), body.voice);
+      const { pcm, sampleRate } = await synthGeminiBeatPcm(
+        String(body.text || ""),
+        body.voice,
+        getActingStyleForMood(body.mood || "cold_cyan")
+      );
       const wav = encodeWavFromPcm(pcm, sampleRate);
       return sendJson(res, 200, {
         audioUrl: `data:audio/wav;base64,${wav.toString("base64")}`,
@@ -2069,7 +2182,8 @@ export default async function handler(req, res) {
         .join("\n\n");
       const { pcm: singlePcm, sampleRate: ttsSampleRate, model: usedTtsModel } = await synthGeminiBeatPcm(
         fullScript,
-        leadBeat?.voice || ser.cast?.[leadBeat?.speakerCastId]?.voice || "andrew"
+        leadBeat?.voice || ser.cast?.[leadBeat?.speakerCastId]?.voice || "andrew",
+        getActingStyleForMood(leadBeat?.moodGrade || leadBeat?.mood || ser.defaultMood)
       );
 
       let combinedPcm = singlePcm;
@@ -2399,23 +2513,53 @@ export default async function handler(req, res) {
 
       const entries = Array.from(groupPrompts.entries());
       const urlByGroup = new Map();
+      const inlineImages = {};
       let generatedCount = 0;
       let usedModel = GEMINI_IMAGE_MODELS[0];
+      const partialErrors = [];
+
+      // First ensure up to 2 dynamic cast characters have a consistent visual reference portrait if missing
+      const castEntries = Object.entries(ser.cast || {}).slice(0, 2);
+      for (const [cid, c] of castEntries) {
+        if ((!c.referenceImageUrl || body.forceRegenerate) && (c.baseAppearance || c.name)) {
+          try {
+            const pPrompt = `Vertical stylized 2D bold-ink graphic character sheet portrait, neutral dark backdrop, zero text or labels. Character: ${c.name} (${c.role || "Lead"}). Look: ${c.baseAppearance || `${c.coatColor || ""} ${c.outfitStyle || "coat"}`}. Series aesthetic: ${ser.genreTone || "editorial noir"}.`;
+            const pOut = await generateShotPng(pPrompt);
+            usedModel = pOut.model;
+            const ext = pOut.mime.includes("jpeg") ? "jpg" : "png";
+            const url = await uploadMediaObject(`cast/${ser.id}_${cid}_${crypto.randomBytes(2).toString("hex")}.${ext}`, pOut.buf, pOut.mime);
+            c.referenceImageUrl = url;
+            if (!hasR2Config()) inlineImages[url] = `data:${pOut.mime};base64,${pOut.buf.toString("base64")}`;
+            generatedCount += 1;
+          } catch (e) {
+            partialErrors.push(`cast_${cid}:${e?.message || "err"}`);
+          }
+        }
+      }
 
       for (let i = 0; i < entries.length; i += 3) {
         const chunk = entries.slice(i, i + 3);
-        const results = await Promise.all(
+        const results = await Promise.allSettled(
           chunk.map(async ([sg, info]) => {
             if (info.existingUrl && !body.forceRegenerate) return [sg, info.existingUrl];
             const out = await generateShotPng(info.prompt);
             usedModel = out.model;
             const ext = out.mime.includes("jpeg") ? "jpg" : "png";
             const url = await uploadMediaObject(`scenes/${ser.id}_${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`, out.buf, out.mime);
+            if (!hasR2Config()) inlineImages[url] = `data:${out.mime};base64,${out.buf.toString("base64")}`;
             generatedCount += 1;
             return [sg, url];
           })
         );
-        for (const [sg, url] of results) urlByGroup.set(sg, url);
+        for (let rIdx = 0; rIdx < results.length; rIdx += 1) {
+          const r = results[rIdx];
+          if (r.status === "fulfilled") {
+            const [sg, url] = r.value;
+            urlByGroup.set(sg, url);
+          } else {
+            partialErrors.push(`${chunk[rIdx][0]}:${r.reason?.message || "err"}`);
+          }
+        }
       }
 
       for (let i = 0; i < beats.length; i += 1) {
@@ -2429,10 +2573,20 @@ export default async function handler(req, res) {
       draft.version = Number(draft.version || 1) + 1;
       v.vaultRevision = Number(v.vaultRevision || 1) + 1;
       await persistVault(v);
+      if (generatedCount === 0 && entries.length > 0 && partialErrors.length > 0) {
+        return sendError(
+          res,
+          502,
+          "IMAGE_GENERATION_UNAVAILABLE",
+          `Could not generate scene images (${partialErrors[0]}). Live animated 2D character puppets remain active in Storyboard.`
+        );
+      }
       return sendJson(res, 200, {
         vault: await loadVault(seriesId),
         generatedCount,
         shotGroups: entries.length,
+        inlineImages: Object.keys(inlineImages).length > 0 ? inlineImages : undefined,
+        partialErrors: partialErrors.length > 0 ? partialErrors : undefined,
         provider: usedModel,
       });
     }

@@ -738,6 +738,36 @@ export const App: React.FC = () => {
     refreshVault(serId);
   };
 
+  const runGenerateVisuals = async (
+    targetAcc: VaultAccount,
+    targetSer: VaultSeries,
+    opts?: { silent?: boolean }
+  ) => {
+    try {
+      const res = await api.generateVisuals(targetAcc.id, targetSer.id, {
+        ...targetSer,
+        accountHandle: targetAcc.handle,
+        platform: targetAcc.platform,
+      });
+      if (res.inlineImages) {
+        const nextEntries: Record<string, string> = {};
+        for (const [imgKey, dataUrl] of Object.entries(res.inlineImages)) {
+          await cacheMediaBlobUrl(imgKey, dataUrl);
+          nextEntries[imgKey] = (await getCachedMediaObjectUrl(imgKey)) || dataUrl;
+        }
+        if (Object.keys(nextEntries).length > 0) {
+          setCachedAudioUrls((prev) => ({ ...prev, ...nextEntries }));
+        }
+      }
+      if (res.vault) commitVaultState(res.vault);
+      setToast(`Synced ${res.generatedCount} character & scene frames across ${res.shotGroups} shots (${res.provider})`);
+    } catch (e) {
+      if (!opts?.silent) {
+        setToast((e as Error).message);
+      }
+    }
+  };
+
   const handleStartWriter = async (opts: {
     topicHint: string;
     viewerComment: string;
@@ -761,7 +791,12 @@ export const App: React.FC = () => {
         if (fb && fb.includes("missing_gemini_key")) {
           setToast("Draft built with starter beats — add a free Gemini API key in API Keys for custom AI scripts.");
         } else {
-          setToast(job.progressText || "Episode script ready — open Storyboard to preview!");
+          setToast(job.progressText || "Episode script ready — generating character visuals...");
+          const matchedAcc = job.vault.accounts.find((a) => a.id === activeAccount.id) || activeAccount;
+          const matchedSer = matchedAcc.series.find((s) => s.id === activeSeries.id);
+          if (matchedSer) {
+            void runGenerateVisuals(matchedAcc, matchedSer, { silent: true });
+          }
         }
         return;
       }
@@ -901,25 +936,54 @@ export const App: React.FC = () => {
 
   const rawManifest: FernManT | undefined = activeSeries?.activeDraft?.manifest;
   useEffect(() => {
-    const key = rawManifest?.audioMixFile;
-    if (!key || !key.startsWith("/api/media/") || cachedAudioUrls[key]) return;
+    const mediaKeys = new Set<string>();
+    if (rawManifest?.audioMixFile?.startsWith("/api/media/")) mediaKeys.add(rawManifest.audioMixFile);
+    for (const s of rawManifest?.shots || []) {
+      if (s.sceneAssetUrl?.startsWith("/api/media/")) mediaKeys.add(s.sceneAssetUrl);
+    }
+    for (const c of Object.values(rawManifest?.cast || {})) {
+      if (c.referenceImageUrl?.startsWith("/api/media/")) mediaKeys.add(c.referenceImageUrl);
+    }
+    const pending = Array.from(mediaKeys).filter((k) => !cachedAudioUrls[k]);
+    if (pending.length === 0) return;
     let alive = true;
-    getCachedMediaObjectUrl(key).then((blobUrl) => {
-      if (alive && blobUrl) {
-        setCachedAudioUrls((prev) => ({ ...prev, [key]: blobUrl }));
+    Promise.all(
+      pending.map(async (k) => {
+        const blobUrl = await getCachedMediaObjectUrl(k);
+        return [k, blobUrl] as const;
+      })
+    ).then((pairs) => {
+      if (!alive) return;
+      const found: Record<string, string> = {};
+      for (const [k, blobUrl] of pairs) {
+        if (blobUrl) found[k] = blobUrl;
+      }
+      if (Object.keys(found).length > 0) {
+        setCachedAudioUrls((prev) => ({ ...prev, ...found }));
       }
     });
     return () => {
       alive = false;
     };
-  }, [rawManifest?.audioMixFile, cachedAudioUrls]);
+  }, [rawManifest, cachedAudioUrls]);
 
   const manifest: FernManT | undefined = useMemo(() => {
     if (!rawManifest) return undefined;
     const resolvedAudio = cachedAudioUrls[rawManifest.audioMixFile] || rawManifest.audioMixFile;
-    return resolvedAudio === rawManifest.audioMixFile
-      ? rawManifest
-      : { ...rawManifest, audioMixFile: resolvedAudio };
+    let shotsChanged = false;
+    const nextShots = (rawManifest.shots || []).map((s) => {
+      if (s.sceneAssetUrl && cachedAudioUrls[s.sceneAssetUrl]) {
+        shotsChanged = true;
+        return { ...s, sceneAssetUrl: cachedAudioUrls[s.sceneAssetUrl] };
+      }
+      return s;
+    });
+    if (resolvedAudio === rawManifest.audioMixFile && !shotsChanged) return rawManifest;
+    return {
+      ...rawManifest,
+      audioMixFile: resolvedAudio,
+      ...(shotsChanged ? { shots: nextShots } : {}),
+    };
   }, [rawManifest, cachedAudioUrls]);
   const activeEpNum = activeSeries?.activeDraft?.episodeNumber || 1;
   const plannedLabel = activeSeries?.plannedParts ? `${activeSeries.plannedParts}-Part Story` : "Ongoing Story";
@@ -1603,18 +1667,8 @@ export const App: React.FC = () => {
                 onSaveBeats={handleSaveBeats}
                 onBuildAudio={handleBuildAudio}
                 onGenerateVisuals={async () => {
-                  try {
-                    if (draftDirty) await handleSaveBeats();
-                    const res = await api.generateVisuals(activeAccount.id, activeSeries.id, {
-                      ...activeSeries,
-                      accountHandle: activeAccount.handle,
-                      platform: activeAccount.platform,
-                    });
-                    commitVaultState(res.vault);
-                    setToast(`Generated ${res.generatedCount} keyframes across ${res.shotGroups} shot groups (${res.provider})`);
-                  } catch (e) {
-                    setToast((e as Error).message);
-                  }
+                  if (draftDirty) await handleSaveBeats();
+                  await runGenerateVisuals(activeAccount, activeSeries);
                 }}
               />
             )}

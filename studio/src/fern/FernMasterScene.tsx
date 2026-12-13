@@ -238,6 +238,15 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
             frame={frame}
             relFrame={rel}
             durFrames={dur}
+            heroChar={heroChar}
+            partnerChar={partnerChar}
+            primaryExpr={primaryExpr}
+            secondaryExpr={secondaryExpr}
+            framing={framing}
+            speakerCid={speakerCid}
+            isWordSpokenNow={isWordSpokenNow}
+            speechAmp={speechAmp}
+            locStates={locStates}
           />
         )}
 
@@ -443,8 +452,8 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
         )}
       </div>
 
-      {/* PERSISTENT MOBILE-READABLE TOP STAKES HUD (Hidden on editorial cards so paper beats breathe) */}
-      {vType !== "editorial_card" && stakesSlots.length > 0 && (
+      {/* PERSISTENT MOBILE-READABLE TOP STAKES HUD (Hidden on editorial cards & Dynamic Stage which renders Layer 2 HUD) */}
+      {!useDynamicStage && vType !== "editorial_card" && stakesSlots.length > 0 && (
         <div
           style={{
             position: "absolute",
