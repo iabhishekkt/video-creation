@@ -809,8 +809,17 @@ export const App: React.FC = () => {
     if (!activeAccount || !activeSeries) return;
     try {
       if (draftDirty) await handleSaveBeats();
-      const job = await api.startAudioTask(activeAccount.id, activeSeries.id, engine);
+      const job = await api.startAudioTask(activeAccount.id, activeSeries.id, engine, {
+        ...activeSeries,
+        accountHandle: activeAccount.handle,
+        platform: activeAccount.platform,
+      });
       setManualAudioStale(false);
+      if (job.vault) {
+        commitVaultState(job.vault);
+        setToast(job.progressText || "Cloud voiceover synced to storyboard");
+        return;
+      }
       pushStartedJob(job);
     } catch (e) {
       setToast((e as Error).message);
@@ -847,15 +856,23 @@ export const App: React.FC = () => {
     try {
       const needsAudio = !activeSeries.activeDraft?.manifest?.audioMixFile || audioStale;
       if (needsAudio) {
-        const audioJob = await api.startAudioTask(activeAccount.id, activeSeries.id, "edge");
+        const audioJob = await api.startAudioTask(activeAccount.id, activeSeries.id, "edge", {
+          ...activeSeries,
+          accountHandle: activeAccount.handle,
+          platform: activeAccount.platform,
+        });
         setManualAudioStale(false);
-        pushStartedJob(audioJob);
-        for (let i = 0; i < 90; i += 1) {
-          await new Promise((r) => window.setTimeout(r, 1000));
-          const st = await api.getJob(audioJob.jobId).catch(() => null);
-          if (st?.status === "done") break;
-          if (st?.status === "error" || st?.status === "cancelled") {
-            throw new Error(st.error || st.progressText || "Audio build failed");
+        if (audioJob.vault) {
+          commitVaultState(audioJob.vault);
+        } else {
+          pushStartedJob(audioJob);
+          for (let i = 0; i < 90; i += 1) {
+            await new Promise((r) => window.setTimeout(r, 1000));
+            const st = await api.getJob(audioJob.jobId).catch(() => null);
+            if (st?.status === "done") break;
+            if (st?.status === "error" || st?.status === "cancelled") {
+              throw new Error(st.error || st.progressText || "Audio build failed");
+            }
           }
         }
       }

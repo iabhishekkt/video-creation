@@ -336,11 +336,11 @@ export const api = {
       body: JSON.stringify(body),
     }),
 
-  startAudioTask: (accountId: string, seriesId: string, voiceEngine: "edge" | "gemini") =>
+  startAudioTask: (accountId: string, seriesId: string, voiceEngine: "edge" | "gemini", seriesContext?: unknown) =>
     jsonReq<BackgroundTaskItem>(`/api/accounts/${accountId}/series/${seriesId}/tasks/audio`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ voiceEngine }),
+      body: JSON.stringify({ voiceEngine, ...(seriesContext ? { seriesContext } : {}) }),
     }),
 
   previewBeatAudio: (body: { text: string; voice: string; pronunciationMap?: Record<string, string> }) =>
