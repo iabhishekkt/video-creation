@@ -8,8 +8,16 @@
       "maxDuration": 60
     }
   },
+  "headers": [
+    {
+      "source": "/index.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }
+      ]
+    }
+  ],
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/index.mjs?__path=:path*" },
+    { "source": "/api/:path*", "destination": "/api/index?__path=:path*" },
     { "source": "/((?!api/|assets/|fern_assets/|prev_climax/|fonts/|.*\\..*).*)", "destination": "/index.html" }
   ]
 }
