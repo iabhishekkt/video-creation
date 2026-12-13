@@ -24,7 +24,7 @@ import {
   X,
 } from "lucide-react";
 import type { FernCharacterDef as FernCharT, FernEpisodeManifest as FernManT } from "../fern/types";
-import { api } from "./api";
+import { api, ApiError } from "./api";
 import { CommandPalette, PaletteAction } from "./CommandPalette";
 import { CreateEntityModal } from "./CreateEntityModal";
 import {
@@ -347,7 +347,7 @@ export const App: React.FC = () => {
   const [createModal, setCreateModal] = useState<"account" | "series" | "project" | null>(null);
   const [staticPreviewMode, setStaticPreviewMode] = useState(false);
 
-  const { jobs, dismissedIds, recentDoneJob } = useStudioJobsSnapshot();
+  const { jobs, dismissedIds, recentDoneJob, backendStatus } = useStudioJobsSnapshot();
   const visibleJobs = jobs.filter((j) => !dismissedIds.includes(j.jobId));
   const runningJob = visibleJobs.find((j) => j.status === "queued" || j.status === "running");
 
@@ -373,16 +373,54 @@ export const App: React.FC = () => {
     });
   };
 
-  const refreshVault = useCallback(() => {
+  const isSyncingLocalRef = useRef(false);
+
+  const refreshVault = useCallback((seriesIdOverride = "") => {
+    if (isSyncingLocalRef.current) return;
     api
-      .getVault()
-      .then((v) => {
+      .getVault(seriesIdOverride || selectedSeriesId)
+      .then(async (v) => {
+        if (isSyncingLocalRef.current) return;
+        let finalVault = v;
+        try {
+          const savedLocal = localStorage.getItem("rinoshek_vault_local");
+          if (savedLocal) {
+            const parsed = JSON.parse(savedLocal) as VaultState;
+            const remoteSerIds = new Set(v.accounts.flatMap((a) => a.series.map((s) => s.id)));
+            const hasNewLocal = parsed?.accounts?.some((a) =>
+              a.series.some((s) => !remoteSerIds.has(s.id))
+            );
+            if (hasNewLocal) {
+              isSyncingLocalRef.current = true;
+              try {
+                finalVault = await api.importVault(parsed, "merge");
+                localStorage.removeItem("rinoshek_vault_local");
+              } finally {
+                isSyncingLocalRef.current = false;
+              }
+            } else {
+              localStorage.removeItem("rinoshek_vault_local");
+            }
+          }
+        } catch {
+          // ignore local sync error
+        }
         setStaticPreviewMode(false);
-        setVault(v);
-        setSelectedAccountId((cur) => cur || v.accounts[0]?.id || "");
-        setSelectedSeriesId((cur) => cur || v.accounts[0]?.series[0]?.id || "");
+        setVault((prev) =>
+          !prev || Number(finalVault.vaultRevision || 0) >= Number(prev.vaultRevision || 0)
+            ? finalVault
+            : prev
+        );
+        setSelectedAccountId((cur) => cur || finalVault.accounts[0]?.id || "");
+        setSelectedSeriesId((cur) => cur || finalVault.accounts[0]?.series[0]?.id || "");
       })
       .catch(async (err) => {
+        if (err instanceof ApiError && err.code === "UNAUTHORIZED") {
+          setIsAuthenticated(false);
+          setPage("landing");
+          setToast("Please log in to access your studio.");
+          return;
+        }
         try {
           const savedLocal = localStorage.getItem("rinoshek_vault_local");
           if (savedLocal) {
@@ -510,11 +548,34 @@ export const App: React.FC = () => {
   );
 
   useEffect(() => {
+    api
+      .authMe()
+      .then((res) => {
+        if (res.authenticated) {
+          setIsAuthenticated(true);
+        } else if (res.authRequired) {
+          setIsAuthenticated(false);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     refreshVault();
     return connectStudioEvents(() => {
-      if (!dirtyRef.current) refreshVault();
+      refreshVault();
     });
   }, [refreshVault]);
+
+  useEffect(() => {
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (!dirtyRef.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, []);
 
   const activeAccount: VaultAccount | undefined = useMemo(
     () => vault?.accounts.find((a) => a.id === selectedAccountId) || vault?.accounts[0],
@@ -545,9 +606,7 @@ export const App: React.FC = () => {
   }, [
     activeSeries?.id,
     activeSeries?.activeDraft?.episodeId,
-    activeSeries?.activeDraft?.manifest?.totalFrames,
-    activeSeries?.activeDraft?.beats?.length,
-    vault?.vaultRevision,
+    activeSeries?.activeDraft?.version,
   ]);
 
   const manifestAudioSig = activeSeries?.activeDraft?.manifest?.audioMixSig || "";
@@ -559,33 +618,34 @@ export const App: React.FC = () => {
     return manualAudioStale;
   }, [activeSeries?.activeDraft?.manifest, manifestAudioSig, liveAudioSig, manualAudioStale]);
 
-  useEffect(() => {
-    const onUnload = (e: BeforeUnloadEvent) => {
-      if (dirtyRef.current) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
-    };
-    window.addEventListener("beforeunload", onUnload);
-    return () => window.removeEventListener("beforeunload", onUnload);
-  }, []);
-
   const handleSaveBeats = useCallback(async () => {
     if (!activeAccount || !activeSeries) return;
-    const res = await api.saveDraftBeats(activeAccount.id, activeSeries.id, {
-      title: draftTitle,
-      logline: draftLogline,
-      recapLine: draftRecapLine,
-      coverHeadline: draftCoverHeadline,
-      hookHeadline: draftHookHeadline,
-      publishKit: draftPublishKit,
-      endingMode: draftEndingMode,
-      beats: draftBeats,
-      hookVariants: draftHookVariants,
-    });
-    setVault(res.vault);
-    setDraftDirty(false);
-    setToast("Saved changes");
+    try {
+      const res = await api.saveDraftBeats(activeAccount.id, activeSeries.id, {
+        title: draftTitle,
+        logline: draftLogline,
+        recapLine: draftRecapLine,
+        coverHeadline: draftCoverHeadline,
+        hookHeadline: draftHookHeadline,
+        publishKit: draftPublishKit,
+        endingMode: draftEndingMode,
+        beats: draftBeats,
+        hookVariants: draftHookVariants,
+        expectedVersion: activeSeries.activeDraft?.version,
+      });
+      setVault(res.vault);
+      setDraftDirty(false);
+      setToast("Saved changes");
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "CONFLICT") {
+        dirtyRef.current = false;
+        setDraftDirty(false);
+        refreshVault(activeSeries.id);
+        setToast("Draft was updated by your collaborator — loaded latest server version.");
+        return;
+      }
+      throw err;
+    }
   }, [
     activeAccount,
     activeSeries,
@@ -598,6 +658,7 @@ export const App: React.FC = () => {
     draftEndingMode,
     draftBeats,
     draftHookVariants,
+    refreshVault,
   ]);
 
   useEffect(() => {
@@ -621,25 +682,27 @@ export const App: React.FC = () => {
 
   const handleUndo = useCallback(async () => {
     try {
-      const res = await api.undo();
+      const sid = activeSeries?.id || selectedSeriesId || "";
+      const res = await api.undo(sid);
       setVault(res.vault);
       setDraftDirty(false);
       setToast("Reverted change (Undo)");
     } catch (e) {
       setToast((e as Error).message);
     }
-  }, []);
+  }, [activeSeries?.id, selectedSeriesId]);
 
   const handleRedo = useCallback(async () => {
     try {
-      const res = await api.redo();
+      const sid = activeSeries?.id || selectedSeriesId || "";
+      const res = await api.redo(sid);
       setVault(res.vault);
       setDraftDirty(false);
       setToast("Re-applied change (Redo)");
     } catch (e) {
       setToast((e as Error).message);
     }
-  }, []);
+  }, [activeSeries?.id, selectedSeriesId]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -648,6 +711,12 @@ export const App: React.FC = () => {
       if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setCmdOpen((x) => !x);
+      } else if (mod && e.key === ",") {
+        e.preventDefault();
+        setPage("settings");
+      } else if (mod && e.key === "\\") {
+        e.preventDefault();
+        toggleSidebar();
       } else if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
         handleSaveBeats();
@@ -672,6 +741,7 @@ export const App: React.FC = () => {
     setSelectedAccountId(accId);
     setSelectedSeriesId(serId);
     setWsOpen(false);
+    refreshVault(serId);
   };
 
   const handleStartWriter = async (opts: {
@@ -803,18 +873,20 @@ export const App: React.FC = () => {
     return list;
   }, [vault, handleSaveBeats, handleUndo, handleRedo]);
 
-  const handleLoginSuccess = useCallback(() => {
+  const handleLoginSuccess = useCallback((displayName = "ShekRino") => {
     setIsAuthenticated(true);
     try {
       localStorage.setItem("rinoshek_auth", "1");
     } catch {
       // ignore
     }
+    refreshVault();
     setPage("landing");
-    setToast("Welcome back, ShekRino");
-  }, []);
+    setToast(`Welcome back, ${displayName}`);
+  }, [refreshVault]);
 
   const handleLogout = useCallback(() => {
+    api.authLogout().catch(() => {});
     setIsAuthenticated(false);
     try {
       localStorage.removeItem("rinoshek_auth");
@@ -1069,8 +1141,28 @@ export const App: React.FC = () => {
           {!sidebarCollapsed && (
             <div className="sync-row">
               <div className="row" style={{ gap: 6 }}>
-                <span className={`status-dot ${draftDirty ? "warn pulse" : audioStale ? "warn" : "ok"}`} />
-                <span>{draftDirty ? "Saving..." : audioStale ? "Audio stale" : "Saved"}</span>
+                <span
+                  className={`status-dot ${
+                    backendStatus === "offline"
+                      ? "bad"
+                      : backendStatus === "reconnecting" || draftDirty
+                        ? "warn pulse"
+                        : audioStale
+                          ? "warn"
+                          : "ok"
+                  }`}
+                />
+                <span>
+                  {backendStatus === "offline"
+                    ? "Backend Offline"
+                    : backendStatus === "reconnecting"
+                      ? "Reconnecting..."
+                      : draftDirty
+                        ? "Saving..."
+                        : audioStale
+                          ? "Audio stale"
+                          : "Synced"}
+                </span>
               </div>
               <span className="mono" style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
                 Part {activeEpNum}
@@ -1162,19 +1254,22 @@ export const App: React.FC = () => {
               </>
             ) : (
               <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)" }}>
-                Video-Generator
+                RinoShek
               </span>
             )}
           </div>
 
           <div className="row" style={{ gap: 10, flexShrink: 0 }}>
-            {staticPreviewMode && (
+            {backendStatus !== "connected" && (
               <span
                 className="ep-pill stage-meta-label"
-                style={{ background: "rgba(255, 149, 0, 0.14)", color: "var(--status-warn-text)" }}
-                title="Hosted on static preview (no Python/FFmpeg backend connected). Run local server for AI generation & MP4 export."
+                style={{
+                  background: backendStatus === "offline" ? "rgba(255, 59, 48, 0.14)" : "rgba(255, 149, 0, 0.14)",
+                  color: backendStatus === "offline" ? "var(--status-bad-text)" : "var(--status-warn-text)",
+                }}
+                title="Local preview or offline mode. Start Python backend (uvicorn fern_studio.server:app) for AI generation & MP4 export."
               >
-                Preview Mode
+                {backendStatus === "offline" ? "Backend Offline" : "Reconnecting..."}
               </span>
             )}
             {page !== "projects" && activeAccount && activeSeries && (

@@ -1,12 +1,18 @@
 import path from "node:path";
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   root: path.resolve(__dirname, "src/dashboard"),
   publicDir: path.resolve(__dirname, "public"),
   base: "/",
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: {
+      "@": path.resolve(__dirname, "src/dashboard"),
+    },
+  },
   build: {
     outDir: path.resolve(__dirname, "dist-dashboard"),
     emptyOutDir: true,
@@ -33,12 +39,12 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      "/api": "http://127.0.0.1:8765",
-      "/fern_assets": "http://127.0.0.1:8765",
-      "/fonts": "http://127.0.0.1:8765",
-      "/prev_climax": "http://127.0.0.1:8765",
-      "/audio": "http://127.0.0.1:8765",
-      "/exports": "http://127.0.0.1:8765",
+      "/api/": "http://127.0.0.1:8765",
+      "/fern_assets/": "http://127.0.0.1:8765",
+      "/fonts/": "http://127.0.0.1:8765",
+      "/prev_climax/": "http://127.0.0.1:8765",
+      "/audio/": "http://127.0.0.1:8765",
+      "/exports/": "http://127.0.0.1:8765",
     },
   },
 });

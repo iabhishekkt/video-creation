@@ -17,9 +17,9 @@ from typing import Any, Dict, List, Optional
 
 import uvicorn
 import requests
-from fastapi import Body, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import Body, Depends, FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse, Response, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, Response as FastAPIResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -35,6 +35,17 @@ from . import (
     load_env,
 )
 from .audio import build_episode_audio, synthesize_beat_preview
+from .auth import (
+    authenticate_user,
+    clear_session_cookie,
+    get_optional_user,
+    is_auth_required,
+    issue_session_token,
+    list_collaborators,
+    require_user,
+    set_session_cookie,
+    upsert_collaborator,
+)
 from .jobs import (
     get_event_state,
     get_job,
@@ -46,6 +57,8 @@ from .jobs import (
 )
 from .renderer import cancel_render_job, get_render_job, list_recent_jobs, start_render_job
 from .vault import (
+    DraftConflictError,
+    DraftOccupiedError,
     add_account,
     add_series,
     commit_episode_record,
@@ -68,15 +81,22 @@ from .vault import (
     upsert_character,
 )
 from .video_recovery import recover_from_script_text, recover_from_video_file
-from .writer import apply_beats_to_draft, generate_hooks_and_draft, pitch_story_directions
+from .storage import get_storage_status, sync_drive_vault
+from .writer import apply_beats_to_draft, beat_ai_action, generate_hooks_and_draft, pitch_story_directions
 
 ensure_dirs()
 register_vault_change_hook(notify_vault_changed)
 
 app = FastAPI(title="Fern 3D Showrunner Studio", version="3.0.0")
+_frontend_origins = [
+    o.strip()
+    for o in (load_env().get("CORS_ORIGINS") or "").split(",")
+    if o.strip()
+] or ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:8765"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=_frontend_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -85,11 +105,14 @@ app.add_middleware(
 @app.middleware("http")
 async def _static_cache_headers(request: Request, call_next):
     resp = await call_next(request)
-    if request.url.path.startswith("/fern_assets/") or request.url.path.startswith("/fonts/"):
+    path = request.url.path
+    if path.startswith("/api/") or "text/event-stream" in (resp.headers.get("content-type") or ""):
+        return resp
+    if path.startswith("/fern_assets/mugshots/"):
+        resp.headers["Cache-Control"] = "no-cache, must-revalidate"
+    elif path.startswith("/fern_assets/") or path.startswith("/fonts/") or path.startswith("/assets/"):
         resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif request.url.path.startswith("/assets/"):
-        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-    elif request.url.path == "/" or request.url.path.endswith(".html"):
+    elif path == "/" or path.endswith(".html") or (resp.headers.get("content-type") or "").startswith("text/html"):
         resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
     return resp
 
@@ -138,6 +161,15 @@ class PitchReq(BaseModel):
     viewerComment: str = ""
 
 
+class BeatAiReq(BaseModel):
+    action: str = "punch_up"
+    beatIndex: int = 0
+    narration: str = ""
+    toneMode: str = "sharper"
+    promptNote: str = ""
+    beats: Optional[List[Dict[str, Any]]] = None
+
+
 class WriterReq(BaseModel):
     topicHint: str = ""
     viewerComment: str = ""
@@ -145,6 +177,21 @@ class WriterReq(BaseModel):
     preferProvider: str = "gemini"
     endingMode: str = "cliffhanger"
     targetEpisodeNumber: Optional[int] = None
+
+
+class LoginReq(BaseModel):
+    username: str
+    password: str
+
+
+class CollaboratorReq(BaseModel):
+    username: str
+    password: str
+    displayName: str = ""
+
+
+class UndoRedoReq(BaseModel):
+    seriesId: str = ""
 
 
 class BeatsSaveReq(BaseModel):
@@ -157,6 +204,7 @@ class BeatsSaveReq(BaseModel):
     hookHeadline: Optional[str] = None
     publishKit: Optional[Dict[str, Any]] = None
     endingMode: Optional[str] = None
+    expectedVersion: Optional[int] = None
 
 
 class NextEpReq(BaseModel):
@@ -223,6 +271,9 @@ MANAGED_ENV_KEYS = (
     "OPENAI_API_KEY",
     "GEMINI_DIRECTOR_MODEL",
     "GEMINI_VISION_MODEL",
+    "RINOSHEK_DRIVE_DIR",
+    "RINOSHEK_DRIVE_FOLDER_ID",
+    "AUTH_REQUIRED",
 )
 SECRET_ENV_KEYS = {"GEMINI_API_KEY", "GROQ_API_KEY", "ELEVENLABS_API_KEY", "OPENAI_API_KEY"}
 
@@ -389,16 +440,63 @@ def api_health():
         "ok": True,
         "service": "fern_studio",
         "dashboardBuilt": os.path.isfile(os.path.join(DASHBOARD_DIST_DIR, "index.html")),
+        "authRequired": is_auth_required(),
     }
 
 
+@app.post("/api/auth/login")
+def api_auth_login(req: LoginReq, request: Request, response: FastAPIResponse):
+    user = authenticate_user(req.username, req.password)
+    if not user:
+        raise HTTPException(
+            status_code=401,
+            detail={
+                "code": "INVALID_CREDENTIALS",
+                "message": "Invalid username or password.",
+                "retryable": False,
+            },
+        )
+    token = issue_session_token(user)
+    set_session_cookie(response, token, request)
+    return {"ok": True, "user": user}
+
+
+@app.post("/api/auth/logout")
+def api_auth_logout(response: FastAPIResponse):
+    clear_session_cookie(response)
+    return {"ok": True}
+
+
+@app.get("/api/auth/me")
+def api_auth_me(user: Optional[Dict[str, str]] = Depends(get_optional_user)):
+    return {
+        "authenticated": bool(user),
+        "authRequired": is_auth_required(),
+        "user": user,
+    }
+
+
+@app.get("/api/auth/collaborators")
+def api_auth_list_collaborators(_user: Dict[str, str] = Depends(require_user)):
+    return {"collaborators": list_collaborators()}
+
+
+@app.post("/api/auth/collaborators")
+def api_auth_upsert_collaborator(req: CollaboratorReq, _user: Dict[str, str] = Depends(require_user)):
+    try:
+        user = upsert_collaborator(req.username, req.password, req.displayName)
+        return {"ok": True, "user": user, "collaborators": list_collaborators()}
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+
+
 @app.get("/api/vault")
-def api_get_vault(request: Request):
+def api_get_vault(request: Request, seriesId: str = "", _user: Dict[str, str] = Depends(require_user)):
     v = load_vault()
-    u = undo_depth()
-    r = redo_depth()
+    u = undo_depth(seriesId)
+    r = redo_depth(seriesId)
     rev = int(v.get("vaultRevision") or 1)
-    etag = f'W/"rev-{rev}-u{u}-r{r}"'
+    etag = f'W/"rev-{rev}-s{seriesId or "all"}-u{u}-r{r}"'
     if request.headers.get("if-none-match") == etag:
         return Response(status_code=304, headers={"ETag": etag, "Cache-Control": "no-cache"})
     v["undoDepth"] = u
@@ -407,24 +505,26 @@ def api_get_vault(request: Request):
 
 
 @app.post("/api/undo")
-def api_undo():
+def api_undo(req: Optional[UndoRedoReq] = Body(default=None), seriesId: str = "", _user: Dict[str, str] = Depends(require_user)):
+    sid = (req.seriesId if req else "") or seriesId
     try:
-        v = undo_last()
-        v["undoDepth"] = undo_depth()
-        v["redoDepth"] = redo_depth()
+        v = undo_last(sid)
+        v["undoDepth"] = undo_depth(sid)
+        v["redoDepth"] = redo_depth(sid)
         return {"ok": True, "vault": v, "undoDepth": v["undoDepth"], "redoDepth": v["redoDepth"]}
-    except ValueError as exc:
+    except (ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
 @app.post("/api/redo")
-def api_redo():
+def api_redo(req: Optional[UndoRedoReq] = Body(default=None), seriesId: str = "", _user: Dict[str, str] = Depends(require_user)):
+    sid = (req.seriesId if req else "") or seriesId
     try:
-        v = redo_last()
-        v["undoDepth"] = undo_depth()
-        v["redoDepth"] = redo_depth()
+        v = redo_last(sid)
+        v["undoDepth"] = undo_depth(sid)
+        v["redoDepth"] = redo_depth(sid)
         return {"ok": True, "vault": v, "undoDepth": v["undoDepth"], "redoDepth": v["redoDepth"]}
-    except ValueError as exc:
+    except (ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc))
 
 
@@ -447,6 +547,23 @@ def api_import_vault(payload: Dict[str, Any] = Body(...), mode: str = "replace")
         return import_vault_bundle(bundle, mode=mode)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.get("/api/storage/status")
+def api_storage_status(_user: Dict[str, str] = Depends(require_user)):
+    return get_storage_status()
+
+
+@app.post("/api/storage/sync-drive")
+def api_storage_sync_drive(
+    payload: Dict[str, Any] = Body(default={"direction": "auto"}),
+    _user: Dict[str, str] = Depends(require_user),
+):
+    direction = str((payload or {}).get("direction") or "auto")
+    try:
+        return sync_drive_vault(direction=direction)
+    except (ValueError, FileNotFoundError) as exc:
+        raise HTTPException(status_code=400, detail={"code": "DRIVE_SYNC_ERROR", "message": str(exc), "retryable": False})
 
 
 @app.get("/api/backups")
@@ -538,11 +655,38 @@ def api_delete_character(account_id: str, series_id: str, cast_id: str):
 
 
 @app.post("/api/accounts/{account_id}/series/{series_id}/pitch-directions")
-def api_pitch_directions(account_id: str, series_id: str, req: PitchReq = Body(default=PitchReq())):
+def api_pitch_directions(
+    account_id: str,
+    series_id: str,
+    req: PitchReq = Body(default=PitchReq()),
+    _user: Dict[str, str] = Depends(require_user),
+):
     try:
         return pitch_story_directions(account_id, series_id, viewer_comment=req.viewerComment)
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": str(exc), "retryable": False})
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/beat-ai")
+def api_beat_ai(
+    account_id: str,
+    series_id: str,
+    req: BeatAiReq,
+    _user: Dict[str, str] = Depends(require_user),
+):
+    try:
+        return beat_ai_action(
+            account_id=account_id,
+            series_id=series_id,
+            action=req.action,
+            beat_index=req.beatIndex,
+            narration=req.narration,
+            tone_mode=req.toneMode,
+            prompt_note=req.promptNote,
+            context_beats=req.beats,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": str(exc), "retryable": False})
 
 
 @app.post("/api/accounts/{account_id}/series/{series_id}/writer")
@@ -563,7 +707,12 @@ def api_writer(account_id: str, series_id: str, req: WriterReq):
 
 
 @app.put("/api/accounts/{account_id}/series/{series_id}/draft")
-def api_save_draft(account_id: str, series_id: str, req: BeatsSaveReq):
+def api_save_draft(
+    account_id: str,
+    series_id: str,
+    req: BeatsSaveReq,
+    user: Dict[str, str] = Depends(require_user),
+):
     try:
         return apply_beats_to_draft(
             account_id,
@@ -577,9 +726,23 @@ def api_save_draft(account_id: str, series_id: str, req: BeatsSaveReq):
             hook_headline=req.hookHeadline,
             publish_kit=req.publishKit,
             ending_mode=req.endingMode,
+            expected_version=req.expectedVersion,
+            edited_by=user.get("username", ""),
+        )
+    except DraftConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "CONFLICT",
+                "message": str(exc),
+                "retryable": False,
+                "currentVersion": exc.current_version,
+                "expectedVersion": exc.expected_version,
+                "serverDraft": exc.current_draft,
+            },
         )
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail=str(exc))
+        raise HTTPException(status_code=404, detail={"code": "NOT_FOUND", "message": str(exc), "retryable": False})
 
 
 @app.post("/api/cast/mugshot")

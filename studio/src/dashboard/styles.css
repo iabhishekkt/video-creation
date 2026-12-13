@@ -1,3 +1,13 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--bg-canvas);
+  --color-foreground: var(--text-primary);
+  --color-muted: var(--bg-surface);
+  --color-muted-foreground: var(--text-secondary);
+  --color-border: var(--border-subtle);
+}
+
 /* ==========================================================================
    FERN STUDIO — APPLE macOS DESIGN SYSTEM
    Supports Light (default) & Dark Pro ([data-theme="dark"]) appearances
@@ -7,41 +17,41 @@
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Warm Beige Editorial + Cobalt/Light Blue Accent + Black Typography */
+  /* Warm Beige Editorial + Black & Dark Grey Monochrome */
   --bg-canvas: #f4efe6;
   --bg-surface: #ece5d8;
   --bg-elevated: #fbf8f1;
   --bg-sidebar: rgba(236, 229, 216, 0.94);
   --bg-toolbar: rgba(244, 239, 230, 0.92);
   --bg-popover: #fbf8f1;
-  --bg-input: rgba(34, 88, 184, 0.05);
-  --bg-hover: rgba(34, 88, 184, 0.08);
-  --bg-active-row: rgba(34, 88, 184, 0.12);
+  --bg-input: rgba(17, 17, 17, 0.045);
+  --bg-hover: rgba(17, 17, 17, 0.07);
+  --bg-active-row: rgba(17, 17, 17, 0.11);
 
   /* Backward-compatible semantic aliases */
   --bg-graphite: #fbf8f1;
   --bg-panel: #fbf8f1;
-  --bg-well: rgba(34, 88, 184, 0.045);
+  --bg-well: rgba(17, 17, 17, 0.04);
 
-  --border-subtle: rgba(34, 88, 184, 0.18);
-  --border-strong: rgba(34, 88, 184, 0.34);
-  --line: rgba(34, 88, 184, 0.18);
-  --line-strong: rgba(34, 88, 184, 0.34);
+  --border-subtle: rgba(17, 17, 17, 0.14);
+  --border-strong: rgba(17, 17, 17, 0.28);
+  --line: rgba(17, 17, 17, 0.14);
+  --line-strong: rgba(17, 17, 17, 0.28);
 
   --text-primary: #111111;
-  --text-secondary: #3f4a5a;
-  --text-muted: #667385;
+  --text-secondary: #3f3f46;
+  --text-muted: #52525b;
   --ink: #111111;
-  --ink-dim: #3f4a5a;
-  --ink-mute: #667385;
+  --ink-dim: #3f3f46;
+  --ink-mute: #52525b;
 
-  --accent: #2258b8;
-  --accent-hover: #1a4594;
-  --accent-ink: #ffffff;
-  --accent-soft: rgba(34, 88, 184, 0.1);
-  --accent-ring: rgba(34, 88, 184, 0.25);
-  --ascii-ink: #2258b8;
-  --ascii-dim: rgba(34, 88, 184, 0.45);
+  --accent: #18181b;
+  --accent-hover: #27272a;
+  --accent-ink: #f4efe6;
+  --accent-soft: rgba(17, 17, 17, 0.08);
+  --accent-ring: rgba(17, 17, 17, 0.24);
+  --ascii-ink: #18181b;
+  --ascii-dim: rgba(24, 24, 27, 0.45);
 
   --accent-primary: #007aff;
   --accent-primary-ink: #ffffff;
@@ -280,6 +290,10 @@ body,
 
 .status-dot.warn {
   background: var(--status-warn);
+}
+
+.status-dot.bad {
+  background: var(--status-bad);
 }
 
 .status-dot.pulse {
@@ -1470,9 +1484,9 @@ body,
 }
 
 .ascii-header-inner {
-  max-width: 1280px;
-  margin: 0 auto;
-  padding: 16px 32px;
+  width: 100%;
+  margin: 0;
+  padding: 16px clamp(24px, 4vw, 56px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1547,10 +1561,9 @@ body,
 
 .ascii-main {
   flex: 1;
-  max-width: 1280px;
   width: 100%;
-  margin: 0 auto;
-  padding: 36px 32px 48px;
+  margin: 0;
+  padding: 28px clamp(24px, 4vw, 56px) 36px;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -1560,7 +1573,7 @@ body,
   width: 100%;
   display: grid;
   grid-template-columns: minmax(290px, 0.85fr) minmax(360px, 1.15fr);
-  gap: 48px;
+  gap: clamp(28px, 4vw, 64px);
   align-items: center;
 }
 
@@ -1748,6 +1761,24 @@ body,
   width: 100%;
   padding: 14px 12px;
   background: var(--bg-surface);
+}
+
+.mac-woven-body {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 48vh, 480px);
+  background: var(--bg-canvas);
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+.mac-ascii-flow-body {
+  position: relative;
+  width: 100%;
+  height: clamp(360px, 60vh, 560px);
+  background: var(--bg-canvas);
+  overflow: hidden;
+  cursor: crosshair;
 }
 
 .mac-ascii-pre {
@@ -2349,7 +2380,7 @@ body,
 
 .pitch-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 12px;
 }
 

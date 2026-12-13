@@ -67,7 +67,7 @@ export type BeatSpec = {
 export type EndingMode = "cliffhanger" | "twist" | "finale";
 
 export type PitchDirectionCard = {
-  id: "escalate" | "twist" | "finale";
+  id: "escalate" | "twist" | "callback" | "finale";
   label: string;
   endingMode: EndingMode;
   headline: string;
@@ -102,6 +102,9 @@ export type ActiveDraft = {
   episodeNumber: number;
   title: string;
   endingMode?: EndingMode;
+  version?: number;
+  editedBy?: string;
+  updatedAt?: string;
   logline: string;
   recapLine?: string;
   prevClimaxStillUrl?: string;
@@ -183,6 +186,11 @@ export type VaultSeries = {
   cast: Record<string, FernCharacterDef>;
   episodes: EpisodeRecord[];
   activeDraft: ActiveDraft;
+  hudWidgets?: Array<{ key: string; label: string; currentValue: string | number }>;
+  runningGags?: Array<{ entity: string; lastState: string }>;
+  characterVisualState?: Record<string, string[]>;
+  lastWinnerChoice?: { label: string; voteContext?: string } | null;
+  styleProfile?: Record<string, unknown>;
 };
 
 export type VaultAccount = {

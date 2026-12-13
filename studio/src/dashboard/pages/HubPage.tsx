@@ -182,6 +182,9 @@ export const HubPage: React.FC<HubPageProps> = ({
       const res = await api.pitchDirections(account.id, series.id, viewerComment);
       setPitches(res.directions || []);
       setPitchProvider(res.provider || "");
+      if (res.fallbackReason) {
+        setToast(`Pitch used fallback (${res.fallbackReason}). Check API Keys if unexpected.`);
+      }
     } catch (e) {
       setToast(`Pitch error: ${(e as Error).message}`);
     } finally {
@@ -618,7 +621,7 @@ export const HubPage: React.FC<HubPageProps> = ({
 
             <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
               <button className="hw-btn sm brand" disabled={pitching} onClick={handlePitchIdeas}>
-                <Wand2 size={12} /> {pitching ? "Pitching 3 Ideas..." : "Pitch 3 Story Ideas"}
+                <Wand2 size={12} /> {pitching ? "Pitching 4 Ideas..." : "Pitch 4 Story Directions"}
               </button>
               {[25, 35, 45, 55].map((sec) => (
                 <button
@@ -679,7 +682,7 @@ export const HubPage: React.FC<HubPageProps> = ({
           <textarea
             className="hw-textarea"
             style={{ minHeight: 72, fontSize: 13.5 }}
-            placeholder="Describe what happens in this part, or click Pitch 3 Story Ideas / an open thread chip below..."
+            placeholder="Describe what happens in this part, or click Pitch 4 Story Directions / an open thread chip below..."
             value={topicHint}
             onChange={(e) => setTopicHint(e.target.value)}
           />

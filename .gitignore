@@ -21,6 +21,9 @@ viral_studio/out/
 fern_studio/backups/
 fern_studio/work/
 fern_studio/data/jobs.json
+fern_studio/data/.auth_secret
+fern_studio/data/users.json
+fern_studio/data/vault_history.json
 
 # OS & logs
 .DS_Store

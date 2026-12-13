@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react";
 import { api } from "./api";
 import { BackgroundTaskItem } from "./types";
 
+type BackendStatus = "connected" | "reconnecting" | "offline";
+
 type StoreSnapshot = {
   jobs: BackgroundTaskItem[];
   dismissedIds: string[];
@@ -9,6 +11,8 @@ type StoreSnapshot = {
   toast: string;
   vaultRevision: number;
   recentDoneJob: BackgroundTaskItem | null;
+  backendStatus: BackendStatus;
+  lastSyncAt: string;
 };
 
 let state: StoreSnapshot = {
@@ -18,6 +22,8 @@ let state: StoreSnapshot = {
   toast: "",
   vaultRevision: 0,
   recentDoneJob: null,
+  backendStatus: "reconnecting",
+  lastSyncAt: "",
 };
 
 const listeners = new Set<() => void>();
@@ -25,8 +31,19 @@ const completedSeen = new Set<string>();
 let seededInitial = false;
 let toastTimer: number | undefined;
 let doneBarTimer: number | undefined;
+let retryTimer: number | undefined;
+let retryAttempt = 0;
 let es: EventSource | null = null;
 let onVaultBump: ((rev: number) => void) | null = null;
+
+export function setBackendStatus(status: BackendStatus) {
+  state = {
+    ...state,
+    backendStatus: status,
+    lastSyncAt: status === "connected" ? new Date().toISOString() : state.lastSyncAt,
+  };
+  emit();
+}
 
 function emit() {
   listeners.forEach((fn) => fn());
@@ -128,13 +145,30 @@ export function connectStudioEvents(vaultBumpCallback: (rev: number) => void) {
   onVaultBump = vaultBumpCallback;
   api
     .listJobs()
-    .then((r) => handleIncomingJobs(r.jobs || [], state.vaultRevision))
-    .catch(() => {});
+    .then((r) => {
+      setBackendStatus("connected");
+      handleIncomingJobs(r.jobs || [], state.vaultRevision);
+    })
+    .catch(() => {
+      setBackendStatus("offline");
+    });
+
+  const BACKOFF_MS = [1000, 2000, 4000, 8000, 15000];
 
   const startSse = () => {
     if (es || document.visibilityState === "hidden") return;
-    es = new EventSource("/api/events");
+    if (retryTimer) {
+      window.clearTimeout(retryTimer);
+      retryTimer = undefined;
+    }
+    es = new EventSource("/api/events", { withCredentials: true });
+    es.onopen = () => {
+      retryAttempt = 0;
+      setBackendStatus("connected");
+    };
     es.onmessage = (ev) => {
+      retryAttempt = 0;
+      if (state.backendStatus !== "connected") setBackendStatus("connected");
       try {
         const msg = JSON.parse(ev.data) as { vaultRevision?: number; jobs?: BackgroundTaskItem[] };
         handleIncomingJobs(msg.jobs || [], msg.vaultRevision || state.vaultRevision);
@@ -145,9 +179,12 @@ export function connectStudioEvents(vaultBumpCallback: (rev: number) => void) {
     es.onerror = () => {
       es?.close();
       es = null;
-      window.setTimeout(() => {
+      const delay = BACKOFF_MS[Math.min(retryAttempt, BACKOFF_MS.length - 1)];
+      retryAttempt += 1;
+      setBackendStatus(retryAttempt >= 3 ? "offline" : "reconnecting");
+      retryTimer = window.setTimeout(() => {
         if (document.visibilityState === "visible") startSse();
-      }, 3000);
+      }, delay);
     };
   };
 
@@ -163,6 +200,7 @@ export function connectStudioEvents(vaultBumpCallback: (rev: number) => void) {
   startSse();
   document.addEventListener("visibilitychange", onVis);
   return () => {
+    if (retryTimer) window.clearTimeout(retryTimer);
     document.removeEventListener("visibilitychange", onVis);
     es?.close();
     es = null;

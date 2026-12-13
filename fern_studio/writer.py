@@ -27,8 +27,8 @@ from .vault import (
     resolve_prev_climax_still,
     sanitize_character,
     save_active_draft,
+    save_draft_and_cast,
     slug_id,
-    upsert_character,
 )
 
 WRITER_STOPWORDS = {
@@ -134,6 +134,8 @@ BANNED_JARGON = (
     "telemetry", "firewall", "sector", "door b2", "badge override",
     "tamper log", "optical drop", "encrypted destination", "credential",
     "mimicking", "chasing shadows", "lockdown sequence",
+    "little did they know", "chilling silence", "unbeknownst", "in a world where",
+    "everything changed",
 )
 
 STORY_FORMAT_DIRECTIVES = {
@@ -217,13 +219,15 @@ def normalize_beat(
     cast_dict: Dict[str, Any],
     default_voice: str = "andrew",
     ending_mode: str = "cliffhanger",
+    respect_explicit_set: bool = False,
 ) -> Dict[str, Any]:
     """Validate and anchor a raw beat dict into clean 2D noir staging with scene-to-script sanity."""
     narration = str(raw.get("narration") or "Nobody could explain where the money came from.").strip()
     narration = re.sub(r"\s+", " ", narration)
 
-    raw_set = raw.get("set") if raw.get("set") in ALLOWED_SETS else list(SET_STAGE_ANCHORS.keys())[idx % len(SET_STAGE_ANCHORS)]
-    s_kind = _sync_set_to_narration(narration, raw_set)
+    has_valid_set = raw.get("set") in ALLOWED_SETS
+    raw_set = raw.get("set") if has_valid_set else list(SET_STAGE_ANCHORS.keys())[idx % len(SET_STAGE_ANCHORS)]
+    s_kind = raw_set if (respect_explicit_set and has_valid_set) else _sync_set_to_narration(narration, raw_set)
     mood = raw.get("mood") if raw.get("mood") in ALLOWED_MOODS else ("crimson_alert" if idx == total_beats - 1 else "cold_cyan")
     cam = raw.get("cameraPreset") if raw.get("cameraPreset") in ALLOWED_CAMERAS else (
         "isometric_orbit" if s_kind == "isometric_cutaway"
@@ -881,12 +885,77 @@ def _offline_fallback_draft(series: Dict[str, Any], topic_hint: str, next_num: i
     }
 
 
+PITCH_DIRECTIONS_SCHEMA: Dict[str, Any] = {
+    "type": "OBJECT",
+    "properties": {
+        "directions": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "id": {"type": "STRING", "enum": ["escalate", "twist", "callback", "finale"]},
+                    "label": {"type": "STRING"},
+                    "endingMode": {"type": "STRING", "enum": ["cliffhanger", "twist", "finale"]},
+                    "headline": {"type": "STRING"},
+                    "pitch": {"type": "STRING"},
+                    "whyItWorks": {"type": "STRING"},
+                },
+                "required": ["id", "label", "endingMode", "headline", "pitch", "whyItWorks"],
+            },
+        }
+    },
+    "required": ["directions"],
+}
+
+
+def _split_overlong_beats(beats: List[Dict[str, Any]], max_words: int = 16) -> List[Dict[str, Any]]:
+    """Split beats exceeding max_words into two tight 2.0-3.2s visual cuts."""
+    out: List[Dict[str, Any]] = []
+    for raw_b in beats:
+        narration = str(raw_b.get("narration") or "").strip()
+        words = narration.split()
+        if len(words) <= max_words:
+            out.append(raw_b)
+            continue
+
+        split_idx = -1
+        mid = len(words) // 2
+        for offset in range(0, max(3, mid - 2)):
+            for idx in (mid + offset, mid - offset):
+                if 3 <= idx <= len(words) - 3 and re.search(r"[.!?,;:—-]$", words[idx - 1]):
+                    split_idx = idx
+                    break
+            if split_idx > 0:
+                break
+        if split_idx <= 0:
+            split_idx = mid
+
+        part1 = " ".join(words[:split_idx]).strip()
+        part2 = " ".join(words[split_idx:]).strip()
+        if len(part1.split()) < 3 or len(part2.split()) < 3:
+            out.append(raw_b)
+            continue
+
+        b1 = copy.deepcopy(raw_b)
+        b1["narration"] = part1
+        b1["pauseAfterMs"] = min(140, int(raw_b.get("pauseAfterMs") or 140))
+        b1["cliffhangerPoll"] = None
+
+        b2 = copy.deepcopy(raw_b)
+        b2["id"] = f"{raw_b.get('id', 'b')}_s2"
+        b2["narration"] = part2
+        b2["framing"] = "closeup" if raw_b.get("framing") != "closeup" else "medium"
+        b2["cameraPreset"] = "low_hero" if raw_b.get("cameraPreset") != "low_hero" else "dolly_push"
+        out.extend([b1, b2])
+    return out
+
+
 def pitch_story_directions(
     account_id: str,
     series_id: str,
     viewer_comment: str = "",
 ) -> Dict[str, Any]:
-    """Fast single-call AI plot pitch generator producing 3 clickable direction cards."""
+    """Single-call AI continuation pitch generator producing 4 retention-tuned directions."""
     vault = load_vault()
     _, ser = find_account_series(vault, account_id, series_id)
     episodes = ser.get("episodes") or []
@@ -897,87 +966,89 @@ def pitch_story_directions(
     lore = ser.get("loreFacts") or []
 
     prompt = json.dumps({
-        "task": "Pitch 3 distinct short-form story directions for the next episode part.",
+        "task": "Pitch 4 distinct short-form story directions for the next episode part.",
         "seriesTitle": ser.get("title"),
         "premise": ser.get("premise"),
+        "storyFormat": ser.get("storyFormat", "mystery_case"),
         "nextPartNumber": next_num,
         "plannedParts": ser.get("plannedParts"),
         "lastEpisodeSummary": last_ep.get("summary") or last_ep.get("logline") or "",
+        "hudWidgets": ser.get("hudWidgets") or [],
+        "runningGags": ser.get("runningGags") or [],
+        "lastWinnerChoice": ser.get("lastWinnerChoice"),
         "loreFacts": lore[-8:],
         "unresolvedThreads": threads[:5],
         "viewerComment": viewer_comment or ser.get("viewerTopComment", ""),
-        "requiredJson": {
-            "directions": [
-                {
-                    "id": "escalate",
-                    "label": "Escalate the Mystery",
-                    "endingMode": "cliffhanger",
-                    "headline": "3-5 word punchy title",
-                    "pitch": "2 crisp specific sentences using concrete clues/times/actors from the story.",
-                    "whyItWorks": "1 short line why viewers stay until the cliffhanger.",
-                },
-                {
-                    "id": "twist",
-                    "label": "Plot Twist / Betrayal",
-                    "endingMode": "twist",
-                    "headline": "3-5 word punchy title",
-                    "pitch": "2 crisp specific sentences reversing a key assumption from earlier parts.",
-                    "whyItWorks": "1 short line why comments will debate this twist.",
-                },
-                {
-                    "id": "finale",
-                    "label": "Wrap Up / Series Finale",
-                    "endingMode": "finale",
-                    "headline": "3-5 word punchy title",
-                    "pitch": "2 crisp specific sentences resolving the open mystery cleanly for a satisfying payoff.",
-                    "whyItWorks": "1 short line why fans follow for the next case.",
-                },
-            ]
-        },
+        "directionsRequested": [
+            {"id": "escalate", "label": "Direct Escalation", "endingMode": "cliffhanger"},
+            {"id": "twist", "label": "POV Flip / Betrayal", "endingMode": "twist"},
+            {"id": "callback", "label": "Comment / Callback Detour", "endingMode": "cliffhanger"},
+            {"id": "finale", "label": "Payoff / Series Finale", "endingMode": "finale"},
+        ],
     }, ensure_ascii=False)
 
-    sys_p = "You are a sharp short-form story producer. Respond strictly with JSON matching requiredJson. No filler words."
-    raw, src = call_best_text_json(prompt, sys_p, prefer="gemini", temperature=0.55)
+    sys_p = (
+        "You are an elite viral short-form story producer. Respond strictly with valid JSON matching the schema. "
+        "Use specific concrete stakes (times, money, objects, viewer comments). Zero vague cliché filler."
+    )
+    meta_out: Dict[str, str] = {}
+    raw, src = call_best_text_json(
+        prompt,
+        sys_p,
+        prefer="gemini",
+        temperature=0.55,
+        meta_out=meta_out,
+        response_schema=PITCH_DIRECTIONS_SCHEMA,
+    )
     dirs = raw.get("directions") if isinstance(raw, dict) and isinstance(raw.get("directions"), list) else []
 
-    lead_thread = threads[0] if threads else "the missing transit log"
-    fact_snippet = lore[-1] if lore else ser.get("premise", "a locked security corridor")
+    lead_thread = threads[0] if threads else "the missing cash"
+    fact_snippet = lore[-1] if lore else ser.get("premise", "a locked apartment message")
+    comment_ref = (viewer_comment or ser.get("viewerTopComment") or "what was hidden behind the mirror").strip()
     fallbacks = {
         "escalate": {
             "id": "escalate",
-            "label": "Escalate the Mystery",
+            "label": "Direct Escalation",
             "endingMode": "cliffhanger",
-            "headline": f"DEEPER INTO {ser.get('title', 'CASE').upper()[:14]}",
-            "pitch": f"Cross-checking {fact_snippet[:70].rstrip('.')} exposes a second tampered sensor 40 seconds later. Someone inside control deleted the backup drive before lockdown.",
-            "whyItWorks": "Doubles the stakes cleanly and tees up a concrete cliffhanger vote.",
+            "headline": f"ONE MORE CATCH IN {ser.get('title', 'CASE').upper()[:12]}",
+            "pitch": f"One second after {fact_snippet[:65].rstrip('.')}, a second text doubles the price. Ignoring it locks the door from the outside.",
+            "whyItWorks": "Picks up immediately on active tension and forces a crisp 2-choice cliffhanger.",
         },
         "twist": {
             "id": "twist",
-            "label": "Plot Twist / Betrayal",
+            "label": "POV Flip / Betrayal",
             "endingMode": "twist",
-            "headline": "THE BADGE BELONGED TO HALE",
-            "pitch": f"A timestamp audit flips {lead_thread[:65].rstrip('?')} upside down: the override credential came from an investigator still in the room.",
-            "whyItWorks": "Forces immediate viewer rewatches of Part 1 clues and comment debate.",
+            "headline": "WRONG PERSON AT 3:14 AM",
+            "pitch": f"Rewinding the last 10 seconds flips {lead_thread[:60].rstrip('?')}: the sender wasn't trying to trap you—they were warning you.",
+            "whyItWorks": "Triggers immediate rewatches of earlier clues and heated comment debates.",
+        },
+        "callback": {
+            "id": "callback",
+            "label": "Comment / Callback Detour",
+            "endingMode": "cliffhanger",
+            "headline": "VIEWERS CALLED IT EARLY",
+            "pitch": f"Testing the top viewer clue ('{comment_ref[:55]}') reveals an overlooked detail from Part 1 that changes who gets blamed next.",
+            "whyItWorks": "Rewards loyal commenters and turns viewer theories into canon callbacks.",
         },
         "finale": {
             "id": "finale",
-            "label": "Wrap Up / Series Finale",
+            "label": "Payoff / Series Finale",
             "endingMode": "finale",
             "headline": "CASE CLOSED · FINAL LOG",
-            "pitch": f"Forensic frame-by-frame evidence solves {lead_thread[:60].rstrip('?')} and uncovers the exact escape route. Case sealed — follow for the next file.",
-            "whyItWorks": "Pays off loyal viewers and converts completion viewers into channel followers.",
+            "pitch": f"Putting every receipt together solves {lead_thread[:60].rstrip('?')} and forces one final irrevocable payoff. Follow for the next case.",
+            "whyItWorks": "Delivers full closure on open threads and converts viewers into followers.",
         },
     }
 
     normalized = []
     by_id = {str(d.get("id", "")).lower(): d for d in dirs if isinstance(d, dict)}
-    for key in ("escalate", "twist", "finale"):
+    for key in ("escalate", "twist", "callback", "finale"):
         fb = fallbacks[key]
         src_d = by_id.get(key) or {}
         normalized.append({
             "id": key,
             "label": str(src_d.get("label") or fb["label"]),
-            "endingMode": fb["endingMode"],
+            "endingMode": src_d.get("endingMode") if src_d.get("endingMode") in ("cliffhanger", "twist", "finale") else fb["endingMode"],
             "headline": str(src_d.get("headline") or fb["headline"])[:56],
             "pitch": str(src_d.get("pitch") or fb["pitch"])[:260],
             "whyItWorks": str(src_d.get("whyItWorks") or fb["whyItWorks"])[:140],
@@ -986,6 +1057,7 @@ def pitch_story_directions(
     return {
         "directions": normalized,
         "provider": human_model_name(src or "offline_fallback"),
+        "fallbackReason": meta_out.get("fallbackReason", ""),
         "nextPartNumber": next_num,
     }
 
@@ -1063,6 +1135,11 @@ def generate_hooks_and_draft(
             "episodeNumber": next_num,
             "loreFacts": ser.get("loreFacts", [])[-10:],
             "unresolvedThreads": ser.get("unresolvedThreads", [])[:6],
+            "hudWidgets": ser.get("hudWidgets") or [],
+            "runningGags": ser.get("runningGags") or [],
+            "characterVisualState": ser.get("characterVisualState") or {},
+            "lastWinnerChoice": ser.get("lastWinnerChoice"),
+            "styleProfile": ser.get("styleProfile") or {},
             "recentEpisodes": recent_eps,
         },
         "storyFormatDirective": format_directive,
@@ -1210,15 +1287,22 @@ def generate_hooks_and_draft(
             "openThreads": ser.get("unresolvedThreads", []),
             "draftJson": p1_raw,
             "critiqueChecklist": [
-                "1. Does Beat 1 open in 2.5s on a standalone hook (ZERO 'Previously...' throat-clearing)?",
-                "2. Are EVERY SINGLE ONE of the 11-14 beats <= 12-13 words in plain 5th-grade English? Rewrite any wordy beat!",
-                "3. Purge ALL sterile CSI/tech jargon (telemetry, firewall, Sector, Door B2, badge override, tamper log, encrypted destination, credential, mimicking, chasing shadows).",
+                "1. Does Beat 1 open in 2.5s on a standalone hook (ZERO 'Previously...' throat-clearing) or lastWinnerChoice stamp?",
+                "2. Are EVERY SINGLE ONE of the beats <= 13 words in plain conversational English with zero LLM clichés ('little did they know', 'chilling silence', 'unbeknownst', 'suddenly')?",
+                "3. Purge ALL sterile CSI/tech jargon (telemetry, firewall, Sector, Door B2, badge override, tamper log, encrypted destination, credential).",
                 "4. Does final beat's cliffhangerPoll (optionA / optionB) VERBATIM match the two exact choices spoken in the final beat's narration?",
-                "5. Does every beat's 'set' physically match the narration (e.g. desk -> office_control, apartment/table -> apartment_night, car -> car_interior_rain) and break any >2 consecutive 'scene_2d' run?",
-                "6. Never emit '@viewer_handle' or tiny room-number counters like '2' inside editorialCard.counterTo.",
+                "5. Does every beat's 'set' physically match the narration and alternate visual types so <=2 consecutive 'scene_2d' beats occur?",
+                "6. Include concrete anchors (exact times, rupee/dollar amounts, running gag callbacks) instead of vague adjectives.",
             ],
             "outputJsonSchema": {
                 "score": "number 1-10",
+                "scores": {
+                    "scrollStopHook": "1-10",
+                    "cutCadence": "1-10",
+                    "specificity": "1-10",
+                    "callbackPayoff": "1-10",
+                    "commentPull": "1-10",
+                },
                 "strengths": ["2 short bullets"],
                 "fixesApplied": ["What Pass 2 tightened vs Pass 1"],
                 "improvedDraft": "Same full JSON object keys as draftJson — MUST preserve & refine ALL fields including per-beat visualType, expression, framing, editorialCard, stakesHud, commentCard, storyInsert, speakerCastId, hooks (3 items), publishKit, newCharactersSuggested, newLoreFacts, newThreads, resolvedThreads.",
@@ -1275,6 +1359,7 @@ def generate_hooks_and_draft(
                 final_raw["hooks"] = merged_hooks[:3]
             critic_notes = {
                 "score": p2_raw.get("score", 8.5),
+                "scores": p2_raw.get("scores") if isinstance(p2_raw.get("scores"), dict) else {},
                 "strengths": p2_raw.get("strengths", []),
                 "fixesApplied": p2_raw.get("fixesApplied", []),
                 "provider": f"Pass1:{p1_source} | Pass2:{p2_source}",
@@ -1316,6 +1401,9 @@ def generate_hooks_and_draft(
         fb = _offline_fallback_draft(ser, topic_hint, next_num)
         clean_beats = [normalize_beat(b, i, len(fb["beats"]), working_cast, ending_mode=resolved_ending) for i, b in enumerate(fb["beats"])]
 
+    # Auto-split overlong beats (>16 words) before compiling so pacing stays 2.0-3.5s
+    clean_beats = _split_overlong_beats(clean_beats, max_words=16)
+
     # Enforce Frame-0 Beat 0 clarity + Visual Pattern Interrupt Rule (<= 2 consecutive scene_2d beats)
     if clean_beats:
         clean_beats[0]["storyInsert"] = {"kind": "none", "title": "", "subtitle": "", "stamp": "", "messages": [], "clueLabel": ""}
@@ -1329,13 +1417,11 @@ def generate_hooks_and_draft(
     ep_title = str(final_raw.get("title") or f"{ser['title'].upper()} · EP {next_num}")[:64]
     ep_id = slug_id(f"{ser['id']}_ep{next_num}_{ep_title[:16]}", "ep")
 
-    # Persist new suggested characters permanently into live vault series cast
+    ser_preview = copy.deepcopy(ser)
     if clean_new_chars:
-        for nc in clean_new_chars:
-            upsert_character(account_id, series_id, nc)
-        ser.setdefault("cast", {}).update({c["id"]: c for c in clean_new_chars})
+        ser_preview.setdefault("cast", {}).update({c["id"]: c for c in clean_new_chars})
 
-    manifest = compile_manifest_from_beats(account_id, ser, ep_id, next_num, ep_title, clean_beats)
+    manifest = compile_manifest_from_beats(account_id, ser_preview, ep_id, next_num, ep_title, clean_beats)
     hooks_list = [dict(h) for h in (final_raw.get("hooks") or [])[:3] if isinstance(h, dict)]
     if hooks_list:
         rec_found = False
@@ -1418,10 +1504,16 @@ def generate_hooks_and_draft(
         "beats": clean_beats,
         "manifest": manifest,
     }
-    ser_saved = copy.deepcopy(ser)
+    ser_saved = copy.deepcopy(ser_preview)
     ser_saved["activeDraft"] = draft
     draft["manifest"] = compile_manifest_from_beats(account_id, ser_saved, ep_id, next_num, ep_title, clean_beats)
-    updated_vault = save_active_draft(account_id, series_id, draft, backup_reason=f"writer_ep{next_num}")
+    updated_vault = save_draft_and_cast(
+        account_id,
+        series_id,
+        draft,
+        new_chars=clean_new_chars,
+        backup_reason=f"writer_ep{next_num}",
+    )
     return {
         "vault": updated_vault,
         "draft": draft,
@@ -1442,6 +1534,8 @@ def apply_beats_to_draft(
     hook_headline: Optional[str] = None,
     publish_kit: Optional[Dict[str, Any]] = None,
     ending_mode: Optional[str] = None,
+    expected_version: Optional[int] = None,
+    edited_by: str = "",
 ) -> Dict[str, Any]:
     """Normalize user-edited beats from the Storyboard & recompile preview manifest."""
     vault = load_vault()
@@ -1451,11 +1545,30 @@ def apply_beats_to_draft(
     ep_id = draft.get("episodeId") or slug_id(f"{ser['id']}_ep{ep_num}", "ep")
 
     resolved_ending = ending_mode if ending_mode in ("cliffhanger", "twist", "finale") else (draft.get("endingMode") or "cliffhanger")
+    prev_beats = draft.get("beats") or []
     clean_beats = [
-        normalize_beat(b, i, len(beats), ser.get("cast", {}), acc.get("defaultVoice", "andrew"), ending_mode=resolved_ending)
+        normalize_beat(
+            b,
+            i,
+            len(beats),
+            ser.get("cast", {}),
+            acc.get("defaultVoice", "andrew"),
+            ending_mode=resolved_ending,
+            respect_explicit_set=True,
+        )
         for i, b in enumerate(beats)
     ]
     prev_manifest = draft.get("manifest") or {}
+    audio_inputs_changed = (
+        len(prev_beats) != len(clean_beats)
+        or any(
+            (pb.get("narration") != cb.get("narration"))
+            or (pb.get("voice") != cb.get("voice"))
+            or (pb.get("speakerCastId") != cb.get("speakerCastId"))
+            or (int(pb.get("pauseAfterMs") or 220) != int(cb.get("pauseAfterMs") or 220))
+            for pb, cb in zip(prev_beats, clean_beats)
+        )
+    )
     draft["title"] = title or draft.get("title", "UNTITLED")
     draft["logline"] = logline if logline is not None else draft.get("logline", "")
     draft["beats"] = clean_beats
@@ -1485,12 +1598,117 @@ def apply_beats_to_draft(
         ep_num,
         draft["title"],
         clean_beats,
-        audio_mix_file=prev_manifest.get("audioMixFile", ""),
+        audio_mix_file="" if audio_inputs_changed else prev_manifest.get("audioMixFile", ""),
     )
-    if prev_manifest.get("waveformPeaks"):
-        manifest["waveformPeaks"] = prev_manifest["waveformPeaks"]
-    if prev_manifest.get("audioMixSig"):
-        manifest["audioMixSig"] = prev_manifest["audioMixSig"]
+    if not audio_inputs_changed:
+        if prev_manifest.get("waveformPeaks"):
+            manifest["waveformPeaks"] = prev_manifest["waveformPeaks"]
+        if prev_manifest.get("audioMixSig"):
+            manifest["audioMixSig"] = prev_manifest["audioMixSig"]
     draft["manifest"] = manifest
-    updated = save_active_draft(account_id, series_id, draft)
+    updated = save_active_draft(
+        account_id,
+        series_id,
+        draft,
+        expected_version=expected_version,
+        edited_by=edited_by,
+    )
     return {"vault": updated, "draft": draft}
+
+
+def beat_ai_action(
+    account_id: str,
+    series_id: str,
+    action: str,
+    beat_index: int = 0,
+    narration: str = "",
+    tone_mode: str = "sharper",
+    prompt_note: str = "",
+    context_beats: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Per-beat AI micro-tools: 'punch_up' (3 quick rewrites) or 'extend' (+2 continuation beats)."""
+    vault = load_vault()
+    acc, ser = find_account_series(vault, account_id, series_id)
+    draft = ser.get("activeDraft") or {}
+    beats = context_beats if isinstance(context_beats, list) and context_beats else (draft.get("beats") or [])
+    if not beats:
+        beats = [{"narration": narration or ser.get("premise", ""), "set": ser.get("defaultSet", "apartment_night")}]
+    idx = max(0, min(len(beats) - 1, int(beat_index)))
+    cur_beat = beats[idx]
+    cur_line = (narration or cur_beat.get("narration") or "").strip()
+    prev_line = str(beats[idx - 1].get("narration") or "") if idx > 0 else ""
+    next_line = str(beats[idx + 1].get("narration") or "") if idx + 1 < len(beats) else ""
+
+    if action == "extend":
+        prompt = json.dumps({
+            "task": "Generate 2 tight escalation/twist beats to insert immediately AFTER currentBeat.",
+            "seriesTitle": ser.get("title"),
+            "loreFacts": ser.get("loreFacts", [])[-6:],
+            "prevBeat": prev_line,
+            "currentBeat": cur_line,
+            "nextBeat": next_line,
+            "creatorDirection": prompt_note or "Escalate tension with a micro-twist or phone/HUD reveal.",
+            "allowedSets": sorted(list(ALLOWED_SETS)),
+            "allowedVisualTypes": ["scene_2d", "editorial_card", "phone_pov", "tactical_map", "evidence_board"],
+            "outputJson": {
+                "beats": [
+                    {"narration": "6-11 crisp spoken words", "visualType": "phone_pov|editorial_card|scene_2d", "expression": "shocked|suspicious|focused"},
+                    {"narration": "6-11 crisp spoken words", "visualType": "scene_2d|editorial_card", "expression": "panicked|determined"},
+                ]
+            },
+        }, ensure_ascii=False)
+        sys_p = "Write 2 ultra-punchy 6-11 word Reel beats bridging currentBeat into nextBeat. Plain spoken English. Strict JSON only."
+        raw, src = call_best_text_json(prompt, sys_p, prefer="gemini", temperature=0.65)
+        raw_new = raw.get("beats") if isinstance(raw, dict) and isinstance(raw.get("beats"), list) else []
+        if not raw_new:
+            raw_new = [
+                {"narration": "Wait—another alert flashed on the lock screen.", "visualType": "phone_pov", "expression": "shocked"},
+                {"narration": "Someone inside this room sent it ten seconds ago.", "visualType": "scene_2d", "expression": "suspicious"},
+            ]
+        cast_dict = ser.get("cast", {})
+        clean_new = [
+            normalize_beat(
+                {**cur_beat, **rb, "id": slug_id("b", "b")},
+                idx + 1 + j,
+                len(beats) + len(raw_new),
+                cast_dict,
+                acc.get("defaultVoice", "andrew"),
+                respect_explicit_set=bool(rb.get("set") in ALLOWED_SETS),
+            )
+            for j, rb in enumerate(raw_new[:2])
+            if isinstance(rb, dict)
+        ]
+        return {"action": "extend", "beats": clean_new, "provider": human_model_name(src or "offline")}
+
+    # Default: 'punch_up' -> 3 concise rewrites (Sharper / Darker / Funnier)
+    prompt = json.dumps({
+        "task": "Rewrite targetLine into 3 ultra-punchy 6-11 word spoken lines for a viral vertical Reel.",
+        "tonePreference": tone_mode,
+        "prevLine": prev_line,
+        "targetLine": cur_line,
+        "nextLine": next_line,
+        "creatorNote": prompt_note,
+        "outputJson": {
+            "variants": [
+                {"style": "Sharper", "narration": "6-10 punchy spoken words"},
+                {"style": "Darker", "narration": "6-10 intense thriller words"},
+                {"style": "Funnier", "narration": "6-10 dry deadpan witty words"},
+            ]
+        },
+    }, ensure_ascii=False)
+    sys_p = "Kill fluff and AI clichés. Plain spoken English. Strict JSON only."
+    raw, src = call_best_text_json(prompt, sys_p, prefer="gemini", temperature=0.7)
+    variants = raw.get("variants") if isinstance(raw, dict) and isinstance(raw.get("variants"), list) else []
+    cleaned = [
+        {"style": str(v.get("style") or f"Option {i+1}"), "narration": str(v.get("narration") or "").strip()}
+        for i, v in enumerate(variants[:3])
+        if isinstance(v, dict) and str(v.get("narration") or "").strip()
+    ]
+    if not cleaned:
+        base = cur_line.rstrip(".")
+        cleaned = [
+            {"style": "Sharper", "narration": f"No warning. {base}."},
+            {"style": "Darker", "narration": f"{base}—and nobody walked back out."},
+            {"style": "Faster", "narration": f"Wait. {base}?"},
+        ]
+    return {"action": "punch_up", "variants": cleaned, "provider": human_model_name(src or "offline")}

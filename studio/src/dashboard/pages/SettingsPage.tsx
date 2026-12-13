@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Eye, EyeOff, KeyRound, RefreshCw, ShieldCheck, Trash2, Wifi } from "lucide-react";
-import { api } from "../api";
+import { CheckCircle2, Cloud, Eye, EyeOff, FolderSync, KeyRound, RefreshCw, ShieldCheck, Trash2, Users, Wifi } from "lucide-react";
+import { api, AuthUser } from "../api";
 import { setToast } from "../studioStore";
 
 type SettingsPayload = Awaited<ReturnType<typeof api.getSettingsEnv>>;
@@ -66,17 +66,40 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
 
   const [inputs, setInputs] = useState<Record<string, string>>({});
   const [showKey, setShowKey] = useState<Record<string, boolean>>({});
-  const [directorModel, setDirectorModel] = useState("gemini-4-hydrogen");
+  const [directorModel, setDirectorModel] = useState("gemini-3-flash-preview");
   const [visionModel, setVisionModel] = useState("gemini-3-flash-preview");
+  const [driveDir, setDriveDir] = useState("");
+  const [driveFolderId, setDriveFolderId] = useState("");
+  const [driveStatus, setDriveStatus] = useState<{
+    driveFolderId?: string;
+    gdriveCli?: boolean;
+    configured: boolean;
+    connected: boolean;
+    driveVaultExists: boolean;
+    driveVaultRevision: number;
+  } | null>(null);
+  const [syncingDrive, setSyncingDrive] = useState(false);
+  const [collaborators, setCollaborators] = useState<AuthUser[]>([]);
+  const [collabUser, setCollabUser] = useState("");
+  const [collabPass, setCollabPass] = useState("");
+  const [collabBusy, setCollabBusy] = useState(false);
   const [testResults, setTestResults] = useState<Record<string, { ok: boolean; detail: string; busy?: boolean }>>({});
 
   const loadSettings = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await api.getSettingsEnv();
+      const [res, stRes, colRes] = await Promise.all([
+        api.getSettingsEnv(),
+        api.getStorageStatus().catch(() => null),
+        api.listCollaborators().catch(() => null),
+      ]);
       setData(res);
-      setDirectorModel(res.keys?.GEMINI_DIRECTOR_MODEL?.maskedPreview || "gemini-4-hydrogen");
+      setDirectorModel(res.keys?.GEMINI_DIRECTOR_MODEL?.maskedPreview || "gemini-3-flash-preview");
       setVisionModel(res.keys?.GEMINI_VISION_MODEL?.maskedPreview || "gemini-3-flash-preview");
+      setDriveDir(res.keys?.RINOSHEK_DRIVE_DIR?.maskedPreview || "");
+      setDriveFolderId(res.keys?.RINOSHEK_DRIVE_FOLDER_ID?.maskedPreview || "");
+      if (stRes) setDriveStatus(stRes);
+      if (colRes?.collaborators) setCollaborators(colRes.collaborators);
     } catch (err) {
       setToast(`Failed to read settings: ${(err as Error).message}`);
     } finally {
@@ -92,22 +115,70 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
     setSaving(true);
     try {
       const updates: Record<string, string> = {};
+      const clearKeys: string[] = [];
       for (const spec of KEY_SPECS) {
         const val = (inputs[spec.envVar] || "").trim();
         if (val) updates[spec.envVar] = val;
       }
       if (directorModel.trim()) updates.GEMINI_DIRECTOR_MODEL = directorModel.trim();
       if (visionModel.trim()) updates.GEMINI_VISION_MODEL = visionModel.trim();
+      if (driveDir.trim()) {
+        updates.RINOSHEK_DRIVE_DIR = driveDir.trim();
+      } else {
+        clearKeys.push("RINOSHEK_DRIVE_DIR");
+      }
+      if (driveFolderId.trim()) {
+        updates.RINOSHEK_DRIVE_FOLDER_ID = driveFolderId.trim();
+      } else {
+        clearKeys.push("RINOSHEK_DRIVE_FOLDER_ID");
+      }
 
-      const updated = await api.saveSettingsEnv(updates, []);
+      const updated = await api.saveSettingsEnv(updates, clearKeys);
       setData(updated);
       setInputs({});
+      const stRes = await api.getStorageStatus().catch(() => null);
+      if (stRes) setDriveStatus(stRes);
       onKeysSaved?.();
-      setToast("API keys saved to workspace .env and activated immediately");
+      setToast("Settings saved to workspace .env and activated immediately");
     } catch (err) {
       setToast(`Save error: ${(err as Error).message}`);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const handleSyncDrive = async (direction: "push" | "pull" | "auto") => {
+    setSyncingDrive(true);
+    try {
+      if (driveDir.trim() && driveDir.trim() !== (data?.keys?.RINOSHEK_DRIVE_DIR?.maskedPreview || "")) {
+        await api.saveSettingsEnv({ RINOSHEK_DRIVE_DIR: driveDir.trim() }, []);
+      }
+      const res = await api.syncDriveStorage(direction);
+      const stRes = await api.getStorageStatus().catch(() => null);
+      if (stRes) setDriveStatus(stRes);
+      onKeysSaved?.();
+      setToast(`Drive ${res.action}: rev ${res.localRevision}, ${res.copiedExports} media file(s) synced`);
+    } catch (err) {
+      setToast(`Drive sync error: ${(err as Error).message}`);
+    } finally {
+      setSyncingDrive(false);
+    }
+  };
+
+  const handleAddCollaborator = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!collabUser.trim() || collabPass.length < 4) return;
+    setCollabBusy(true);
+    try {
+      const res = await api.upsertCollaborator(collabUser.trim(), collabPass);
+      setCollaborators(res.collaborators || []);
+      setCollabUser("");
+      setCollabPass("");
+      setToast(`Saved login for ${res.user.username}`);
+    } catch (err) {
+      setToast(`Account error: ${(err as Error).message}`);
+    } finally {
+      setCollabBusy(false);
     }
   };
 
@@ -325,6 +396,103 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
               />
             </div>
           </div>
+        </div>
+
+        {/* SHARED GOOGLE DRIVE FOLDER SYNC */}
+        <div className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
+            <div className="row" style={{ gap: 8 }}>
+              <FolderSync size={16} color="var(--accent-brand)" />
+              <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+                Shared Google Drive Sync (You &amp; Collaborator)
+              </span>
+            </div>
+            <span className={`pill ${driveStatus?.connected ? "badge-ok" : "badge-warn"}`}>
+              {driveStatus?.connected
+                ? `Drive Connected · Rev ${driveStatus.driveVaultRevision}`
+                : driveStatus?.configured
+                  ? "Folder Path Not Found"
+                  : "Not Configured"}
+            </span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--text-secondary)", lineHeight: 1.45 }}>
+            Connect either a local synced Google Drive folder (<code className="mono">RINOSHEK_DRIVE_DIR</code>) or your shared Google Drive Folder ID (<code className="mono">RINOSHEK_DRIVE_FOLDER_ID</code>). Rendered MP4s &amp; <code className="mono">vault.json</code> mirror automatically so both of you stay synced.
+          </div>
+          <div className="grid-2">
+            <div>
+              <label className="hw-label">Local Google Drive Sync Path (Optional)</label>
+              <input
+                className="hw-input mono"
+                value={driveDir}
+                onChange={(e) => setDriveDir(e.target.value)}
+                placeholder="G:\My Drive\RinoShek_Shared"
+              />
+            </div>
+            <div>
+              <label className="hw-label">Shared Google Drive Folder ID (Optional)</label>
+              <input
+                className="hw-input mono"
+                value={driveFolderId}
+                onChange={(e) => setDriveFolderId(e.target.value)}
+                placeholder="Drive Folder ID (e.g. 1O-fPEa...)"
+              />
+            </div>
+          </div>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="hw-btn sm"
+              disabled={syncingDrive}
+              onClick={() => handleSyncDrive("push")}
+            >
+              <Cloud size={13} /> Push Vault &amp; MP4s
+            </button>
+            <button
+              type="button"
+              className="hw-btn sm"
+              disabled={syncingDrive}
+              onClick={() => handleSyncDrive("pull")}
+            >
+              <RefreshCw size={13} /> Pull From Drive
+            </button>
+          </div>
+        </div>
+
+        {/* COLLABORATOR LOGIN ACCOUNTS */}
+        <div className="panel" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="row" style={{ gap: 8 }}>
+            <Users size={16} color="var(--accent-brand)" />
+            <span style={{ fontSize: 13.5, fontWeight: 700 }}>
+              Team Login Accounts (Cookie Session)
+            </span>
+          </div>
+          <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+            {collaborators.map((c) => (
+              <span key={c.username} className="pill">
+                <strong className="mono">{c.username}</strong> ({c.role})
+              </span>
+            ))}
+          </div>
+          <form className="row" style={{ gap: 8, flexWrap: "wrap" }} onSubmit={handleAddCollaborator}>
+            <input
+              className="hw-input mono"
+              style={{ flex: 1, minWidth: 160 }}
+              value={collabUser}
+              onChange={(e) => setCollabUser(e.target.value)}
+              placeholder="Friend username (e.g. RinoFriend)"
+            />
+            <input
+              className="hw-input mono"
+              type="password"
+              style={{ flex: 1, minWidth: 160 }}
+              value={collabPass}
+              onChange={(e) => setCollabPass(e.target.value)}
+              placeholder="Password (min 4 chars)"
+            />
+            <button type="submit" className="btn-primary sm" disabled={collabBusy}>
+              {collabBusy ? "Saving..." : "Save Collaborator Login"}
+            </button>
+          </form>
         </div>
       </div>
     </div>

@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, FolderKanban, KeyRound, LogOut, Moon, Plus, Sun } from "lucide-react";
+import { ArrowRight, KeyRound, LogOut, Moon, Plus, Sun } from "lucide-react";
+import { api, ApiError } from "../api";
 import { AsciiCinemaArt } from "../components/AsciiCinemaArt";
 import { VaultAccount } from "../types";
 
 export type LandingPageProps = {
   accounts: VaultAccount[];
   isAuthenticated: boolean;
-  onLoginSuccess: () => void;
+  onLoginSuccess: (displayName?: string) => void;
   onLogout: () => void;
   theme: "light" | "dark";
   onToggleTheme: () => void;
@@ -33,6 +34,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loginErr, setLoginErr] = useState("");
+  const [loginBusy, setLoginBusy] = useState(false);
   const [typedCount, setTypedCount] = useState(0);
 
   const fullTextLen = HERO_LINE_1.length + HERO_LINE_2.length;
@@ -47,16 +49,30 @@ export const LandingPage: React.FC<LandingPageProps> = ({
     return () => window.clearInterval(t);
   }, [fullTextLen]);
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username.trim() === "ShekRino" && password === "123456") {
-      setLoginErr("");
+    setLoginBusy(true);
+    setLoginErr("");
+    try {
+      const res = await api.authLogin(username.trim(), password);
       setLoginOpen(false);
       setUsername("");
       setPassword("");
-      onLoginSuccess();
-    } else {
-      setLoginErr("Invalid username or password.");
+      onLoginSuccess(res.user?.displayName || res.user?.username);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "BACKEND_UNREACHABLE") {
+        // Offline static preview fallback when Python backend isn't running
+        if (username.trim() === "ShekRino" && password === "123456") {
+          setLoginOpen(false);
+          setUsername("");
+          setPassword("");
+          onLoginSuccess("ShekRino (Offline Preview)");
+          return;
+        }
+      }
+      setLoginErr((err as Error).message || "Invalid username or password.");
+    } finally {
+      setLoginBusy(false);
     }
   };
 
@@ -79,9 +95,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <div className="row" style={{ gap: 10 }}>
             {isAuthenticated && (
               <nav className="landing-nav-links" aria-label="Authenticated navigation">
-                <button type="button" className="ascii-nav-link" onClick={onOpenRepository}>
-                  <FolderKanban size={12} /> Projects
-                </button>
                 <button type="button" className="ascii-nav-link" onClick={() => onNavigate("hub")}>
                   Studio
                 </button>
@@ -202,8 +215,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button type="button" className="hw-btn" onClick={() => setLoginOpen(false)}>
                   Cancel
                 </button>
-                <button type="submit" className="btn-primary">
-                  Login
+                <button type="submit" className="btn-primary" disabled={loginBusy}>
+                  {loginBusy ? "Signing in..." : "Login"}
                 </button>
               </div>
             </form>

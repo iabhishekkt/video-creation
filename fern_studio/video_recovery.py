@@ -15,7 +15,7 @@ from typing import Any, Callable, Dict, List, Optional
 from . import WORK_DIR
 from .jobs import human_model_name
 from .llm_client import call_best_text_json, call_gemini_json, transcribe_with_groq_whisper
-from .vault import ALLOWED_SETS, find_account_series, load_vault, merge_recovery_into_series
+from .vault import ALLOWED_SETS, DraftOccupiedError, find_account_series, load_vault, merge_recovery_into_series
 from .writer import normalize_beat
 
 
@@ -276,15 +276,22 @@ def recover_from_video_file(
     }
 
     updated_vault = vault
+    draft_preserved = False
     if auto_merge:
         if on_progress:
-            on_progress(stage="Merging into Series Bible", pct=92, text="Saving cast, lore facts & continuation beats...")
-        updated_vault = merge_recovery_into_series(account_id, series_id, recovery, load_beats_as_draft=True)
+            on_progress(stage="Merging into Series Bible", pct=92, text="Saving cast, lore facts & archive episode...")
+        try:
+            updated_vault = merge_recovery_into_series(account_id, series_id, recovery, load_beats_as_draft=True)
+        except DraftOccupiedError:
+            draft_preserved = True
+            updated_vault = merge_recovery_into_series(account_id, series_id, recovery, load_beats_as_draft=False)
 
+    note = " (existing WIP draft preserved; recovered episode added to Archive)" if draft_preserved else ""
     return {
         "recovery": recovery,
         "vault": updated_vault,
-        "summaryText": f"Recovered '{recovery.get('title')}' ({recovery['modelProvenance']['visionModel']})",
+        "draftPreserved": draft_preserved,
+        "summaryText": f"Recovered '{recovery.get('title')}' ({recovery['modelProvenance']['visionModel']}){note}",
     }
 
 
@@ -315,10 +322,17 @@ def recover_from_script_text(
         "visionModel": human_model_name(recovery.get("extractionStatus", "")),
     }
     updated_vault = vault
+    draft_preserved = False
     if auto_merge:
-        updated_vault = merge_recovery_into_series(account_id, series_id, recovery, load_beats_as_draft=True)
+        try:
+            updated_vault = merge_recovery_into_series(account_id, series_id, recovery, load_beats_as_draft=True)
+        except DraftOccupiedError:
+            draft_preserved = True
+            updated_vault = merge_recovery_into_series(account_id, series_id, recovery, load_beats_as_draft=False)
+    note = " (existing WIP draft preserved)" if draft_preserved else ""
     return {
         "recovery": recovery,
         "vault": updated_vault,
-        "summaryText": f"Extracted script lore ({recovery['modelProvenance']['visionModel']})",
+        "draftPreserved": draft_preserved,
+        "summaryText": f"Extracted script lore ({recovery['modelProvenance']['visionModel']}){note}",
     }
