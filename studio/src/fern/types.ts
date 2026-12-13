@@ -159,6 +159,38 @@ export type FernCharacterDef = {
   rigModel?: FernRigModel;
   mugshotUrl?: string;
   voice?: string;
+  // Script-born mutable character identity (Dynamic Visuals pipeline)
+  baseAppearance?: string;
+  referenceImageUrl?: string;
+  activeVisualTraits?: string[];
+};
+
+export type VisualMode =
+  | "generated_scene"
+  | "phone_ui"
+  | "kinetic_stamp"
+  | "choice_split"
+  | "3d_stage";
+
+export type CameraMotion =
+  | "slow_push"
+  | "crash_zoom"
+  | "pan_left"
+  | "handheld_shake"
+  | "static_cut";
+
+export type CastMutation = {
+  castId: string;
+  addTraits?: string[];
+  removeTraits?: string[];
+};
+
+export type BeatOverlayData = {
+  topPill?: string;
+  headline?: string;
+  subline?: string;
+  phoneMessages?: Array<{ sender: string; text: string; incoming: boolean; time?: string }>;
+  voteChoices?: [string, string];
 };
 
 export type FernActorPlacement = {
@@ -227,6 +259,17 @@ export type FernShotSpec = {
     optionA: string;
     optionB: string;
   } | null;
+  // Script-driven Dynamic Stage fields
+  visualMode?: VisualMode;
+  shotGroupId?: string;
+  scenePrompt?: string;
+  sceneAssetUrl?: string;
+  presentCastIds?: string[];
+  castMutations?: CastMutation[];
+  cameraMotion?: CameraMotion;
+  moodGrade?: string;
+  hudUpdates?: Record<string, string | number>;
+  overlayData?: BeatOverlayData;
 };
 
 export type WordTiming = {

@@ -343,6 +343,16 @@ export const api = {
       body: JSON.stringify({ voiceEngine, ...(seriesContext ? { seriesContext } : {}) }),
     }),
 
+  generateVisuals: (accountId: string, seriesId: string, seriesContext?: unknown) =>
+    jsonReq<{ vault: VaultState; generatedCount: number; shotGroups: number; provider: string }>(
+      `/api/accounts/${accountId}/series/${seriesId}/generate-visuals`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(seriesContext ? { seriesContext } : {}) }),
+      }
+    ),
+
   previewBeatAudio: (body: { text: string; voice: string; pronunciationMap?: Record<string, string> }) =>
     jsonReq<{ audioUrl: string; durationSec: number }>("/api/audio/preview-beat", {
       method: "POST",

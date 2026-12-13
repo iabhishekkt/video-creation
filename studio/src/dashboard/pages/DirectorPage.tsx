@@ -84,6 +84,7 @@ export type DirectorPageProps = {
   onChangeHookVariants: (nv: Record<string, string>) => void;
   onSaveBeats: () => Promise<void>;
   onBuildAudio: (engine: "edge" | "gemini") => Promise<void>;
+  onGenerateVisuals?: () => Promise<void>;
 };
 
 const SFX_OPTIONS = [
@@ -781,6 +782,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   onChangeBeats,
   onChangeHookVariants,
   onBuildAudio,
+  onGenerateVisuals,
 }) => {
   const playerRef = useRef<PlayerRef>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -807,6 +809,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
 
   const [voiceEngine, setVoiceEngine] = useState<"edge" | "gemini">("edge");
   const [buildingAudio, setBuildingAudio] = useState(false);
+  const [generatingArt, setGeneratingArt] = useState(false);
   const [auditioningId, setAuditioningId] = useState<string | null>(null);
   const [beatAiBusyId, setBeatAiBusyId] = useState<string | null>(null);
   const [punchVariantsById, setPunchVariantsById] = useState<
@@ -1395,6 +1398,25 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
             </div>
 
             <div className="row" style={{ gap: 6, position: "relative" }}>
+              {onGenerateVisuals && (
+                <button
+                  className="hw-btn sm"
+                  disabled={generatingArt}
+                  title="Generate shot-grouped 9:16 AI keyframes for generated_scene beats"
+                  onClick={async () => {
+                    setGeneratingArt(true);
+                    try {
+                      await onGenerateVisuals();
+                    } finally {
+                      setGeneratingArt(false);
+                    }
+                  }}
+                >
+                  <Sparkles size={12} />
+                  {generatingArt ? "Art..." : "Generate Art"}
+                </button>
+              )}
+
               <button
                 className={`hw-btn sm ${audioStale || !manifest.audioMixFile ? "primary" : "mint"}`}
                 disabled={buildingAudio}

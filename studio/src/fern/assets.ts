@@ -5,7 +5,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import { continueRender, delayRender, getRemotionEnvironment, staticFile } from "remotion";
 
 export const resolveFernAsset = (relPath: string): string => {
-  if (/^(data:|blob:|https?:)/i.test(relPath)) return relPath;
+  if (/^(data:|blob:|https?:|\/api\/|\/exports\/|\/audio\/)/i.test(relPath)) return relPath;
   const clean = relPath.replace(/^\/+/, "");
   if (typeof window !== "undefined") {
     const port = window.location.port;
