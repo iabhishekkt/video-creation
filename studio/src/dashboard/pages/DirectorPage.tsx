@@ -61,6 +61,8 @@ import { setToast } from "../studioStore";
 import { BeatSpec, HookCandidate } from "../types";
 
 export type DirectorPageProps = {
+  accountId?: string;
+  seriesId?: string;
   manifest: FernEpisodeManifest;
   draftTitle: string;
   draftLogline: string;
@@ -761,6 +763,8 @@ const SortableBeatCard: React.FC<{
 };
 
 export const DirectorPage: React.FC<DirectorPageProps> = ({
+  accountId: propAccountId,
+  seriesId: propSeriesId,
   manifest,
   draftTitle,
   draftRecapLine = "",
@@ -976,6 +980,19 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
       el.onerror = () => setAuditioningId(null);
       await el.play();
     } catch {
+      try {
+        if ("speechSynthesis" in window && b.narration) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(b.narration);
+          u.rate = 1.05;
+          u.onend = () => setAuditioningId(null);
+          u.onerror = () => setAuditioningId(null);
+          window.speechSynthesis.speak(u);
+          return;
+        }
+      } catch {
+        // ignore speech fallback failure
+      }
       setAuditioningId(null);
     }
   };
@@ -1067,10 +1084,10 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   const handlePunchUpBeat = async (idx: number) => {
     const b = draftBeats[idx];
     if (!b) return;
-    const accId = manifest.accountId;
-    const serId = manifest.seriesId;
+    const accId = propAccountId || manifest.accountId;
+    const serId = propSeriesId || manifest.seriesId;
     if (!accId || !serId) {
-      setToast("Select a synced project before using AI beat tools.");
+      setToast("Select a project before using AI beat tools.");
       return;
     }
     setBeatAiBusyId(b.id);
@@ -1092,10 +1109,10 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   const handleExtendAfterBeat = async (idx: number) => {
     const b = draftBeats[idx];
     if (!b) return;
-    const accId = manifest.accountId;
-    const serId = manifest.seriesId;
+    const accId = propAccountId || manifest.accountId;
+    const serId = propSeriesId || manifest.seriesId;
     if (!accId || !serId) {
-      setToast("Select a synced project before using AI beat tools.");
+      setToast("Select a project before using AI beat tools.");
       return;
     }
     setBeatAiBusyId(b.id);

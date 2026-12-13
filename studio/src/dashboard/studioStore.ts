@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
-import { api } from "./api";
+import { api, resolveApiUrl } from "./api";
 import { BackgroundTaskItem } from "./types";
 
 type BackendStatus = "connected" | "reconnecting" | "offline";
+type StudioMode = "full" | "serverless" | "unknown";
 
 type StoreSnapshot = {
   jobs: BackgroundTaskItem[];
@@ -12,6 +13,7 @@ type StoreSnapshot = {
   vaultRevision: number;
   recentDoneJob: BackgroundTaskItem | null;
   backendStatus: BackendStatus;
+  studioMode: StudioMode;
   lastSyncAt: string;
 };
 
@@ -23,6 +25,7 @@ let state: StoreSnapshot = {
   vaultRevision: 0,
   recentDoneJob: null,
   backendStatus: "reconnecting",
+  studioMode: "unknown",
   lastSyncAt: "",
 };
 
@@ -36,10 +39,11 @@ let retryAttempt = 0;
 let es: EventSource | null = null;
 let onVaultBump: ((rev: number) => void) | null = null;
 
-export function setBackendStatus(status: BackendStatus) {
+export function setBackendStatus(status: BackendStatus, studioMode?: StudioMode) {
   state = {
     ...state,
     backendStatus: status,
+    studioMode: studioMode ?? state.studioMode,
     lastSyncAt: status === "connected" ? new Date().toISOString() : state.lastSyncAt,
   };
   emit();
@@ -143,34 +147,32 @@ function handleIncomingJobs(list: BackgroundTaskItem[], newRev: number) {
 
 export function connectStudioEvents(vaultBumpCallback: (rev: number) => void) {
   onVaultBump = vaultBumpCallback;
-  api
-    .listJobs()
-    .then((r) => {
-      setBackendStatus("connected");
-      handleIncomingJobs(r.jobs || [], state.vaultRevision);
-    })
-    .catch(() => {
-      setBackendStatus("offline");
-    });
-
+  let cancelled = false;
+  let pollTimer: number | undefined;
   const BACKOFF_MS = [1000, 2000, 4000, 8000, 15000];
 
   const startSse = () => {
-    if (es || document.visibilityState === "hidden") return;
+    if (cancelled || es || document.visibilityState === "hidden") return;
     if (retryTimer) {
       window.clearTimeout(retryTimer);
       retryTimer = undefined;
     }
-    es = new EventSource("/api/events", { withCredentials: true });
+    es = new EventSource(resolveApiUrl("/api/events"), { withCredentials: true });
     es.onopen = () => {
       retryAttempt = 0;
-      setBackendStatus("connected");
+      setBackendStatus("connected", "full");
     };
     es.onmessage = (ev) => {
       retryAttempt = 0;
-      if (state.backendStatus !== "connected") setBackendStatus("connected");
+      if (state.backendStatus !== "connected") setBackendStatus("connected", "full");
       try {
-        const msg = JSON.parse(ev.data) as { vaultRevision?: number; jobs?: BackgroundTaskItem[] };
+        const msg = JSON.parse(ev.data) as { vaultRevision?: number; jobs?: BackgroundTaskItem[]; mode?: string };
+        if (msg.mode === "serverless") {
+          setBackendStatus("connected", "serverless");
+          es?.close();
+          es = null;
+          return;
+        }
         handleIncomingJobs(msg.jobs || [], msg.vaultRevision || state.vaultRevision);
       } catch {
         // ignore keepalive parse
@@ -183,24 +185,61 @@ export function connectStudioEvents(vaultBumpCallback: (rev: number) => void) {
       retryAttempt += 1;
       setBackendStatus(retryAttempt >= 3 ? "offline" : "reconnecting");
       retryTimer = window.setTimeout(() => {
-        if (document.visibilityState === "visible") startSse();
+        if (!cancelled && document.visibilityState === "visible") startSse();
       }, delay);
     };
+  };
+
+  const probeAndConnect = async () => {
+    try {
+      const h = await api.getHealth();
+      if (cancelled) return;
+      if (h?.mode === "serverless") {
+        setBackendStatus("connected", "serverless");
+        if (pollTimer) window.clearInterval(pollTimer);
+        pollTimer = window.setInterval(() => {
+          if (document.visibilityState === "visible") {
+            api.getHealth().then((r) => setBackendStatus("connected", r.mode === "serverless" ? "serverless" : "full")).catch(() => setBackendStatus("offline"));
+          }
+        }, 45000);
+        return;
+      }
+      setBackendStatus("connected", "full");
+      api.listJobs().then((r) => handleIncomingJobs(r.jobs || [], state.vaultRevision)).catch(() => {});
+      startSse();
+    } catch {
+      if (cancelled) return;
+      api
+        .listJobs()
+        .then((r) => {
+          if (cancelled) return;
+          setBackendStatus("connected", "full");
+          handleIncomingJobs(r.jobs || [], state.vaultRevision);
+          startSse();
+        })
+        .catch(() => {
+          if (!cancelled) setBackendStatus("offline");
+        });
+    }
   };
 
   const onVis = () => {
     if (document.visibilityState === "hidden") {
       es?.close();
       es = null;
+    } else if (state.studioMode === "serverless") {
+      api.getHealth().then((r) => setBackendStatus("connected", r.mode === "serverless" ? "serverless" : "full")).catch(() => setBackendStatus("offline"));
     } else {
       startSse();
     }
   };
 
-  startSse();
+  probeAndConnect();
   document.addEventListener("visibilitychange", onVis);
   return () => {
+    cancelled = true;
     if (retryTimer) window.clearTimeout(retryTimer);
+    if (pollTimer) window.clearInterval(pollTimer);
     document.removeEventListener("visibilitychange", onVis);
     es?.close();
     es = null;

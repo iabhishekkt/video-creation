@@ -347,7 +347,7 @@ export const App: React.FC = () => {
   const [createModal, setCreateModal] = useState<"account" | "series" | "project" | null>(null);
   const [staticPreviewMode, setStaticPreviewMode] = useState(false);
 
-  const { jobs, dismissedIds, recentDoneJob, backendStatus } = useStudioJobsSnapshot();
+  const { jobs, dismissedIds, recentDoneJob, backendStatus, studioMode } = useStudioJobsSnapshot();
   const visibleJobs = jobs.filter((j) => !dismissedIds.includes(j.jobId));
   const runningJob = visibleJobs.find((j) => j.status === "queued" || j.status === "running");
 
@@ -375,6 +375,32 @@ export const App: React.FC = () => {
 
   const isSyncingLocalRef = useRef(false);
 
+  const persistVaultShadow = useCallback(
+    (nextV: VaultState, forceSave = false) => {
+      const shouldMirror =
+        forceSave ||
+        staticPreviewMode ||
+        nextV.persistence === "ephemeral" ||
+        nextV.mode === "serverless" ||
+        studioMode === "serverless";
+      if (!shouldMirror) return;
+      try {
+        localStorage.setItem("rinoshek_vault_local", JSON.stringify(nextV));
+      } catch {
+        // ignore storage quota errors
+      }
+    },
+    [staticPreviewMode, studioMode]
+  );
+
+  const commitVaultState = useCallback(
+    (nextV: VaultState) => {
+      setVault(nextV);
+      persistVaultShadow(nextV);
+    },
+    [persistVaultShadow]
+  );
+
   const refreshVault = useCallback((seriesIdOverride = "") => {
     if (isSyncingLocalRef.current) return;
     api
@@ -382,6 +408,7 @@ export const App: React.FC = () => {
       .then(async (v) => {
         if (isSyncingLocalRef.current) return;
         let finalVault = v;
+        const isEphemeral = v.persistence === "ephemeral" || v.mode === "serverless";
         try {
           const savedLocal = localStorage.getItem("rinoshek_vault_local");
           if (savedLocal) {
@@ -390,15 +417,16 @@ export const App: React.FC = () => {
             const hasNewLocal = parsed?.accounts?.some((a) =>
               a.series.some((s) => !remoteSerIds.has(s.id))
             );
-            if (hasNewLocal) {
+            const localIsAhead = isEphemeral && Number(parsed?.vaultRevision || 0) > Number(v.vaultRevision || 0);
+            if (hasNewLocal || localIsAhead) {
               isSyncingLocalRef.current = true;
               try {
-                finalVault = await api.importVault(parsed, "merge");
-                localStorage.removeItem("rinoshek_vault_local");
+                finalVault = await api.importVault(parsed, localIsAhead && !hasNewLocal ? "replace" : "merge");
+                if (!isEphemeral) localStorage.removeItem("rinoshek_vault_local");
               } finally {
                 isSyncingLocalRef.current = false;
               }
-            } else {
+            } else if (!isEphemeral) {
               localStorage.removeItem("rinoshek_vault_local");
             }
           }
@@ -406,6 +434,7 @@ export const App: React.FC = () => {
           // ignore local sync error
         }
         setStaticPreviewMode(false);
+        persistVaultShadow(finalVault);
         setVault((prev) =>
           !prev || Number(finalVault.vaultRevision || 0) >= Number(prev.vaultRevision || 0)
             ? finalVault
@@ -447,16 +476,14 @@ export const App: React.FC = () => {
         }
         setToast(`Vault error: ${err.message}`);
       });
-  }, []);
+  }, [persistVaultShadow]);
 
-  const persistLocalIfPreview = useCallback((nextV: VaultState, isPrev: boolean) => {
-    if (!isPrev) return;
-    try {
-      localStorage.setItem("rinoshek_vault_local", JSON.stringify(nextV));
-    } catch {
-      // ignore storage quota errors
-    }
-  }, []);
+  const persistLocalIfPreview = useCallback(
+    (nextV: VaultState, isPrev: boolean) => {
+      persistVaultShadow(nextV, isPrev);
+    },
+    [persistVaultShadow]
+  );
 
   const updateSeriesMemoryLocal = useCallback(
     (accId: string, serId: string, updates: Record<string, unknown>) => {
@@ -632,8 +659,9 @@ export const App: React.FC = () => {
         beats: draftBeats,
         hookVariants: draftHookVariants,
         expectedVersion: activeSeries.activeDraft?.version,
+        seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
       });
-      setVault(res.vault);
+      commitVaultState(res.vault);
       setDraftDirty(false);
       setToast("Saved changes");
     } catch (err) {
@@ -754,7 +782,23 @@ export const App: React.FC = () => {
   }) => {
     if (!activeAccount || !activeSeries) return;
     try {
-      const job = await api.startWriterTask(activeAccount.id, activeSeries.id, opts);
+      const job = await api.startWriterTask(activeAccount.id, activeSeries.id, {
+        ...opts,
+        seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+      });
+      if (job.vault) {
+        commitVaultState(job.vault);
+        dirtyRef.current = false;
+        setDraftDirty(false);
+        setManualAudioStale(false);
+        const fb = (job.result as { fallbackReason?: string } | null)?.fallbackReason;
+        if (fb && fb.includes("missing_gemini_key")) {
+          setToast("Draft built with starter beats — add a free Gemini API key in API Keys for custom AI scripts.");
+        } else {
+          setToast(job.progressText || "Episode script ready — open Storyboard to preview!");
+        }
+        return;
+      }
       pushStartedJob(job);
     } catch (e) {
       setToast((e as Error).message);
@@ -800,21 +844,30 @@ export const App: React.FC = () => {
   const handleApproveAndRender = async () => {
     if (!activeAccount || !activeSeries) return;
     if (draftDirty) await handleSaveBeats();
-    const needsAudio = !activeSeries.activeDraft?.manifest?.audioMixFile || audioStale;
-    if (needsAudio) {
-      const audioJob = await api.startAudioTask(activeAccount.id, activeSeries.id, "edge");
-      setManualAudioStale(false);
-      pushStartedJob(audioJob);
-      for (let i = 0; i < 90; i += 1) {
-        await new Promise((r) => window.setTimeout(r, 1000));
-        const st = await api.getJob(audioJob.jobId).catch(() => null);
-        if (st?.status === "done") break;
-        if (st?.status === "error" || st?.status === "cancelled") {
-          throw new Error(st.error || st.progressText || "Audio build failed");
+    try {
+      const needsAudio = !activeSeries.activeDraft?.manifest?.audioMixFile || audioStale;
+      if (needsAudio) {
+        const audioJob = await api.startAudioTask(activeAccount.id, activeSeries.id, "edge");
+        setManualAudioStale(false);
+        pushStartedJob(audioJob);
+        for (let i = 0; i < 90; i += 1) {
+          await new Promise((r) => window.setTimeout(r, 1000));
+          const st = await api.getJob(audioJob.jobId).catch(() => null);
+          if (st?.status === "done") break;
+          if (st?.status === "error" || st?.status === "cancelled") {
+            throw new Error(st.error || st.progressText || "Audio build failed");
+          }
         }
       }
+      await handleStartRender("publish_bundle");
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "SERVERLESS_RENDER_REQUIRES_LOCAL") {
+        setPage("director");
+        setToast("Opened live 9:16 Storyboard preview. Connect local studio or tunnel in API Keys to export MP4 files.");
+        return;
+      }
+      throw err;
     }
-    await handleStartRender("publish_bundle");
   };
 
   const handleLoadEpisode = async (episodeId: string, destPage: PageId = "director") => {
@@ -835,7 +888,7 @@ export const App: React.FC = () => {
       const res = await api.startNextEpisode(activeAccount.id, activeSeries.id, opts);
       dirtyRef.current = false;
       setDraftDirty(false);
-      setVault(res.vault);
+      commitVaultState(res.vault);
       navigateTo("hub");
       setToast(`Part ${res.episodeNumber} ready to write`);
     } catch (e) {
@@ -935,8 +988,7 @@ export const App: React.FC = () => {
           currentVault={vault}
           onClose={() => setCreateModal(null)}
           onCreated={async (v, msg, openAccId, openSerId) => {
-            setVault(v);
-            persistLocalIfPreview(v, staticPreviewMode || msg.includes("saved locally"));
+            commitVaultState(v);
             if (openAccId && openSerId) {
               setSelectedAccountId(openAccId);
               setSelectedSeriesId(openSerId);
@@ -1159,9 +1211,11 @@ export const App: React.FC = () => {
                       ? "Reconnecting..."
                       : draftDirty
                         ? "Saving..."
-                        : audioStale
-                          ? "Audio stale"
-                          : "Synced"}
+                        : studioMode === "serverless"
+                          ? "Cloud Studio"
+                          : audioStale
+                            ? "Audio stale"
+                            : "Synced"}
                 </span>
               </div>
               <span className="mono" style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
@@ -1260,18 +1314,29 @@ export const App: React.FC = () => {
           </div>
 
           <div className="row" style={{ gap: 10, flexShrink: 0 }}>
-            {backendStatus !== "connected" && (
+            {backendStatus !== "connected" ? (
               <span
                 className="ep-pill stage-meta-label"
                 style={{
                   background: backendStatus === "offline" ? "rgba(255, 59, 48, 0.14)" : "rgba(255, 149, 0, 0.14)",
                   color: backendStatus === "offline" ? "var(--status-bad-text)" : "var(--status-warn-text)",
                 }}
-                title="Local preview or offline mode. Start Python backend (uvicorn fern_studio.server:app) for AI generation & MP4 export."
+                title="Offline mode. Start local server or refresh to connect."
               >
                 {backendStatus === "offline" ? "Backend Offline" : "Reconnecting..."}
               </span>
-            )}
+            ) : studioMode === "serverless" ? (
+              <span
+                className="ep-pill stage-meta-label"
+                style={{
+                  background: "rgba(40, 205, 65, 0.14)",
+                  color: "var(--status-ok-text)",
+                }}
+                title="Connected to Vercel Cloud API (AI Pitch, Story Writer, Key Test & Live Storyboard active)."
+              >
+                Cloud Mode
+              </span>
+            ) : null}
             {page !== "projects" && activeAccount && activeSeries && (
               <div className="stepper-pills">
                 <button className={`step-pill ${page === "hub" || page === "vault" ? "active" : ""}`} onClick={() => setPage("hub")}>
@@ -1304,7 +1369,7 @@ export const App: React.FC = () => {
 
         {page === "settings" ? (
           <Suspense fallback={<div style={{ padding: 32, color: "var(--text-secondary)" }}>Loading settings...</div>}>
-            <SettingsPage />
+            <SettingsPage onKeysSaved={() => refreshVault()} />
           </Suspense>
         ) : page === "projects" && vault && vault.accounts.length > 0 ? (
           <Suspense fallback={<div style={{ padding: 32, color: "var(--text-secondary)" }}>Loading projects...</div>}>
@@ -1413,8 +1478,11 @@ export const App: React.FC = () => {
                     return;
                   }
                   try {
-                    const nextV = await api.updateMemory(activeAccount.id, activeSeries.id, updates);
-                    setVault(nextV);
+                    const nextV = await api.updateMemory(activeAccount.id, activeSeries.id, {
+                      ...updates,
+                      seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                    });
+                    commitVaultState(nextV);
                     setToast(msg);
                   } catch (e) {
                     const errMsg = (e as Error).message || "";
@@ -1440,7 +1508,7 @@ export const App: React.FC = () => {
                 onMarkEpisodePosted={async (epId) => {
                   try {
                     const nextV = await api.markEpisodePosted(activeAccount.id, activeSeries.id, epId, "");
-                    setVault(nextV);
+                    commitVaultState(nextV);
                     setToast("Marked part as Posted");
                   } catch (e) {
                     setToast((e as Error).message);
@@ -1478,6 +1546,8 @@ export const App: React.FC = () => {
 
             {page === "director" && (
               <DirectorPage
+                accountId={activeAccount.id}
+                seriesId={activeSeries.id}
                 manifest={manifest}
                 draftTitle={draftTitle}
                 draftLogline={draftLogline}
@@ -1578,7 +1648,7 @@ export const App: React.FC = () => {
                     resolvedThreads: ad.resolvedThreads || [],
                     newThreads: ad.newThreads || [],
                   });
-                  setVault(nextV);
+                  commitVaultState(nextV);
                   setToast("Saved Part to Story Bible");
                 }}
                 onMarkPosted={async (episodeId, platformUrl, startNext = false) => {
@@ -1622,8 +1692,7 @@ export const App: React.FC = () => {
         currentVault={vault}
         onClose={() => setCreateModal(null)}
         onCreated={async (v, msg, openAccId, openSerId) => {
-          setVault(v);
-          persistLocalIfPreview(v, staticPreviewMode || msg.includes("saved locally"));
+          commitVaultState(v);
           if (openAccId && openSerId) {
             setSelectedAccountId(openAccId);
             setSelectedSeriesId(openSerId);

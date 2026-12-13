@@ -179,10 +179,16 @@ export const HubPage: React.FC<HubPageProps> = ({
   const handlePitchIdeas = async () => {
     setPitching(true);
     try {
-      const res = await api.pitchDirections(account.id, series.id, viewerComment);
+      const res = await api.pitchDirections(account.id, series.id, viewerComment, {
+        ...series,
+        accountHandle: account.handle,
+        platform: account.platform,
+      });
       setPitches(res.directions || []);
       setPitchProvider(res.provider || "");
-      if (res.fallbackReason) {
+      if (res.fallbackReason && res.fallbackReason.includes("missing_gemini_key")) {
+        setToast("Loaded starter pitches — add a free Gemini API key in API Keys for custom AI pitches.");
+      } else if (res.fallbackReason) {
         setToast(`Pitch used fallback (${res.fallbackReason}). Check API Keys if unexpected.`);
       }
     } catch (e) {
@@ -406,7 +412,7 @@ export const HubPage: React.FC<HubPageProps> = ({
         <div>
           <div className="row" style={{ justifyContent: "space-between", marginBottom: 10 }}>
             <span className="hw-label" style={{ marginBottom: 0 }}>
-              Story Parts ({plural(series.episodes.length, "part")}{series.plannedParts ? ` · Target ${series.plannedParts} parts` : ""})
+              Story Parts ({plural(series.episodes.length + (!draftMatchesArchived && ad ? 1 : 0), "part")}{series.plannedParts ? ` · Target ${series.plannedParts} parts` : ""})
             </span>
           </div>
 
@@ -642,7 +648,7 @@ export const HubPage: React.FC<HubPageProps> = ({
             <div>
               <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>
                 <span className="hw-label" style={{ marginBottom: 0 }}>
-                  Select a Story Direction ({pitchProvider || "AI Director"})
+                  Select a Story Direction ({pitchProvider === "offline_fallback" ? "Starter Templates · Add Gemini Key in API Keys for AI" : pitchProvider || "AI Director"})
                 </span>
                 <button className="hw-btn sm" style={{ padding: "2px 7px", fontSize: 11 }} onClick={() => setPitches([])}>
                   Dismiss

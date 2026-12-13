@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Cloud, Eye, EyeOff, FolderSync, KeyRound, RefreshCw, ShieldCheck, Trash2, Users, Wifi } from "lucide-react";
-import { api, AuthUser } from "../api";
+import { api, AuthUser, getRemoteBackendUrl, getSessionKeys, setRemoteBackendUrl, setSessionKeys } from "../api";
 import { setToast } from "../studioStore";
 
-type SettingsPayload = Awaited<ReturnType<typeof api.getSettingsEnv>>;
+type SettingsPayload = Awaited<ReturnType<typeof api.getSettingsEnv>> & { mode?: string };
 
 type KeyFieldSpec = {
   envVar: string;
@@ -79,6 +79,7 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
     driveVaultRevision: number;
   } | null>(null);
   const [syncingDrive, setSyncingDrive] = useState(false);
+  const [remoteUrl, setRemoteUrl] = useState(() => getRemoteBackendUrl());
   const [collaborators, setCollaborators] = useState<AuthUser[]>([]);
   const [collabUser, setCollabUser] = useState("");
   const [collabPass, setCollabPass] = useState("");
@@ -134,12 +135,17 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
       }
 
       const updated = await api.saveSettingsEnv(updates, clearKeys);
+      setSessionKeys(updates, clearKeys);
       setData(updated);
       setInputs({});
       const stRes = await api.getStorageStatus().catch(() => null);
       if (stRes) setDriveStatus(stRes);
       onKeysSaved?.();
-      setToast("Settings saved to workspace .env and activated immediately");
+      setToast(
+        updated.workspaceRoot === "Vercel Cloud Serverless"
+          ? "Settings saved for Cloud Studio session and activated immediately"
+          : "Settings saved to workspace .env and activated immediately"
+      );
     } catch (err) {
       setToast(`Save error: ${(err as Error).message}`);
     } finally {
@@ -186,6 +192,7 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
     setSaving(true);
     try {
       const updated = await api.saveSettingsEnv({}, [envVar]);
+      setSessionKeys({}, [envVar]);
       setData(updated);
       setInputs((prev) => ({ ...prev, [envVar]: "" }));
       setToast(`Cleared ${envVar}`);
@@ -201,7 +208,7 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
     const provider = spec.provider;
     setTestResults((prev) => ({ ...prev, [provider]: { ok: false, detail: "Testing connection...", busy: true } }));
     try {
-      const candidate = (inputs[spec.envVar] || "").trim();
+      const candidate = (inputs[spec.envVar] || "").trim() || getSessionKeys()[spec.envVar] || "";
       const res = await api.testSettingsKey(provider, candidate);
       setTestResults((prev) => ({ ...prev, [provider]: { ok: res.ok, detail: res.detail, busy: false } }));
     } catch (err) {
@@ -455,6 +462,43 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
             >
               <RefreshCw size={13} /> Pull From Drive
             </button>
+          </div>
+          <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: 12, marginTop: 4 }}>
+            <label className="hw-label">Remote Full-Render Server URL (Optional — connects FFmpeg &amp; MP4 Export on Vercel)</label>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <input
+                className="hw-input mono"
+                style={{ flex: 1, minWidth: 220 }}
+                value={remoteUrl}
+                onChange={(e) => setRemoteUrl(e.target.value)}
+                placeholder="https://xxxx.trycloudflare.com or http://127.0.0.1:8765"
+              />
+              <button
+                type="button"
+                className="hw-btn sm"
+                onClick={() => {
+                  const saved = setRemoteBackendUrl(remoteUrl);
+                  setRemoteUrl(saved);
+                  setToast(saved ? `Connected render bridge: ${saved}` : "Switched back to same-origin API");
+                  window.location.reload();
+                }}
+              >
+                {remoteUrl.trim() ? "Connect & Reload" : "Use Cloud Default"}
+              </button>
+              {getRemoteBackendUrl() && (
+                <button
+                  type="button"
+                  className="hw-btn sm danger"
+                  onClick={() => {
+                    setRemoteBackendUrl("");
+                    setRemoteUrl("");
+                    window.location.reload();
+                  }}
+                >
+                  Disconnect
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
