@@ -344,7 +344,14 @@ export const api = {
     }),
 
   generateVisuals: (accountId: string, seriesId: string, seriesContext?: unknown) =>
-    jsonReq<{ vault: VaultState; generatedCount: number; shotGroups: number; provider: string }>(
+    jsonReq<{
+      vault: VaultState;
+      generatedCount: number;
+      shotGroups: number;
+      inlineImages?: Record<string, string>;
+      partialErrors?: string[];
+      provider: string;
+    }>(
       `/api/accounts/${accountId}/series/${seriesId}/generate-visuals`,
       {
         method: "POST",

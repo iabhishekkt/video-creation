@@ -1,8 +1,17 @@
-import React from "react";
+import React, { useState } from "react";
 import { AbsoluteFill, Img, interpolate, spring, useVideoConfig } from "remotion";
 import { FERN_FONTS } from "../fern/fonts";
+import { NoirBackdrop2D } from "../fern/stages2d/NoirBackdrop2D";
+import { NoirPuppet2D } from "../fern/puppet2d";
 import { resolveFernAsset } from "../fern/stageMeta";
-import { CameraMotion, FernEpisodeManifest, FernShotSpec } from "../fern/types";
+import {
+  CameraMotion,
+  FernCharacterDef,
+  FernEpisodeManifest,
+  FernExpression,
+  FernFraming,
+  FernShotSpec,
+} from "../fern/types";
 
 const MOOD_GRADES: Record<string, { filter: string; bg: string; accent: string }> = {
   noir_cyan: {
@@ -64,6 +73,15 @@ export type StageRouterProps = {
   frame: number;
   relFrame: number;
   durFrames: number;
+  heroChar?: FernCharacterDef;
+  partnerChar?: FernCharacterDef | null;
+  primaryExpr?: FernExpression;
+  secondaryExpr?: FernExpression;
+  framing?: FernFraming;
+  speakerCid?: string;
+  isWordSpokenNow?: boolean;
+  speechAmp?: number;
+  locStates?: Record<string, boolean>;
 };
 
 export const StageRouter: React.FC<StageRouterProps> = ({
@@ -73,12 +91,41 @@ export const StageRouter: React.FC<StageRouterProps> = ({
   frame,
   relFrame,
   durFrames,
+  heroChar,
+  partnerChar,
+  primaryExpr = "suspicious",
+  secondaryExpr = "focused",
+  framing = "medium",
+  speakerCid,
+  isWordSpokenNow = false,
+  speechAmp = 0,
+  locStates = {},
 }) => {
   const { fps } = useVideoConfig();
+  const [brokenSceneUrl, setBrokenSceneUrl] = useState<string>("");
   const progress = Math.max(0, Math.min(1, relFrame / Math.max(1, durFrames - 1)));
   const gradeSpec = MOOD_GRADES[shot.moodGrade || "noir_cyan"] || MOOD_GRADES.noir_cyan;
   const mode = shot.visualMode || "generated_scene";
   const motionTransform = getMotionTransform(shot.cameraMotion, progress, relFrame);
+  const sceneImgOk = Boolean(shot.sceneAssetUrl && brokenSceneUrl !== shot.sceneAssetUrl);
+
+  const primaryPlacement = shot.actors?.[0];
+  const secondaryPlacement = shot.actors?.[1];
+  const fallbackHero: FernCharacterDef =
+    heroChar ||
+    Object.values(manifest.cast || {})[0] || {
+      id: "lead",
+      name: "Lead",
+      role: "Protagonist",
+      coatColor: "#1e293b",
+      trouserColor: "#131924",
+      skinTone: "#e2b698",
+      accentColor: gradeSpec.accent,
+      heightScale: 1,
+      headgear: "none",
+      accessory: "none",
+      voice: "andrew",
+    };
 
   // Layer 2: Accumulate persistent live HUD updates up to current shot
   const hudEntries: Array<{ key: string; value: string | number; changedNow: boolean }> = [];
@@ -96,6 +143,18 @@ export const StageRouter: React.FC<StageRouterProps> = ({
     hudEntries.push({ key: k, value: v, changedNow });
   }
 
+  // Accumulate visual traits across beats so character appearance reflects story mutations
+  const traitSet = new Set<string>(fallbackHero.activeVisualTraits || []);
+  for (let i = 0; i <= resolvedIdx; i += 1) {
+    for (const mut of manifest.shots?.[i]?.castMutations || []) {
+      if (mut.castId === fallbackHero.id) {
+        for (const t of mut.addTraits || []) traitSet.add(t);
+        for (const t of mut.removeTraits || []) traitSet.delete(t);
+      }
+    }
+  }
+  const activeTraits = Array.from(traitSet).slice(0, 3);
+
   const cardPop = spring({
     frame: Math.max(0, relFrame),
     fps,
@@ -109,9 +168,10 @@ export const StageRouter: React.FC<StageRouterProps> = ({
       {/* LAYER 1: SCRIPT-DRIVEN VISUAL MODE ROUTER */}
       {mode === "generated_scene" && (
         <AbsoluteFill style={{ overflow: "hidden" }}>
-          {shot.sceneAssetUrl ? (
+          {sceneImgOk ? (
             <Img
-              src={resolveFernAsset(shot.sceneAssetUrl)}
+              src={resolveFernAsset(shot.sceneAssetUrl!)}
+              onError={() => setBrokenSceneUrl(shot.sceneAssetUrl || "")}
               style={{
                 width: "100%",
                 height: "100%",
@@ -120,64 +180,122 @@ export const StageRouter: React.FC<StageRouterProps> = ({
               }}
             />
           ) : (
-            <div
-              style={{
-                width: "100%",
-                height: "100%",
-                background: gradeSpec.bg,
-                transform: motionTransform,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: "180px 96px 460px",
-              }}
-            >
+            <div style={{ width: "100%", height: "100%", transform: motionTransform, position: "relative" }}>
+              <NoirBackdrop2D
+                set={shot.set}
+                mood={shot.mood}
+                cameraPreset={shot.cameraPreset}
+                frame={frame}
+                relFrame={relFrame}
+                durFrames={durFrames}
+                screenData={shot.screenData || null}
+                locationStates={locStates}
+              />
+
+              {/* Secondary / Partner Character when 2-character dialogue or confrontation */}
+              {partnerChar && (framing === "two_shot" || framing === "over_shoulder" || (shot.presentCastIds?.length || 0) > 1) && (
+                <div
+                  style={{
+                    position: "absolute",
+                    right: framing === "over_shoulder" ? -40 : 48,
+                    bottom: 225,
+                    width: framing === "over_shoulder" ? 560 : 470,
+                    height: framing === "over_shoulder" ? 860 : 760,
+                    opacity: framing === "over_shoulder" ? 0.92 : 0.96,
+                    filter: framing === "over_shoulder" ? "brightness(0.78)" : undefined,
+                    pointerEvents: "none",
+                  }}
+                >
+                  <NoirPuppet2D
+                    character={partnerChar}
+                    expression={secondaryExpr}
+                    mode={secondaryPlacement?.mode || "stand"}
+                    poseGesture={secondaryPlacement?.poseGesture || "arms_crossed"}
+                    framing={framing}
+                    mood={shot.mood}
+                    frame={frame}
+                    isSpeaking={isWordSpokenNow && secondaryPlacement?.castId === speakerCid}
+                    speechAmp={speechAmp}
+                    lookAt={secondaryPlacement?.lookAt || "left"}
+                    facing="left"
+                    accessoryOverride={secondaryPlacement?.accessoryOverride || partnerChar.accessory || "none"}
+                    blinkSeed={47}
+                  />
+                </div>
+              )}
+
+              {/* Primary / Hero Character (Lip-Synced to Audio) */}
               <div
                 style={{
-                  border: `1px solid ${gradeSpec.accent}55`,
-                  backgroundColor: "rgba(6,10,18,0.72)",
-                  borderRadius: 16,
-                  padding: "28px 32px",
-                  maxWidth: 820,
-                  textAlign: "center",
-                  boxShadow: "0 24px 60px rgba(0,0,0,0.65)",
+                  position: "absolute",
+                  left: partnerChar && (framing === "two_shot" || framing === "over_shoulder" || (shot.presentCastIds?.length || 0) > 1) ? 48 : "50%",
+                  bottom: framing === "closeup" ? 185 : 215,
+                  width: framing === "closeup" ? 760 : partnerChar ? 520 : 650,
+                  height: framing === "closeup" ? 1050 : partnerChar ? 800 : 940,
+                  transform:
+                    partnerChar && (framing === "two_shot" || framing === "over_shoulder" || (shot.presentCastIds?.length || 0) > 1)
+                      ? undefined
+                      : "translateX(-50%)",
+                  pointerEvents: "none",
                 }}
               >
-                <div
-                  style={{
-                    fontFamily: FERN_FONTS.mono,
-                    fontSize: 18,
-                    fontWeight: 700,
-                    letterSpacing: 2,
-                    color: gradeSpec.accent,
-                    marginBottom: 14,
-                  }}
-                >
-                  {shot.shotGroupId ? `SHOT ${shot.shotGroupId.toUpperCase()} · ` : ""}DYNAMIC SCENE
-                </div>
-                <div
-                  style={{
-                    fontFamily: FERN_FONTS.sans,
-                    fontSize: 30,
-                    fontWeight: 600,
-                    lineHeight: 1.38,
-                    color: "#e2e8f0",
-                  }}
-                >
-                  {shot.scenePrompt || shot.hudLeft || "Cinematic vertical frame ready for AI art generation"}
-                </div>
+                <NoirPuppet2D
+                  character={fallbackHero}
+                  expression={primaryExpr}
+                  mode={primaryPlacement?.mode || "stand"}
+                  poseGesture={primaryPlacement?.poseGesture || (primaryExpr === "shocked" ? "hands_raised_shock" : "relaxed")}
+                  framing={framing}
+                  mood={shot.mood}
+                  frame={frame}
+                  isSpeaking={isWordSpokenNow && (!speakerCid || fallbackHero.id === speakerCid)}
+                  speechAmp={speechAmp}
+                  lookAt={primaryPlacement?.lookAt || (partnerChar ? "right" : "camera")}
+                  facing="right"
+                  accessoryOverride={primaryPlacement?.accessoryOverride || fallbackHero.accessory || "none"}
+                  blinkSeed={19 + resolvedIdx * 7}
+                />
               </div>
             </div>
           )}
 
-          {/* Subtle ambient vignette + deterministic dust motes */}
+          {/* Active Character + Trait Pill inside 900x1400 Safe Zone (top >= 128px) */}
+          <div
+            style={{
+              position: "absolute",
+              top: hudEntries.length > 0 ? 222 : 134,
+              left: 90,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+              pointerEvents: "none",
+              zIndex: 22,
+            }}
+          >
+            <span
+              style={{
+                backgroundColor: "rgba(6,10,18,0.82)",
+                border: `1px solid ${gradeSpec.accent}66`,
+                color: "#f8fafc",
+                fontFamily: FERN_FONTS.mono,
+                fontSize: 15,
+                fontWeight: 700,
+                padding: "5px 12px",
+                borderRadius: 6,
+                letterSpacing: "0.08em",
+              }}
+            >
+              {fallbackHero.name.toUpperCase()}
+              {activeTraits.length > 0 ? ` · ${activeTraits[0].replace(/_/g, " ").toUpperCase()}` : ""}
+            </span>
+          </div>
+
+          {/* Subtle ambient vignette */}
           <div
             style={{
               position: "absolute",
               inset: 0,
               background:
-                "linear-gradient(180deg, rgba(4,6,11,0.58) 0%, rgba(4,6,11,0.08) 28%, rgba(4,6,11,0.12) 64%, rgba(4,6,11,0.86) 100%)",
+                "linear-gradient(180deg, rgba(4,6,11,0.52) 0%, rgba(4,6,11,0.06) 28%, rgba(4,6,11,0.10) 64%, rgba(4,6,11,0.84) 100%)",
               pointerEvents: "none",
             }}
           />
