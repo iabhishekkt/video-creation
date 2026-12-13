@@ -239,6 +239,22 @@ def _default_word_timings(beat_specs: List[Dict[str, Any]], fps: int = 30) -> Di
             "storyInsert": copy.deepcopy(b.get("storyInsert")),
             "screenData": copy.deepcopy(b.get("screenData")),
             "cliffhangerPoll": copy.deepcopy(b.get("cliffhangerPoll")),
+            **{
+                k: copy.deepcopy(b[k])
+                for k in (
+                    "visualMode",
+                    "shotGroupId",
+                    "scenePrompt",
+                    "sceneAssetUrl",
+                    "presentCastIds",
+                    "castMutations",
+                    "cameraMotion",
+                    "moodGrade",
+                    "hudUpdates",
+                    "overlayData",
+                )
+                if b.get(k) is not None
+            },
         })
 
     if shots:

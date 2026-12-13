@@ -2,6 +2,18 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { hasR2Config, serveMediaObject, uploadMediaObject } from "./mediaStore.mjs";
+import {
+  dbEnqueueRenderJob,
+  dbGetEpisodeMedia,
+  dbGetRenderJob,
+  dbGetWorkspace,
+  dbLoadVault,
+  dbPersistFullVault,
+  dbPopHistory,
+  dbPushHistory,
+  hasDatabase,
+} from "./db.mjs";
 
 const SESSION_COOKIE = "rinoshek_session";
 const KEYS_COOKIE = "rinoshek_user_keys";
@@ -25,18 +37,40 @@ const DEFAULT_SETS = [
 const DEFAULT_MOODS = ["cold_cyan", "amber_noir", "crimson_alert", "phosphor_green"];
 const DEFAULT_CAMERAS = ["dolly_push", "over_shoulder", "isometric_orbit", "low_hero", "rack_focus", "wide_establish"];
 const DEFAULT_VISUALS = ["scene_2d", "editorial_card", "phone_pov", "tactical_map", "evidence_board", "cctv_freeze"];
+const VISUAL_MODES = ["generated_scene", "phone_ui", "kinetic_stamp", "choice_split", "3d_stage"];
+const CAMERA_MOTIONS = ["slow_push", "crash_zoom", "pan_left", "handheld_shake", "static_cut"];
+const GEMINI_IMAGE_MODELS = [
+  "gemini-3.1-flash-image",
+  "gemini-nano-banana-2.1",
+  "gemini-2.5-flash-image",
+];
+
+function buildShotVisualFields(b) {
+  return {
+    visualMode: VISUAL_MODES.includes(b.visualMode) ? b.visualMode : undefined,
+    shotGroupId: b.shotGroupId || undefined,
+    scenePrompt: b.scenePrompt || undefined,
+    sceneAssetUrl: b.sceneAssetUrl || undefined,
+    presentCastIds: Array.isArray(b.presentCastIds) ? b.presentCastIds : undefined,
+    castMutations: Array.isArray(b.castMutations) ? b.castMutations : undefined,
+    cameraMotion: CAMERA_MOTIONS.includes(b.cameraMotion) ? b.cameraMotion : undefined,
+    moodGrade: b.moodGrade || undefined,
+    hudUpdates: b.hudUpdates && typeof b.hudUpdates === "object" ? b.hudUpdates : undefined,
+    overlayData: b.overlayData && typeof b.overlayData === "object" ? b.overlayData : undefined,
+  };
+}
 
 const GEMINI_MODELS = [
   process.env.GEMINI_DIRECTOR_MODEL || "gemini-3-flash-preview",
   "gemini-4-hydrogen",
-  "gemini-2.5-flash",
-  "gemini-2.5-flash-lite",
+  "gemini-3.5-flash-lite",
 ];
 const GEMINI_TTS_MODELS = [
   "gemini-3.8-flash-lite-tts",
   "gemini-3.8-flash-tts",
   "gemini-2.5-flash-preview-tts",
 ];
+let LAST_MODEL_FALLBACKS = [];
 
 function nowIso() {
   return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -323,6 +357,9 @@ async function saveHistory(hist) {
 }
 
 async function loadVault(seriesId = "") {
+  if (hasDatabase()) {
+    return dbLoadVault(seriesId, defaultSeedVault);
+  }
   let vault = null;
   if (hasUpstash()) {
     try {
@@ -357,6 +394,10 @@ async function loadVault(seriesId = "") {
 }
 
 async function persistVault(vault) {
+  if (hasDatabase()) {
+    await dbPersistFullVault(vault);
+    return;
+  }
   const clean = clone(vault);
   delete clean.undoDepth;
   delete clean.redoDepth;
@@ -377,6 +418,10 @@ async function persistVault(vault) {
 
 async function pushSeriesUndo(seriesId, vaultSnapshot) {
   if (!seriesId) return;
+  if (hasDatabase()) {
+    await dbPushHistory(seriesId, "undo", vaultSnapshot);
+    return;
+  }
   const hist = await loadHistory();
   const list = hist.undo[seriesId] || [];
   list.push(clone(vaultSnapshot));
@@ -402,6 +447,7 @@ function findAccountSeries(vault, accountId, seriesId) {
 async function ensureSeriesFromContext(vault, accountId, seriesId, seriesContext) {
   const found = findAccountSeries(vault, accountId, seriesId);
   if (found.ser) return found;
+  if (hasDatabase()) return { acc: null, ser: null };
   if (!seriesContext || typeof seriesContext !== "object") return { acc: null, ser: null };
 
   let acc = (vault.accounts || []).find((a) => a.id === accountId) || vault.accounts?.[0];
@@ -502,6 +548,7 @@ function compileManifestFromBeats(episodeId, title, beats, cast = {}, prevManife
       storyInsert: b.storyInsert || null,
       screenData: b.screenData || null,
       cliffhangerPoll: b.cliffhangerPoll || null,
+      ...buildShotVisualFields(b),
     });
   }
 
@@ -734,6 +781,24 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
       cliffhangerPoll: isLast && endingMode !== "finale"
         ? (rb?.cliffhangerPoll || { prompt: "WHAT WOULD YOU DO?", optionA: "OPEN DOOR", optionB: "WALK AWAY" })
         : null,
+      visualMode: VISUAL_MODES.includes(rb?.visualMode)
+        ? rb.visualMode
+        : isLast && endingMode !== "finale"
+          ? "choice_split"
+          : vType === "phone_pov"
+            ? "phone_ui"
+            : vType === "editorial_card"
+              ? "kinetic_stamp"
+              : "generated_scene",
+      shotGroupId: String(rb?.shotGroupId || `sg_${Math.floor(idx / 2) + 1}`),
+      scenePrompt: String(rb?.scenePrompt || `${ser.genreTone || "Cinematic vertical film frame"} — ${narration}`).slice(0, 280),
+      sceneAssetUrl: rb?.sceneAssetUrl || "",
+      presentCastIds: Array.isArray(rb?.presentCastIds) ? rb.presentCastIds : [cid === "narrator" ? castIds[0] || "subject_01" : cid],
+      castMutations: Array.isArray(rb?.castMutations) ? rb.castMutations : [],
+      cameraMotion: CAMERA_MOTIONS.includes(rb?.cameraMotion) ? rb.cameraMotion : idx === 0 ? "crash_zoom" : idx % 2 === 0 ? "slow_push" : "pan_left",
+      moodGrade: String(rb?.moodGrade || (mood === "crimson_alert" ? "crimson_alert" : mood === "amber_noir" ? "mythic_gold" : "noir_cyan")),
+      hudUpdates: rb?.hudUpdates && typeof rb.hudUpdates === "object" ? rb.hudUpdates : undefined,
+      overlayData: rb?.overlayData && typeof rb.overlayData === "object" ? rb.overlayData : undefined,
     };
   });
 }
@@ -780,9 +845,22 @@ export default async function handler(req, res) {
         mode: "serverless",
         canRenderVideo: false,
         canGenerateAi: Boolean(keys.GEMINI_API_KEY || keys.GROQ_API_KEY),
-        persistence: hasUpstash() ? "upstash" : "ephemeral",
+        whisperAlignment: Boolean(keys.GROQ_API_KEY),
+        r2Configured: hasR2Config(),
+        dbConfigured: hasDatabase(),
+        persistence: hasDatabase() ? "postgres" : hasUpstash() ? "upstash" : "ephemeral",
         driveFolderId: keys.RINOSHEK_DRIVE_FOLDER_ID,
+        activeTextModels: GEMINI_MODELS,
+        activeTtsModels: GEMINI_TTS_MODELS,
+        lastModelFallbacks: LAST_MODEL_FALLBACKS.slice(-5),
       });
+    }
+
+    if (method === "GET" && pathname.startsWith("/media/")) {
+      const mediaKey = pathname.slice("/media/".length);
+      const served = await serveMediaObject(mediaKey, res);
+      if (served) return;
+      return sendError(res, 404, "MEDIA_NOT_FOUND", `Media object not found: ${mediaKey}`);
     }
 
     if (method === "GET" && pathname === "/jobs") {
@@ -1000,9 +1078,50 @@ export default async function handler(req, res) {
       return sendJson(res, 200, await loadVault());
     }
 
+    if (method === "GET" && pathname === "/workspace") {
+      if (hasDatabase()) return sendJson(res, 200, await dbGetWorkspace());
+      const v = await loadVault();
+      return sendJson(res, 200, {
+        accounts: (v.accounts || []).map((a) => ({ id: a.id, platform: a.platform, handle: a.handle, display_name: a.displayName })),
+        series: (v.accounts || []).flatMap((a) =>
+          (a.series || []).map((s) => ({ id: s.id, account_id: a.id, title: s.title, project_status: s.projectStatus || "in_progress", part_count: (s.episodes || []).length }))
+        ),
+        persistence: v.persistence,
+      });
+    }
+
+    const epMediaMatch = pathname.match(/^\/episodes\/([^/]+)\/media$/);
+    if (method === "GET" && epMediaMatch) {
+      const epId = decodeURIComponent(epMediaMatch[1]);
+      if (hasDatabase()) {
+        const row = await dbGetEpisodeMedia(epId);
+        if (!row) return sendError(res, 404, "NOT_FOUND", `Episode not found: ${epId}`);
+        return sendJson(res, 200, row);
+      }
+      const v = await loadVault();
+      for (const a of v.accounts || []) {
+        for (const s of a.series || []) {
+          if (s.activeDraft?.episodeId === epId) return sendJson(res, 200, { id: epId, manifest_json: s.activeDraft.manifest });
+          const hit = (s.episodes || []).find((e) => e.id === epId);
+          if (hit) return sendJson(res, 200, { id: epId, manifest_json: hit.manifest, audio_url: hit.audioMixFile || "", mp4_url: hit.lastExportMp4 || "" });
+        }
+      }
+      return sendError(res, 404, "NOT_FOUND", `Episode not found: ${epId}`);
+    }
+
     if (method === "POST" && pathname === "/undo") {
       const body = await readJsonBody(req).catch(() => ({}));
       const sid = String(body.seriesId || "");
+      if (hasDatabase()) {
+        const prev = await dbPopHistory(sid, "undo");
+        if (!prev) return sendError(res, 400, "NO_UNDO", "Nothing to undo for this project.");
+        const cur = await loadVault(sid);
+        await dbPushHistory(sid, "redo", cur);
+        prev.vaultRevision = Number(cur.vaultRevision || 1) + 1;
+        await persistVault(prev);
+        const refreshed = await loadVault(sid);
+        return sendJson(res, 200, { ok: true, vault: refreshed, undoDepth: refreshed.undoDepth, redoDepth: refreshed.redoDepth });
+      }
       const hist = await loadHistory();
       const stack = hist.undo[sid] || [];
       if (stack.length === 0) return sendError(res, 400, "NO_UNDO", "Nothing to undo for this project.");
@@ -1020,6 +1139,16 @@ export default async function handler(req, res) {
     if (method === "POST" && pathname === "/redo") {
       const body = await readJsonBody(req).catch(() => ({}));
       const sid = String(body.seriesId || "");
+      if (hasDatabase()) {
+        const next = await dbPopHistory(sid, "redo");
+        if (!next) return sendError(res, 400, "NO_REDO", "Nothing to redo for this project.");
+        const cur = await loadVault(sid);
+        await dbPushHistory(sid, "undo", cur);
+        next.vaultRevision = Number(cur.vaultRevision || 1) + 1;
+        await persistVault(next);
+        const refreshed = await loadVault(sid);
+        return sendJson(res, 200, { ok: true, vault: refreshed, undoDepth: refreshed.undoDepth, redoDepth: refreshed.redoDepth });
+      }
       const hist = await loadHistory();
       const stack = hist.redo[sid] || [];
       if (stack.length === 0) return sendError(res, 400, "NO_REDO", "Nothing to redo for this project.");
@@ -1399,32 +1528,56 @@ export default async function handler(req, res) {
       const endingMode = ["cliffhanger", "twist", "finale"].includes(body.endingMode) ? body.endingMode : "cliffhanger";
 
       const prompt = JSON.stringify({
-        task: `Write a high-retention ${dur}s Instagram Reel script (Part ${nextNum} of ${ser.title}) with ${targetBeatsCount} short visual beats (7-13 words per beat).`,
+        task: `Write a high-retention ${dur}s vertical Reel script (Part ${nextNum} of ${ser.title}) with ${targetBeatsCount} short visual beats (7-13 words per beat) and script-born evolving characters.`,
         seriesTitle: ser.title,
         premise: ser.premise,
         storyFormat: ser.storyFormat || "mystery_case",
         endingMode,
         directionHint: body.topicHint || ser.premise,
         viewerComment: body.viewerComment || ser.viewerTopComment || "",
+        existingCast: Object.values(ser.cast || {}).map((c) => ({
+          id: c.id,
+          name: c.name,
+          baseAppearance: c.baseAppearance || "",
+          activeVisualTraits: c.activeVisualTraits || [],
+        })),
         loreFacts: (ser.loreFacts || []).slice(-8),
         unresolvedThreads: (ser.unresolvedThreads || []).slice(0, 5),
-        allowedSets: DEFAULT_SETS,
-        allowedVisualTypes: DEFAULT_VISUALS,
+        allowedVisualModes: VISUAL_MODES,
+        allowedCameraMotions: CAMERA_MOTIONS,
         requiredJsonShape: {
           title: "Short episode title",
           logline: "1 crisp summary sentence",
           coverHeadline: "2-4 ALL CAPS WORDS",
           hookHeadline: "2-4 ALL CAPS HOOK WORDS",
           recapLine: nextNum > 1 ? "Short recap under 10 words" : "",
+          dynamicCast: [
+            {
+              id: "char_id",
+              name: "Character Name",
+              voiceId: "andrew|christopher|aria|guy|ryan",
+              baseAppearance: "Concise physical look + outfit + 2D bold-ink graphic art style",
+              activeVisualTraits: ["initial_trait"],
+            },
+          ],
           hookVariants: { shock: "...", contradiction: "...", specificity: "..." },
           beats: [
             {
               narration: "7-13 spoken words (Frame-0 hook in Beat 1)",
-              visualType: "scene_2d|editorial_card|phone_pov|tactical_map|evidence_board|cctv_freeze",
-              set: "subway_corridor",
-              mood: "cold_cyan|amber_noir|crimson_alert|phosphor_green",
-              cameraPreset: "dolly_push|over_shoulder|isometric_orbit|low_hero|rack_focus",
-              expression: "shocked|suspicious|focused|panicked",
+              visualMode: "generated_scene|phone_ui|kinetic_stamp|choice_split",
+              shotGroupId: "sg_1 (reuse across consecutive beats sharing the same room/angle!)",
+              scenePrompt: "When generated_scene: exact 9:16 vertical composition, lighting, props, action",
+              presentCastIds: ["char_id"],
+              castMutations: [{ castId: "char_id", addTraits: ["wet_hair"], removeTraits: [] }],
+              cameraMotion: "slow_push|crash_zoom|pan_left|handheld_shake|static_cut",
+              moodGrade: "noir_cyan|mythic_gold|harsh_fluorescent|pastel_comedy|crimson_alert",
+              hudUpdates: { "BALANCE": "$100" },
+              overlayData: {
+                topPill: "OPTIONAL PILL",
+                headline: "FOR KINETIC_STAMP",
+                phoneMessages: [{ sender: "Unknown", text: "Message text", incoming: true }],
+                voteChoices: ["OPTION A", "OPTION B"],
+              },
               highlightWords: ["KEY", "WORDS"],
             },
           ],
@@ -1433,10 +1586,30 @@ export default async function handler(req, res) {
       });
 
       const sysP =
-        "You are RinoShek's 4-Stage Viral Reels Showrunner. Enforce Frame-0 stakes in under 10 words, 7-13 spoken words per beat, alternating visualTypes (never 3 scene_2d in a row), natural spoken English, zero AI filler ('Little did they know', 'Suddenly'). Output strict JSON.";
+        "You are RinoShek's 4-Stage Viral Reels Showrunner. Create script-born characters in dynamicCast and tailor every beat's visualMode (never force unrelated stories into generic subway rooms). Group consecutive same-angle scene beats with the same shotGroupId (target 4-6 unique shotGroups). Enforce Frame-0 stakes under 10 words, 7-13 spoken words/beat, natural spoken English. Output strict JSON.";
 
       const ai = await callBestJson({ prompt, systemInstruction: sysP, keys, temperature: 0.6 });
       const gen = ai.data || {};
+      if (Array.isArray(gen.dynamicCast) && gen.dynamicCast.length > 0) {
+        ser.cast = ser.cast || {};
+        for (const dc of gen.dynamicCast.slice(0, 4)) {
+          if (!dc || !dc.name) continue;
+          const cid = slugId(dc.id || dc.name, "cast");
+          const prev = ser.cast[cid] || {};
+          ser.cast[cid] = {
+            id: cid,
+            name: String(dc.name).slice(0, 32),
+            role: String(dc.role || prev.role || "Lead"),
+            coatColor: prev.coatColor || "#1e293b",
+            trouserColor: prev.trouserColor || "#131924",
+            skinTone: prev.skinTone || "#e2b698",
+            voice: String(dc.voiceId || prev.voice || acc?.defaultVoice || "andrew"),
+            baseAppearance: String(dc.baseAppearance || prev.baseAppearance || "").slice(0, 220),
+            referenceImageUrl: prev.referenceImageUrl || "",
+            activeVisualTraits: Array.isArray(dc.activeVisualTraits) ? dc.activeVisualTraits.slice(0, 8) : prev.activeVisualTraits || [],
+          };
+        }
+      }
       const fallbackRawBeats = [
         { narration: String(body.topicHint || ser.premise || "Every Tuesday at 2:14 AM, Platform B2 cameras freeze.").split(/\s+/).slice(0, 12).join(" "), visualType: "scene_2d", set: ser.defaultSet || "subway_corridor", mood: "cold_cyan" },
         { narration: "Nobody noticed the reflection in the glass until tonight.", visualType: "cctv_freeze", mood: "cold_cyan" },
@@ -1808,6 +1981,38 @@ export default async function handler(req, res) {
       });
     }
 
+    function normTok(w) {
+      return String(w || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    async function alignWavWithGroqWhisper(wavBuf, groqKey) {
+      if (!groqKey) return { words: null, method: "heuristic" };
+      try {
+        const fd = new FormData();
+        fd.append("file", new Blob([wavBuf], { type: "audio/wav" }), "mix.wav");
+        fd.append("model", "whisper-large-v3-turbo");
+        fd.append("response_format", "verbose_json");
+        fd.append("timestamp_granularities[]", "word");
+        const resp = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${groqKey}` },
+          body: fd,
+          signal: AbortSignal.timeout(15000),
+        });
+        if (!resp.ok) {
+          LAST_MODEL_FALLBACKS.push(`whisper:HTTP_${resp.status}`);
+          return { words: null, method: "heuristic" };
+        }
+        const data = await resp.json();
+        const wList = Array.isArray(data?.words) ? data.words : [];
+        if (wList.length === 0) return { words: null, method: "heuristic" };
+        return { words: wList, method: "groq_whisper" };
+      } catch (err) {
+        LAST_MODEL_FALLBACKS.push(`whisper:${err?.message || "err"}`);
+        return { words: null, method: "heuristic" };
+      }
+    }
+
     const audioTaskMatch = pathname.match(/^\/accounts\/([^/]+)\/series\/([^/]+)\/tasks\/audio$/);
     if (method === "POST" && audioTaskMatch) {
       const accountId = decodeURIComponent(audioTaskMatch[1]);
@@ -1829,7 +2034,7 @@ export default async function handler(req, res) {
       const beats = draft.beats || [];
       if (beats.length === 0) return sendError(res, 400, "NO_BEATS", "Add at least one beat before syncing audio.");
 
-      // Single-call synthesis across all beats to preserve free-tier RPM/RPD quota (1 request instead of N).
+      // 1-call TTS across entire episode (1 RPM / 1 RPD), then Groq Whisper word-level alignment (<1s).
       const leadBeat = beats[0];
       const fullScript = beats
         .map((b) => String(b.narration || "").trim())
@@ -1842,41 +2047,98 @@ export default async function handler(req, res) {
         leadBeat?.mood
       );
 
+      let combinedPcm = singlePcm;
+      let outRate = 24000;
+      const rawTotalSpeechSec = Math.max(1.0, combinedPcm.length / (outRate * 2));
+      if (combinedPcm.length > 2200000) {
+        combinedPcm = downsamplePcmHalf(combinedPcm);
+        outRate = 12000;
+      }
+      const wavBuf = encodeWavFromPcm(combinedPcm, outRate);
+      const peaks = computeWaveformPeaks(combinedPcm, 140);
+
+      // Run Groq Whisper word alignment + R2/media upload concurrently
+      const mediaKey = `audio/${draft.episodeId}_${crypto.randomBytes(3).toString("hex")}.wav`;
+      const [whisperRes, uploadedAudioUrl] = await Promise.all([
+        alignWavWithGroqWhisper(wavBuf, keys.GROQ_API_KEY),
+        uploadMediaObject(mediaKey, wavBuf, "audio/wav"),
+      ]);
+
       const fps = 30;
-      const sampleRate = 24000;
-      const totalSpeechSec = Math.max(1.0, singlePcm.length / (sampleRate * 2));
+      const totalSpeechSec = rawTotalSpeechSec;
       const beatWeights = beats.map((b) => Math.max(4, String(b.narration || "...").trim().length));
       const sumWeights = Math.max(1, beatWeights.reduce((a, b) => a + b, 0));
 
       const words = [];
       const shots = [];
+      const wWords = whisperRes.words || [];
+      let wIdx = 0;
       let cursorSec = 0;
 
       for (let i = 0; i < beats.length; i += 1) {
         const b = beats[i];
-        const beatDurSec = totalSpeechSec * (beatWeights[i] / sumWeights);
-        const startFrame = Math.round(cursorSec * fps);
+        const fallbackBeatDur = totalSpeechSec * (beatWeights[i] / sumWeights);
         const tokens = String(b.narration || "...").split(/\s+/).filter(Boolean);
         const hlSet = new Set((b.highlightWords || []).map((w) => String(w).toUpperCase().replace(/[.,;:!?]/g, "")));
-        const totalChars = Math.max(1, tokens.reduce((n, t) => n + t.length + 1, 0));
-        let wCursor = cursorSec;
-        for (const tok of tokens) {
-          const wDur = beatDurSec * ((tok.length + 1) / totalChars);
-          const sF = Math.round(wCursor * fps);
-          const eF = Math.max(sF + 2, Math.round((wCursor + wDur) * fps));
-          words.push({
-            text: tok,
-            startSec: Number(wCursor.toFixed(3)),
-            endSec: Number((wCursor + wDur).toFixed(3)),
-            startFrame: sF,
-            endFrame: eF,
-            beatId: b.id || `b${i + 1}`,
-            isHighlight: hlSet.has(tok.toUpperCase().replace(/[.,;:!?]/g, "")),
-          });
-          wCursor += wDur;
+        const beatWords = [];
+
+        if (wWords.length > 0) {
+          let beatStartSec = null;
+          let beatEndSec = cursorSec;
+          for (let ti = 0; ti < tokens.length; ti += 1) {
+            const tok = tokens[ti];
+            const nt = normTok(tok);
+            let matched = null;
+            for (let look = 0; look < 6 && wIdx + look < wWords.length; look += 1) {
+              const cand = normTok(wWords[wIdx + look]?.word);
+              if (nt && cand && (cand === nt || cand.startsWith(nt) || nt.startsWith(cand))) {
+                matched = wWords[wIdx + look];
+                wIdx = wIdx + look + 1;
+                break;
+              }
+            }
+            const estStart = matched ? Number(matched.start || cursorSec) : Math.max(cursorSec, beatEndSec);
+            const estEnd = matched
+              ? Math.max(estStart + 0.08, Number(matched.end || estStart + 0.2))
+              : Math.min(totalSpeechSec, estStart + fallbackBeatDur / Math.max(1, tokens.length));
+            if (beatStartSec === null) beatStartSec = estStart;
+            beatEndSec = Math.max(beatEndSec, estEnd);
+            const sF = Math.round(estStart * fps);
+            const eF = Math.max(sF + 2, Math.round(estEnd * fps));
+            beatWords.push({
+              text: tok,
+              startSec: Number(estStart.toFixed(3)),
+              endSec: Number(estEnd.toFixed(3)),
+              startFrame: sF,
+              endFrame: eF,
+              beatId: b.id || `b${i + 1}`,
+              isHighlight: hlSet.has(tok.toUpperCase().replace(/[.,;:!?]/g, "")),
+            });
+          }
+          cursorSec = Math.max(cursorSec + 0.35, beatEndSec);
+        } else {
+          const totalChars = Math.max(1, tokens.reduce((n, t) => n + t.length + 1, 0));
+          let wCursor = cursorSec;
+          for (const tok of tokens) {
+            const wDur = fallbackBeatDur * ((tok.length + 1) / totalChars);
+            const sF = Math.round(wCursor * fps);
+            const eF = Math.max(sF + 2, Math.round((wCursor + wDur) * fps));
+            beatWords.push({
+              text: tok,
+              startSec: Number(wCursor.toFixed(3)),
+              endSec: Number((wCursor + wDur).toFixed(3)),
+              startFrame: sF,
+              endFrame: eF,
+              beatId: b.id || `b${i + 1}`,
+              isHighlight: hlSet.has(tok.toUpperCase().replace(/[.,;:!?]/g, "")),
+            });
+            wCursor += wDur;
+          }
+          cursorSec += fallbackBeatDur;
         }
 
-        cursorSec += beatDurSec;
+        words.push(...beatWords);
+        const startFrame = beatWords[0]?.startFrame ?? Math.round((cursorSec - fallbackBeatDur) * fps);
         const endFrame = Math.max(startFrame + 15, Math.round(cursorSec * fps));
         shots.push({
           id: `shot_${i + 1}`,
@@ -1904,14 +2166,19 @@ export default async function handler(req, res) {
           storyInsert: b.storyInsert || null,
           screenData: b.screenData || null,
           cliffhangerPoll: b.cliffhangerPoll || null,
+          ...buildShotVisualFields(b),
         });
       }
 
       if (shots.length > 0) {
         shots[0].startFrame = 0;
-        for (let i = 0; i < shots.length - 1; i += 1) shots[i].endFrame = shots[i + 1].startFrame;
+        for (let i = 0; i < shots.length - 1; i += 1) {
+          shots[i].endFrame = Math.max(shots[i].startFrame + 12, shots[i + 1].startFrame);
+        }
       }
-      const totalFrames = shots.length > 0 ? Math.max(90, shots[shots.length - 1].endFrame) : 180;
+      const totalFrames = shots.length > 0 ? Math.max(90, Math.round(totalSpeechSec * fps), shots[shots.length - 1].endFrame) : 180;
+      if (shots.length > 0) shots[shots.length - 1].endFrame = totalFrames;
+
       const pages = [];
       let cur = [];
       for (let i = 0; i < words.length; i += 1) {
@@ -1932,16 +2199,6 @@ export default async function handler(req, res) {
         pages[pages.length - 1].endFrame = totalFrames;
       }
 
-      let combinedPcm = singlePcm;
-      let outRate = sampleRate;
-      if (combinedPcm.length > 2200000) {
-        combinedPcm = downsamplePcmHalf(combinedPcm);
-        outRate = 12000;
-      }
-      const wavBuf = encodeWavFromPcm(combinedPcm, outRate);
-      const peaks = computeWaveformPeaks(combinedPcm, 140);
-      const audioDataUrl = `data:audio/wav;base64,${wavBuf.toString("base64")}`;
-
       draft.manifest = {
         ...(draft.manifest || {}),
         episodeId: draft.episodeId,
@@ -1949,7 +2206,7 @@ export default async function handler(req, res) {
         fps,
         totalDurationSec: Number((totalFrames / fps).toFixed(2)),
         totalFrames,
-        audioMixFile: audioDataUrl,
+        audioMixFile: uploadedAudioUrl,
         waveformPeaks: peaks,
         cast: ser.cast || {},
         shots,
@@ -1958,7 +2215,7 @@ export default async function handler(req, res) {
       };
       draft.modelProvenance = {
         ...(draft.modelProvenance || {}),
-        voiceEngine: `${usedTtsModel} (Cloud)`,
+        voiceEngine: `${usedTtsModel} (${whisperRes.method === "groq_whisper" ? "Whisper Aligned" : "Cloud"})`,
       };
       draft.version = Number(draft.version || 1) + 1;
       v.vaultRevision = Number(v.vaultRevision || 1) + 1;
@@ -1975,10 +2232,163 @@ export default async function handler(req, res) {
         status: "done",
         stage: "Audio Synced",
         progressPct: 100,
-        progressText: `Synced ${beats.length} beats (${(totalFrames / fps).toFixed(1)}s) via ${usedTtsModel}`,
-        modelsUsed: { voice: usedTtsModel },
+        progressText: `Synced ${beats.length} beats (${(totalFrames / fps).toFixed(1)}s) via ${usedTtsModel}${whisperRes.method === "groq_whisper" ? " + Whisper" : ""}`,
+        modelsUsed: { voice: usedTtsModel, alignment: whisperRes.method },
         createdAt: nowIso(),
         vault: updatedVault,
+      });
+    }
+
+    const renderQueueMatch = pathname.match(/^\/accounts\/([^/]+)\/series\/([^/]+)\/render$/);
+    if (method === "POST" && renderQueueMatch && hasDatabase()) {
+      const accountId = decodeURIComponent(renderQueueMatch[1]);
+      const seriesId = decodeURIComponent(renderQueueMatch[2]);
+      const body = await readJsonBody(req).catch(() => ({}));
+      const v = await loadVault(seriesId);
+      const { ser } = findAccountSeries(v, accountId, seriesId);
+      if (!ser || !ser.activeDraft) return sendError(res, 404, "NOT_FOUND", `Series not found: ${seriesId}`);
+      const job = await dbEnqueueRenderJob({
+        accountId,
+        seriesId,
+        episodeId: ser.activeDraft.episodeId,
+        jobType: String(body.mode || "full_mp4"),
+      });
+      return sendJson(res, 202, job);
+    }
+
+    const renderStatusMatch = pathname.match(/^\/render\/status\/([^/]+)$/);
+    if (method === "GET" && renderStatusMatch && hasDatabase()) {
+      const j = await dbGetRenderJob(decodeURIComponent(renderStatusMatch[1]));
+      if (!j) return sendError(res, 404, "JOB_NOT_FOUND", "Render job not found");
+      return sendJson(res, 200, j);
+    }
+
+    // ── SHOT-GROUPED AI SCENE KEYFRAME GENERATION (Gemini Image -> R2 / mediaStore) ──
+    const genVisualsMatch = pathname.match(/^\/accounts\/([^/]+)\/series\/([^/]+)\/generate-visuals$/);
+    if (method === "POST" && genVisualsMatch) {
+      const accountId = decodeURIComponent(genVisualsMatch[1]);
+      const seriesId = decodeURIComponent(genVisualsMatch[2]);
+      const body = await readJsonBody(req).catch(() => ({}));
+      if (!keys.GEMINI_API_KEY) {
+        return sendError(res, 400, "GEMINI_KEY_MISSING", "Add your Gemini API key in API Keys to generate 9:16 keyframe art.");
+      }
+      const v = await loadVault(seriesId);
+      const { ser } = await ensureSeriesFromContext(v, accountId, seriesId, body.seriesContext);
+      if (!ser || !ser.activeDraft) return sendError(res, 404, "NOT_FOUND", `Series not found: ${seriesId}`);
+
+      const draft = ser.activeDraft;
+      const beats = draft.beats || [];
+      // Track cumulative cast visual traits across beats and collect unique shotGroups needing generated_scene art
+      const liveTraits = new Map();
+      for (const [cid, c] of Object.entries(ser.cast || {})) {
+        liveTraits.set(cid, new Set(Array.isArray(c.activeVisualTraits) ? c.activeVisualTraits : []));
+      }
+      const groupPrompts = new Map();
+      for (let i = 0; i < beats.length; i += 1) {
+        const b = beats[i];
+        for (const mut of b.castMutations || []) {
+          const set = liveTraits.get(mut.castId) || new Set();
+          for (const t of mut.addTraits || []) set.add(t);
+          for (const t of mut.removeTraits || []) set.delete(t);
+          liveTraits.set(mut.castId, set);
+        }
+        const mode = b.visualMode || "generated_scene";
+        if (mode !== "generated_scene") continue;
+        const sg = b.shotGroupId || `sg_${i + 1}`;
+        if (!groupPrompts.has(sg)) {
+          const castDescs = (b.presentCastIds || [])
+            .map((cid) => {
+              const c = ser.cast?.[cid];
+              if (!c) return "";
+              const traits = Array.from(liveTraits.get(cid) || []);
+              return `${c.name}: ${c.baseAppearance || c.role || "lead character"}${traits.length ? ` (current visual traits: ${traits.join(", ")})` : ""}`;
+            })
+            .filter(Boolean)
+            .join("; ");
+          groupPrompts.set(sg, {
+            prompt: `Vertical 9:16 cinematic stylized 2D graphic frame, zero embedded text or captions. Series look: ${ser.genreTone || "editorial noir"}. Scene: ${b.scenePrompt || b.narration}. Characters: ${castDescs || "focused framing"}. Mood: ${b.moodGrade || "noir_cyan"}.`,
+            existingUrl: b.sceneAssetUrl || "",
+          });
+        }
+      }
+
+      async function generateShotPng(promptText) {
+        let lastErr = "Image generation failed";
+        for (const imgModel of GEMINI_IMAGE_MODELS) {
+          try {
+            const resp = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imgModel)}:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: promptText }] }],
+                  generationConfig: { responseModalities: ["IMAGE"] },
+                }),
+                signal: AbortSignal.timeout(35000),
+              }
+            );
+            if (!resp.ok) {
+              lastErr = `${imgModel}:HTTP_${resp.status}`;
+              LAST_MODEL_FALLBACKS.push(lastErr);
+              continue;
+            }
+            const d = await resp.json();
+            const parts = d?.candidates?.[0]?.content?.parts || [];
+            const imgPart = parts.find((p) => p?.inlineData?.data);
+            if (!imgPart) {
+              lastErr = `${imgModel}:no_image`;
+              continue;
+            }
+            return {
+              buf: Buffer.from(imgPart.inlineData.data, "base64"),
+              mime: imgPart.inlineData.mimeType || "image/png",
+              model: imgModel,
+            };
+          } catch (e) {
+            lastErr = `${imgModel}:${e?.message || "err"}`;
+          }
+        }
+        throw new Error(lastErr);
+      }
+
+      const entries = Array.from(groupPrompts.entries());
+      const urlByGroup = new Map();
+      let generatedCount = 0;
+      let usedModel = GEMINI_IMAGE_MODELS[0];
+
+      for (let i = 0; i < entries.length; i += 3) {
+        const chunk = entries.slice(i, i + 3);
+        const results = await Promise.all(
+          chunk.map(async ([sg, info]) => {
+            if (info.existingUrl && !body.forceRegenerate) return [sg, info.existingUrl];
+            const out = await generateShotPng(info.prompt);
+            usedModel = out.model;
+            const ext = out.mime.includes("jpeg") ? "jpg" : "png";
+            const url = await uploadMediaObject(`scenes/${ser.id}_${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`, out.buf, out.mime);
+            generatedCount += 1;
+            return [sg, url];
+          })
+        );
+        for (const [sg, url] of results) urlByGroup.set(sg, url);
+      }
+
+      for (let i = 0; i < beats.length; i += 1) {
+        const b = beats[i];
+        const sg = b.shotGroupId || `sg_${i + 1}`;
+        if (urlByGroup.has(sg)) {
+          b.sceneAssetUrl = urlByGroup.get(sg);
+        }
+      }
+      draft.manifest = compileManifestFromBeats(draft.episodeId, draft.title, beats, ser.cast || {}, draft.manifest);
+      draft.version = Number(draft.version || 1) + 1;
+      v.vaultRevision = Number(v.vaultRevision || 1) + 1;
+      await persistVault(v);
+      return sendJson(res, 200, {
+        vault: await loadVault(seriesId),
+        generatedCount,
+        shotGroups: entries.length,
+        provider: usedModel,
       });
     }
 

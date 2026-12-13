@@ -2,7 +2,7 @@ import { staticFile } from "remotion";
 import { AnchorSlotName, FernSetKind } from "./types";
 
 export const resolveFernAsset = (relPath: string): string => {
-  if (/^(data:|blob:|https?:)/i.test(relPath)) return relPath;
+  if (/^(data:|blob:|https?:|\/api\/|\/exports\/|\/audio\/)/i.test(relPath)) return relPath;
   const clean = relPath.replace(/^\/+/, "");
   if (typeof window !== "undefined") {
     const port = window.location.port;

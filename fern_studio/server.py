@@ -93,10 +93,12 @@ _frontend_origins = [
     for o in (load_env().get("CORS_ORIGINS") or "").split(",")
     if o.strip()
 ] or ["http://localhost:5173", "http://127.0.0.1:5173", "http://127.0.0.1:8765"]
+_explicit_frontend = (load_env().get("FRONTEND_ORIGIN") or "").strip().rstrip("/")
+if _explicit_frontend and _explicit_frontend not in _frontend_origins:
+    _frontend_origins.append(_explicit_frontend)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_frontend_origins,
-    allow_origin_regex=r"^https://.*\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

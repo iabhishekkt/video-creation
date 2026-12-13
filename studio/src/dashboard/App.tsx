@@ -27,6 +27,8 @@ import type { FernCharacterDef as FernCharT, FernEpisodeManifest as FernManT } f
 import { api, ApiError } from "./api";
 import { CommandPalette, PaletteAction } from "./CommandPalette";
 import { CreateEntityModal } from "./CreateEntityModal";
+import { useAuth } from "./hooks/useAuth";
+import { useStudioShortcuts } from "./hooks/useStudioShortcuts";
 import {
   connectStudioEvents,
   dismissJob,
@@ -270,13 +272,7 @@ export const App: React.FC = () => {
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [selectedSeriesId, setSelectedSeriesId] = useState("");
   const [page, setPage] = useState<PageId>("landing");
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem("rinoshek_auth") === "1";
-    } catch {
-      return false;
-    }
-  });
+  const { isAuthenticated, setIsAuthenticated, handleLoginSuccess: authLoginSuccess, handleLogout: authLogout } = useAuth();
   const [createDefaultPlat, setCreateDefaultPlat] = useState<"IG" | "YT">("IG");
   const [castFocusId, setCastFocusId] = useState<string | undefined>(undefined);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
@@ -385,7 +381,11 @@ export const App: React.FC = () => {
         studioMode === "serverless";
       if (!shouldMirror) return;
       try {
-        localStorage.setItem("rinoshek_vault_local", JSON.stringify(nextV));
+        // Never persist multi-MB Base64 data URIs into 5MB localStorage
+        const lean = JSON.stringify(nextV, (_k, v) =>
+          typeof v === "string" && v.startsWith("data:") && v.length > 8192 ? "" : v
+        );
+        localStorage.setItem("rinoshek_vault_local", lean);
       } catch {
         // ignore storage quota errors
       }
@@ -575,19 +575,6 @@ export const App: React.FC = () => {
   );
 
   useEffect(() => {
-    api
-      .authMe()
-      .then((res) => {
-        if (res.authenticated) {
-          setIsAuthenticated(true);
-        } else if (res.authRequired) {
-          setIsAuthenticated(false);
-        }
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
     refreshVault();
     return connectStudioEvents(() => {
       refreshVault();
@@ -732,37 +719,14 @@ export const App: React.FC = () => {
     }
   }, [activeSeries?.id, selectedSeriesId]);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      const mod = e.ctrlKey || e.metaKey;
-      const tag = (e.target as HTMLElement)?.tagName;
-      if (mod && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setCmdOpen((x) => !x);
-      } else if (mod && e.key === ",") {
-        e.preventDefault();
-        setPage("settings");
-      } else if (mod && e.key === "\\") {
-        e.preventDefault();
-        toggleSidebar();
-      } else if (mod && e.key.toLowerCase() === "s") {
-        e.preventDefault();
-        handleSaveBeats();
-      } else if (mod && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) {
-        if (tag !== "INPUT" && tag !== "TEXTAREA") {
-          e.preventDefault();
-          handleRedo();
-        }
-      } else if (mod && e.key.toLowerCase() === "z" && !e.shiftKey) {
-        if (tag !== "INPUT" && tag !== "TEXTAREA") {
-          e.preventDefault();
-          handleUndo();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [handleSaveBeats, handleUndo, handleRedo]);
+  useStudioShortcuts({
+    onToggleCommandPalette: () => setCmdOpen((x) => !x),
+    onOpenSettings: () => setPage("settings"),
+    onToggleSidebar: toggleSidebar,
+    onSave: handleSaveBeats,
+    onUndo: handleUndo,
+    onRedo: handleRedo,
+  });
 
   const switchWorkspace = async (accId: string, serId: string) => {
     if (dirtyRef.current) await handleSaveBeats().catch(() => {});
@@ -943,29 +907,19 @@ export const App: React.FC = () => {
     return list;
   }, [vault, handleSaveBeats, handleUndo, handleRedo]);
 
-  const handleLoginSuccess = useCallback((displayName = "ShekRino") => {
-    setIsAuthenticated(true);
-    try {
-      localStorage.setItem("rinoshek_auth", "1");
-    } catch {
-      // ignore
-    }
-    refreshVault();
-    setPage("landing");
-    setToast(`Welcome back, ${displayName}`);
-  }, [refreshVault]);
+  const handleLoginSuccess = useCallback(
+    (displayName = "ShekRino") => {
+      authLoginSuccess(displayName);
+      refreshVault();
+      setPage("landing");
+    },
+    [authLoginSuccess, refreshVault]
+  );
 
   const handleLogout = useCallback(() => {
-    api.authLogout().catch(() => {});
-    setIsAuthenticated(false);
-    try {
-      localStorage.removeItem("rinoshek_auth");
-    } catch {
-      // ignore
-    }
+    authLogout();
     setPage("landing");
-    setToast("Signed out");
-  }, []);
+  }, [authLogout]);
 
   if (!isAuthenticated || page === "landing") {
     return (
@@ -1605,6 +1559,20 @@ export const App: React.FC = () => {
                 }}
                 onSaveBeats={handleSaveBeats}
                 onBuildAudio={handleBuildAudio}
+                onGenerateVisuals={async () => {
+                  try {
+                    if (draftDirty) await handleSaveBeats();
+                    const res = await api.generateVisuals(activeAccount.id, activeSeries.id, {
+                      ...activeSeries,
+                      accountHandle: activeAccount.handle,
+                      platform: activeAccount.platform,
+                    });
+                    commitVaultState(res.vault);
+                    setToast(`Generated ${res.generatedCount} keyframes across ${res.shotGroups} shot groups (${res.provider})`);
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
+                }}
               />
             )}
 

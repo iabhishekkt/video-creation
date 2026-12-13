@@ -364,7 +364,6 @@ def _gemini_tts_beat(
     if not api_key:
         return False
     speaker = GEMINI_SPEAKER_MAP.get(voice_key, "Charon")
-    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent"
     payload = {
         "contents": [
             {
@@ -386,8 +385,14 @@ def _gemini_tts_beat(
         },
     }
     try:
-        resp = requests.post(url, params={"key": api_key}, json=payload, timeout=60)
-        if resp.status_code != 200:
+        resp = None
+        for tts_model in ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{tts_model}:generateContent"
+            cand = requests.post(url, params={"key": api_key}, json=payload, timeout=60)
+            if cand.status_code == 200:
+                resp = cand
+                break
+        if resp is None or resp.status_code != 200:
             return False
         data = resp.json()
         part = data["candidates"][0]["content"]["parts"][0]["inlineData"]

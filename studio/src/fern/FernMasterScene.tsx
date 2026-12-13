@@ -1,5 +1,6 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
+import { StageRouter } from "../stage/StageRouter";
 import { FERN_FONTS, ensureFernFontsLoaded } from "./fonts";
 import { NoirPuppet2D } from "./puppet2d";
 import { resolveFernAsset } from "./stageMeta";
@@ -223,11 +224,24 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
       })
     : 0;
 
+  const useDynamicStage = Boolean(shot.visualMode && shot.visualMode !== "3d_stage");
+
   return (
     <AbsoluteFill style={{ backgroundColor: "#05070c", fontFamily: FERN_FONTS.sans }}>
       {/* ACTIVE VISUAL BEAT ENGINE */}
       <div style={{ position: "absolute", inset: 0, transform: `scale(${stageScale.toFixed(4)})`, transformOrigin: "50% 58%", overflow: "hidden" }}>
-        {vType === "editorial_card" && (
+        {useDynamicStage && (
+          <StageRouter
+            shot={shot}
+            manifest={manifest}
+            resolvedIdx={resolvedIdx}
+            frame={frame}
+            relFrame={rel}
+            durFrames={dur}
+          />
+        )}
+
+        {!useDynamicStage && vType === "editorial_card" && (
           <EditorialCardStage
             card={resolveEditorialCard(shot)}
             relFrame={rel}
@@ -236,7 +250,7 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
           />
         )}
 
-        {vType === "phone_pov" && (
+        {!useDynamicStage && vType === "phone_pov" && (
           <>
             <NoirBackdrop2D
               set={shot.set === "office_control" ? "subway_corridor" : shot.set}
@@ -260,7 +274,7 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
           </>
         )}
 
-        {vType === "tactical_map" && (
+        {!useDynamicStage && vType === "tactical_map" && (
           <TacticalMapStage
             set={shot.set}
             mood={shot.mood}
@@ -289,7 +303,7 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
           />
         )}
 
-        {vType === "comment_spotlight" && (
+        {!useDynamicStage && vType === "comment_spotlight" && (
           <>
             <NoirBackdrop2D
               set={shot.set}
@@ -321,7 +335,7 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
           </>
         )}
 
-        {vType === "scene_2d" && (
+        {!useDynamicStage && vType === "scene_2d" && (
           <>
             <NoirBackdrop2D
               set={shot.cliffhangerPoll && shot.set === "office_control" ? "interrogation_dossier" : shot.set}

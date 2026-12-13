@@ -1,0 +1,26 @@
+{
+  "visualModes": ["generated_scene", "phone_ui", "kinetic_stamp", "choice_split", "3d_stage"],
+  "cameraMotions": ["slow_push", "crash_zoom", "pan_left", "handheld_shake", "static_cut"],
+  "moodGrades": {
+    "noir_cyan": "contrast(1.12) saturate(0.88) hue-rotate(-6deg)",
+    "mythic_gold": "contrast(1.1) saturate(1.22) sepia(0.18)",
+    "harsh_fluorescent": "contrast(1.16) saturate(0.75) brightness(1.04)",
+    "pastel_comedy": "contrast(1.02) saturate(1.15) brightness(1.06)",
+    "crimson_alert": "contrast(1.18) saturate(1.18) sepia(0.12)"
+  },
+  "imageModels": [
+    "gemini-3.1-flash-image",
+    "gemini-nano-banana-2.1",
+    "gemini-2.5-flash-image"
+  ],
+  "textModels": [
+    "gemini-3-flash-preview",
+    "gemini-4-hydrogen",
+    "gemini-3.5-flash-lite"
+  ],
+  "ttsModels": [
+    "gemini-3.8-flash-lite-tts",
+    "gemini-3.8-flash-tts",
+    "gemini-2.5-flash-preview-tts"
+  ]
+}

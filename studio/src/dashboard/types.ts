@@ -1,4 +1,7 @@
 import {
+  BeatOverlayData,
+  CameraMotion,
+  CastMutation,
   FernActorMode,
   FernActorPlacement,
   FernCameraPreset,
@@ -17,6 +20,7 @@ import {
   FernStoryInsert,
   FernTelemetryPin,
   FernVisualType,
+  VisualMode,
 } from "../fern/types";
 
 export type PublishKit = {
@@ -62,6 +66,16 @@ export type BeatSpec = {
     optionA: string;
     optionB: string;
   } | null;
+  visualMode?: VisualMode;
+  shotGroupId?: string;
+  scenePrompt?: string;
+  sceneAssetUrl?: string;
+  presentCastIds?: string[];
+  castMutations?: CastMutation[];
+  cameraMotion?: CameraMotion;
+  moodGrade?: string;
+  hudUpdates?: Record<string, string | number>;
+  overlayData?: BeatOverlayData;
 };
 
 export type EndingMode = "cliffhanger" | "twist" | "finale";
