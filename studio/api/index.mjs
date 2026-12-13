@@ -1676,18 +1676,307 @@ export default async function handler(req, res) {
       return sendJson(res, 200, { filename: `rinoshek_${Date.now()}.json`, backups: [] });
     }
 
+    // ── CLOUD NEURAL AUDIO SYNTHESIS (Gemini TTS -> Pure-JS WAV) ──
+    const GEMINI_VOICE_MAP = {
+      andrew: "Charon",
+      christopher: "Fenrir",
+      aria: "Aoede",
+      jenny: "Aoede",
+      guy: "Orus",
+      ryan: "Puck",
+      davis: "Charon",
+      sonia: "Kore",
+    };
+
+    async function synthGeminiBeatPcm(text, voiceKey, expression, mood) {
+      if (!keys.GEMINI_API_KEY) throw new Error("GEMINI_KEY_MISSING");
+      const speaker = GEMINI_VOICE_MAP[String(voiceKey || "andrew").toLowerCase()] || "Charon";
+      const resp = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [
+              {
+                parts: [
+                  {
+                    text: `Speak clearly in a gripping late-night storytelling tone (${expression || "suspicious"}, ${mood || "cold_cyan"}) without long pauses: ${text}`,
+                  },
+                ],
+              },
+            ],
+            generationConfig: {
+              responseModalities: ["AUDIO"],
+              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: speaker } } },
+            },
+          }),
+          signal: AbortSignal.timeout(25000),
+        }
+      );
+      if (!resp.ok) {
+        const errTxt = await resp.text().catch(() => "");
+        throw new Error(`Gemini TTS HTTP ${resp.status}${errTxt ? `: ${errTxt.slice(0, 120)}` : ""}`);
+      }
+      const data = await resp.json();
+      const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+      if (!inline?.data) throw new Error("Gemini TTS returned no audio data");
+      const rawBuf = Buffer.from(inline.data, "base64");
+      const mime = String(inline.mimeType || "").toLowerCase();
+      if (mime.includes("wav") && rawBuf.length > 44 && rawBuf.slice(0, 4).toString("ascii") === "RIFF") {
+        return rawBuf.slice(44);
+      }
+      return rawBuf;
+    }
+
+    function encodeWavFromPcm(pcmBuf, sampleRate = 24000) {
+      const header = Buffer.alloc(44);
+      const byteRate = sampleRate * 2;
+      header.write("RIFF", 0);
+      header.writeUInt32LE(36 + pcmBuf.length, 4);
+      header.write("WAVE", 8);
+      header.write("fmt ", 12);
+      header.writeUInt32LE(16, 16);
+      header.writeUInt16LE(1, 20);
+      header.writeUInt16LE(1, 22);
+      header.writeUInt32LE(sampleRate, 24);
+      header.writeUInt32LE(byteRate, 28);
+      header.writeUInt16LE(2, 32);
+      header.writeUInt16LE(16, 34);
+      header.write("data", 36);
+      header.writeUInt32LE(pcmBuf.length, 40);
+      return Buffer.concat([header, pcmBuf]);
+    }
+
+    function downsamplePcmHalf(pcmBuf) {
+      const inSamples = Math.floor(pcmBuf.length / 2);
+      const outSamples = Math.floor(inSamples / 2);
+      const out = Buffer.alloc(outSamples * 2);
+      for (let i = 0; i < outSamples; i += 1) {
+        out.writeInt16LE(pcmBuf.readInt16LE(i * 4), i * 2);
+      }
+      return out;
+    }
+
+    function computeWaveformPeaks(pcmBuf, count = 140) {
+      const totalSamples = Math.floor(pcmBuf.length / 2);
+      if (totalSamples === 0) return Array.from({ length: count }, () => 0.1);
+      const step = Math.max(1, Math.floor(totalSamples / count));
+      const peaks = [];
+      for (let i = 0; i < count; i += 1) {
+        const start = i * step;
+        const end = Math.min(totalSamples, start + step);
+        let maxAbs = 0;
+        for (let j = start; j < end; j += Math.max(1, Math.floor(step / 24))) {
+          const val = Math.abs(pcmBuf.readInt16LE(j * 2)) / 32768;
+          if (val > maxAbs) maxAbs = val;
+        }
+        peaks.push(Number(Math.max(0.06, Math.min(1, maxAbs * 1.25)).toFixed(3)));
+      }
+      return peaks;
+    }
+
+    if (method === "POST" && pathname === "/audio/preview-beat") {
+      const body = await readJsonBody(req);
+      if (!keys.GEMINI_API_KEY) {
+        return sendError(res, 400, "GEMINI_KEY_NEEDED", "Add Gemini API key in API Keys to preview Cloud Neural TTS.");
+      }
+      const pcm = await synthGeminiBeatPcm(String(body.text || ""), body.voice, "suspicious", "cold_cyan");
+      const wav = encodeWavFromPcm(pcm, 24000);
+      return sendJson(res, 200, {
+        audioUrl: `data:audio/wav;base64,${wav.toString("base64")}`,
+        durationSec: Number((pcm.length / 48000).toFixed(2)),
+      });
+    }
+
+    const audioTaskMatch = pathname.match(/^\/accounts\/([^/]+)\/series\/([^/]+)\/tasks\/audio$/);
+    if (method === "POST" && audioTaskMatch) {
+      const accountId = decodeURIComponent(audioTaskMatch[1]);
+      const seriesId = decodeURIComponent(audioTaskMatch[2]);
+      const body = await readJsonBody(req).catch(() => ({}));
+      if (!keys.GEMINI_API_KEY) {
+        return sendError(
+          res,
+          400,
+          "GEMINI_KEY_NEEDED_FOR_CLOUD_AUDIO",
+          "Add your free Gemini API key in API Keys to sync multi-voice audio on Vercel (or run start_fern_studio.bat locally for Edge-TTS)."
+        );
+      }
+      const v = await loadVault(seriesId);
+      const { ser } = await ensureSeriesFromContext(v, accountId, seriesId, body.seriesContext);
+      if (!ser || !ser.activeDraft) return sendError(res, 404, "NOT_FOUND", `Series not found: ${seriesId}`);
+
+      const draft = ser.activeDraft;
+      const beats = draft.beats || [];
+      if (beats.length === 0) return sendError(res, 400, "NO_BEATS", "Add at least one beat before syncing audio.");
+
+      const beatPcms = new Array(beats.length);
+      for (let i = 0; i < beats.length; i += 3) {
+        const batch = beats.slice(i, i + 3);
+        const resBatch = await Promise.all(
+          batch.map((b) =>
+            synthGeminiBeatPcm(
+              String(b.narration || "..."),
+              b.voice || ser.cast?.[b.speakerCastId]?.voice || "andrew",
+              b.expression,
+              b.mood
+            )
+          )
+        );
+        for (let k = 0; k < resBatch.length; k += 1) beatPcms[i + k] = resBatch[k];
+      }
+
+      const fps = 30;
+      const sampleRate = 24000;
+      const pcmParts = [];
+      const words = [];
+      const shots = [];
+      let cursorSec = 0;
+
+      for (let i = 0; i < beats.length; i += 1) {
+        const b = beats[i];
+        const pcm = beatPcms[i];
+        const speechDurSec = Math.max(0.4, pcm.length / (sampleRate * 2));
+        const pauseMs = Math.max(80, Number(b.pauseAfterMs ?? 180));
+        const pauseSec = pauseMs / 1000;
+        const silenceSamples = Math.round(pauseSec * sampleRate);
+        const silenceBuf = Buffer.alloc(silenceSamples * 2);
+
+        const startFrame = Math.round(cursorSec * fps);
+        const tokens = String(b.narration || "...").split(/\s+/).filter(Boolean);
+        const hlSet = new Set((b.highlightWords || []).map((w) => String(w).toUpperCase().replace(/[.,;:!?]/g, "")));
+        const totalChars = Math.max(1, tokens.reduce((n, t) => n + t.length + 1, 0));
+        let wCursor = cursorSec;
+        for (const tok of tokens) {
+          const wDur = speechDurSec * ((tok.length + 1) / totalChars);
+          const sF = Math.round(wCursor * fps);
+          const eF = Math.max(sF + 2, Math.round((wCursor + wDur) * fps));
+          words.push({
+            text: tok,
+            startSec: Number(wCursor.toFixed(3)),
+            endSec: Number((wCursor + wDur).toFixed(3)),
+            startFrame: sF,
+            endFrame: eF,
+            beatId: b.id || `b${i + 1}`,
+            isHighlight: hlSet.has(tok.toUpperCase().replace(/[.,;:!?]/g, "")),
+          });
+          wCursor += wDur;
+        }
+
+        cursorSec += speechDurSec + pauseSec;
+        const endFrame = Math.max(startFrame + 15, Math.round(cursorSec * fps));
+        shots.push({
+          id: `shot_${i + 1}`,
+          beatId: b.id || `b${i + 1}`,
+          startFrame,
+          endFrame,
+          set: DEFAULT_SETS.includes(b.set) ? b.set : "subway_corridor",
+          mood: DEFAULT_MOODS.includes(b.mood) ? b.mood : "cold_cyan",
+          cameraPreset: DEFAULT_CAMERAS.includes(b.cameraPreset) ? b.cameraPreset : "dolly_push",
+          visualType: DEFAULT_VISUALS.includes(b.visualType) ? b.visualType : "scene_2d",
+          expression: b.expression || "suspicious",
+          framing: b.framing || "medium",
+          editorialCard: b.editorialCard || null,
+          stakesHud: b.stakesHud || null,
+          commentCard: b.commentCard || null,
+          speakerCastId: b.speakerCastId || "",
+          voice: b.voice || "andrew",
+          sfxTrigger: b.sfxTrigger || "shutter",
+          roomTone: b.roomTone || "subway_hum",
+          hudLeft: b.hudLeft || "CASE FILE",
+          hudRight: b.hudRight || "LIVE",
+          actors: Array.isArray(b.actors) ? b.actors : [],
+          telemetryPin: b.telemetryPin || null,
+          evidenceCard: b.evidenceCard || null,
+          storyInsert: b.storyInsert || null,
+          screenData: b.screenData || null,
+          cliffhangerPoll: b.cliffhangerPoll || null,
+        });
+        pcmParts.push(pcm, silenceBuf);
+      }
+
+      if (shots.length > 0) {
+        shots[0].startFrame = 0;
+        for (let i = 0; i < shots.length - 1; i += 1) shots[i].endFrame = shots[i + 1].startFrame;
+      }
+      const totalFrames = shots.length > 0 ? Math.max(90, shots[shots.length - 1].endFrame) : 180;
+      const pages = [];
+      let cur = [];
+      for (let i = 0; i < words.length; i += 1) {
+        const w = words[i];
+        cur.push(w);
+        const hasEnd = /[.,;:!?]$/.test(w.text) || w.text.includes("...");
+        const chars = cur.reduce((n, x) => n + x.text.length, 0);
+        if (hasEnd || cur.length >= 3 || chars >= 18 || i === words.length - 1) {
+          const ps = cur[0].startFrame;
+          const pe = Math.max(ps + 4, cur[cur.length - 1].endFrame + 2);
+          pages.push({ pageIndex: pages.length, startFrame: ps, endFrame: pe, words: cur });
+          cur = [];
+        }
+      }
+      if (pages.length > 0) {
+        pages[0].startFrame = 0;
+        for (let i = 0; i < pages.length - 1; i += 1) pages[i].endFrame = pages[i + 1].startFrame;
+        pages[pages.length - 1].endFrame = totalFrames;
+      }
+
+      let combinedPcm = Buffer.concat(pcmParts);
+      let outRate = sampleRate;
+      if (combinedPcm.length > 2200000) {
+        combinedPcm = downsamplePcmHalf(combinedPcm);
+        outRate = 12000;
+      }
+      const wavBuf = encodeWavFromPcm(combinedPcm, outRate);
+      const peaks = computeWaveformPeaks(combinedPcm, 140);
+      const audioDataUrl = `data:audio/wav;base64,${wavBuf.toString("base64")}`;
+
+      draft.manifest = {
+        ...(draft.manifest || {}),
+        episodeId: draft.episodeId,
+        title: draft.title,
+        fps,
+        totalDurationSec: Number((totalFrames / fps).toFixed(2)),
+        totalFrames,
+        audioMixFile: audioDataUrl,
+        waveformPeaks: peaks,
+        cast: ser.cast || {},
+        shots,
+        words,
+        captionPages: pages,
+      };
+      draft.modelProvenance = {
+        ...(draft.modelProvenance || {}),
+        voiceEngine: "Gemini Neural TTS (Cloud)",
+      };
+      draft.version = Number(draft.version || 1) + 1;
+      v.vaultRevision = Number(v.vaultRevision || 1) + 1;
+      await persistVault(v);
+      const updatedVault = await loadVault(seriesId);
+
+      return sendJson(res, 200, {
+        jobId: `aud_${crypto.randomBytes(4).toString("hex")}`,
+        kind: "audio",
+        accountId,
+        seriesId,
+        episodeId: draft.episodeId,
+        title: `Sync Audio · ${draft.title}`,
+        status: "done",
+        stage: "Audio Synced",
+        progressPct: 100,
+        progressText: `Synced ${beats.length} beats (${(totalFrames / fps).toFixed(1)}s) via Gemini Cloud TTS`,
+        modelsUsed: { voice: "gemini-2.5-flash-preview-tts" },
+        createdAt: nowIso(),
+        vault: updatedVault,
+      });
+    }
+
     // ── LOCAL-ONLY HEAVY MEDIA ENDPOINTS (Honest structured guidance on Vercel Serverless) ──
-    if (
-      pathname.endsWith("/tasks/audio") ||
-      pathname === "/audio/preview-beat" ||
-      pathname.endsWith("/render") ||
-      pathname.includes("/tasks/recover/")
-    ) {
+    if (pathname.endsWith("/render") || pathname.includes("/tasks/recover/")) {
       return sendError(
         res,
         501,
         "SERVERLESS_RENDER_REQUIRES_LOCAL",
-        "Voice synthesis (Edge-TTS), Whisper MP4 recovery, and 1080x1920 Remotion MP4 rendering require FFmpeg + Chromium. Run start_fern_studio.bat on your PC or connect a Remote Studio URL in API Keys -> Render Server."
+        "1080x1920 MP4 rendering & Whisper MP4 recovery require FFmpeg + Chromium. Run start_fern_studio.bat on your PC or connect a Remote Studio URL in API Keys -> Render Server."
       );
     }
 
