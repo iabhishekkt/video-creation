@@ -28,8 +28,14 @@ const DEFAULT_VISUALS = ["scene_2d", "editorial_card", "phone_pov", "tactical_ma
 
 const GEMINI_MODELS = [
   process.env.GEMINI_DIRECTOR_MODEL || "gemini-3-flash-preview",
+  "gemini-4-hydrogen",
   "gemini-2.5-flash",
   "gemini-2.5-flash-lite",
+];
+const GEMINI_TTS_MODELS = [
+  "gemini-3.8-flash-lite-tts",
+  "gemini-3.8-flash-tts",
+  "gemini-2.5-flash-preview-tts",
 ];
 
 function nowIso() {
@@ -1691,42 +1697,55 @@ export default async function handler(req, res) {
     async function synthGeminiBeatPcm(text, voiceKey, expression, mood) {
       if (!keys.GEMINI_API_KEY) throw new Error("GEMINI_KEY_MISSING");
       const speaker = GEMINI_VOICE_MAP[String(voiceKey || "andrew").toLowerCase()] || "Charon";
-      const resp = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            contents: [
-              {
-                parts: [
+      let lastErr = "Gemini TTS failed";
+      for (const ttsModel of GEMINI_TTS_MODELS) {
+        try {
+          const resp = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
+            {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [
                   {
-                    text: `Speak clearly in a gripping late-night storytelling tone (${expression || "suspicious"}, ${mood || "cold_cyan"}) without long pauses: ${text}`,
+                    parts: [
+                      {
+                        text: `Speak clearly in a gripping late-night storytelling tone (${expression || "suspicious"}, ${mood || "cold_cyan"}) with natural brief pauses between sentences: ${text}`,
+                      },
+                    ],
                   },
                 ],
-              },
-            ],
-            generationConfig: {
-              responseModalities: ["AUDIO"],
-              speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: speaker } } },
-            },
-          }),
-          signal: AbortSignal.timeout(25000),
+                generationConfig: {
+                  responseModalities: ["AUDIO"],
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: speaker } } },
+                },
+              }),
+              signal: AbortSignal.timeout(45000),
+            }
+          );
+          if (!resp.ok) {
+            const errTxt = await resp.text().catch(() => "");
+            lastErr = `${ttsModel} HTTP ${resp.status}${errTxt ? `: ${errTxt.slice(0, 100)}` : ""}`;
+            continue;
+          }
+          const data = await resp.json();
+          const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+          if (!inline?.data) {
+            lastErr = `${ttsModel} returned no audio`;
+            continue;
+          }
+          const rawBuf = Buffer.from(inline.data, "base64");
+          const mime = String(inline.mimeType || "").toLowerCase();
+          const pcm =
+            mime.includes("wav") && rawBuf.length > 44 && rawBuf.slice(0, 4).toString("ascii") === "RIFF"
+              ? rawBuf.slice(44)
+              : rawBuf;
+          return { pcm, model: ttsModel };
+        } catch (err) {
+          lastErr = `${ttsModel}: ${err.message || "error"}`;
         }
-      );
-      if (!resp.ok) {
-        const errTxt = await resp.text().catch(() => "");
-        throw new Error(`Gemini TTS HTTP ${resp.status}${errTxt ? `: ${errTxt.slice(0, 120)}` : ""}`);
       }
-      const data = await resp.json();
-      const inline = data?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-      if (!inline?.data) throw new Error("Gemini TTS returned no audio data");
-      const rawBuf = Buffer.from(inline.data, "base64");
-      const mime = String(inline.mimeType || "").toLowerCase();
-      if (mime.includes("wav") && rawBuf.length > 44 && rawBuf.slice(0, 4).toString("ascii") === "RIFF") {
-        return rawBuf.slice(44);
-      }
-      return rawBuf;
+      throw new Error(lastErr);
     }
 
     function encodeWavFromPcm(pcmBuf, sampleRate = 24000) {
@@ -1781,7 +1800,7 @@ export default async function handler(req, res) {
       if (!keys.GEMINI_API_KEY) {
         return sendError(res, 400, "GEMINI_KEY_NEEDED", "Add Gemini API key in API Keys to preview Cloud Neural TTS.");
       }
-      const pcm = await synthGeminiBeatPcm(String(body.text || ""), body.voice, "suspicious", "cold_cyan");
+      const { pcm } = await synthGeminiBeatPcm(String(body.text || ""), body.voice, "suspicious", "cold_cyan");
       const wav = encodeWavFromPcm(pcm, 24000);
       return sendJson(res, 200, {
         audioUrl: `data:audio/wav;base64,${wav.toString("base64")}`,
@@ -1810,45 +1829,39 @@ export default async function handler(req, res) {
       const beats = draft.beats || [];
       if (beats.length === 0) return sendError(res, 400, "NO_BEATS", "Add at least one beat before syncing audio.");
 
-      const beatPcms = new Array(beats.length);
-      for (let i = 0; i < beats.length; i += 3) {
-        const batch = beats.slice(i, i + 3);
-        const resBatch = await Promise.all(
-          batch.map((b) =>
-            synthGeminiBeatPcm(
-              String(b.narration || "..."),
-              b.voice || ser.cast?.[b.speakerCastId]?.voice || "andrew",
-              b.expression,
-              b.mood
-            )
-          )
-        );
-        for (let k = 0; k < resBatch.length; k += 1) beatPcms[i + k] = resBatch[k];
-      }
+      // Single-call synthesis across all beats to preserve free-tier RPM/RPD quota (1 request instead of N).
+      const leadBeat = beats[0];
+      const fullScript = beats
+        .map((b) => String(b.narration || "").trim())
+        .filter(Boolean)
+        .join(" ... ");
+      const { pcm: singlePcm, model: usedTtsModel } = await synthGeminiBeatPcm(
+        fullScript,
+        leadBeat?.voice || ser.cast?.[leadBeat?.speakerCastId]?.voice || "andrew",
+        leadBeat?.expression,
+        leadBeat?.mood
+      );
 
       const fps = 30;
       const sampleRate = 24000;
-      const pcmParts = [];
+      const totalSpeechSec = Math.max(1.0, singlePcm.length / (sampleRate * 2));
+      const beatWeights = beats.map((b) => Math.max(4, String(b.narration || "...").trim().length));
+      const sumWeights = Math.max(1, beatWeights.reduce((a, b) => a + b, 0));
+
       const words = [];
       const shots = [];
       let cursorSec = 0;
 
       for (let i = 0; i < beats.length; i += 1) {
         const b = beats[i];
-        const pcm = beatPcms[i];
-        const speechDurSec = Math.max(0.4, pcm.length / (sampleRate * 2));
-        const pauseMs = Math.max(80, Number(b.pauseAfterMs ?? 180));
-        const pauseSec = pauseMs / 1000;
-        const silenceSamples = Math.round(pauseSec * sampleRate);
-        const silenceBuf = Buffer.alloc(silenceSamples * 2);
-
+        const beatDurSec = totalSpeechSec * (beatWeights[i] / sumWeights);
         const startFrame = Math.round(cursorSec * fps);
         const tokens = String(b.narration || "...").split(/\s+/).filter(Boolean);
         const hlSet = new Set((b.highlightWords || []).map((w) => String(w).toUpperCase().replace(/[.,;:!?]/g, "")));
         const totalChars = Math.max(1, tokens.reduce((n, t) => n + t.length + 1, 0));
         let wCursor = cursorSec;
         for (const tok of tokens) {
-          const wDur = speechDurSec * ((tok.length + 1) / totalChars);
+          const wDur = beatDurSec * ((tok.length + 1) / totalChars);
           const sF = Math.round(wCursor * fps);
           const eF = Math.max(sF + 2, Math.round((wCursor + wDur) * fps));
           words.push({
@@ -1863,7 +1876,7 @@ export default async function handler(req, res) {
           wCursor += wDur;
         }
 
-        cursorSec += speechDurSec + pauseSec;
+        cursorSec += beatDurSec;
         const endFrame = Math.max(startFrame + 15, Math.round(cursorSec * fps));
         shots.push({
           id: `shot_${i + 1}`,
@@ -1892,7 +1905,6 @@ export default async function handler(req, res) {
           screenData: b.screenData || null,
           cliffhangerPoll: b.cliffhangerPoll || null,
         });
-        pcmParts.push(pcm, silenceBuf);
       }
 
       if (shots.length > 0) {
@@ -1920,7 +1932,7 @@ export default async function handler(req, res) {
         pages[pages.length - 1].endFrame = totalFrames;
       }
 
-      let combinedPcm = Buffer.concat(pcmParts);
+      let combinedPcm = singlePcm;
       let outRate = sampleRate;
       if (combinedPcm.length > 2200000) {
         combinedPcm = downsamplePcmHalf(combinedPcm);
@@ -1946,7 +1958,7 @@ export default async function handler(req, res) {
       };
       draft.modelProvenance = {
         ...(draft.modelProvenance || {}),
-        voiceEngine: "Gemini Neural TTS (Cloud)",
+        voiceEngine: `${usedTtsModel} (Cloud)`,
       };
       draft.version = Number(draft.version || 1) + 1;
       v.vaultRevision = Number(v.vaultRevision || 1) + 1;
@@ -1963,8 +1975,8 @@ export default async function handler(req, res) {
         status: "done",
         stage: "Audio Synced",
         progressPct: 100,
-        progressText: `Synced ${beats.length} beats (${(totalFrames / fps).toFixed(1)}s) via Gemini Cloud TTS`,
-        modelsUsed: { voice: "gemini-2.5-flash-preview-tts" },
+        progressText: `Synced ${beats.length} beats (${(totalFrames / fps).toFixed(1)}s) via ${usedTtsModel}`,
+        modelsUsed: { voice: usedTtsModel },
         createdAt: nowIso(),
         vault: updatedVault,
       });
