@@ -17,12 +17,15 @@ import {
   Pause,
   Play,
   Plus,
+  Scissors,
   Settings,
   SlidersHorizontal,
+  Sparkles,
   Square,
   Star,
   Trash2,
   Volume2,
+  Wand2,
 } from "lucide-react";
 import { FernCoverScene } from "../../fern/FernCoverScene";
 import { FernMasterScene } from "../../fern/FernMasterScene";
@@ -54,6 +57,7 @@ import {
   VOICE_OPTIONS,
 } from "../../fern/types";
 import { api } from "../api";
+import { setToast } from "../studioStore";
 import { BeatSpec, HookCandidate } from "../types";
 
 export type DirectorPageProps = {
@@ -268,6 +272,12 @@ const SortableBeatCard: React.FC<{
   onMove: (delta: number) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  onSplit: () => void;
+  onPunchUp: () => void;
+  onExtendAfter: () => void;
+  aiBusy?: boolean;
+  punchVariants?: Array<{ style: string; narration: string }>;
+  onApplyPunchVariant?: (text: string) => void;
 }> = ({
   beat,
   idx,
@@ -284,6 +294,12 @@ const SortableBeatCard: React.FC<{
   onMove,
   onDuplicate,
   onDelete,
+  onSplit,
+  onPunchUp,
+  onExtendAfter,
+  aiBusy = false,
+  punchVariants,
+  onApplyPunchVariant,
 }) => {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: beat.id });
   const style: React.CSSProperties = {
@@ -388,6 +404,15 @@ const SortableBeatCard: React.FC<{
           <button className="hw-btn sm icon" disabled={idx === total - 1} onClick={(e) => { e.stopPropagation(); onMove(1); }} title="Move down">
             <ArrowDown size={12} />
           </button>
+          <button className="hw-btn sm icon" disabled={aiBusy} onClick={(e) => { e.stopPropagation(); onPunchUp(); }} title="AI Punch-Up (3 snappy rewrites)">
+            <Wand2 size={12} />
+          </button>
+          <button className="hw-btn sm icon" disabled={aiBusy} onClick={(e) => { e.stopPropagation(); onExtendAfter(); }} title="AI Extend (+2 tension beats after)">
+            <Sparkles size={12} />
+          </button>
+          <button className="hw-btn sm icon" disabled={tokens.length < 6} onClick={(e) => { e.stopPropagation(); onSplit(); }} title="Split beat into 2 faster cuts">
+            <Scissors size={12} />
+          </button>
           <button className="hw-btn sm icon" onClick={(e) => { e.stopPropagation(); onDuplicate(); }} title="Duplicate beat">
             <Copy size={12} />
           </button>
@@ -405,6 +430,29 @@ const SortableBeatCard: React.FC<{
         onChange={(e) => onPatch({ narration: e.target.value }, true)}
         placeholder="Spoken line for this beat..."
       />
+
+      {punchVariants && punchVariants.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 6, padding: "8px 10px", borderRadius: 8, background: "var(--bg-well)", border: "1px solid var(--border-subtle)" }}>
+          <div className="mono" style={{ fontSize: 10.5, fontWeight: 600, color: "var(--accent-brand)" }}>
+            AI PUNCH-UP SUGGESTIONS (CLICK TO APPLY)
+          </div>
+          {punchVariants.map((pv, pi) => (
+            <button
+              key={pi}
+              type="button"
+              className="hw-btn sm"
+              style={{ justifyContent: "flex-start", textAlign: "left", whiteSpace: "normal", height: "auto", padding: "5px 8px" }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onApplyPunchVariant?.(pv.narration);
+              }}
+            >
+              <strong style={{ marginRight: 6 }}>{pv.style}:</strong>
+              <span>{pv.narration}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Gold Highlight Word Pills */}
       <div className="word-chips-wrap">
@@ -756,6 +804,10 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   const [voiceEngine, setVoiceEngine] = useState<"edge" | "gemini">("edge");
   const [buildingAudio, setBuildingAudio] = useState(false);
   const [auditioningId, setAuditioningId] = useState<string | null>(null);
+  const [beatAiBusyId, setBeatAiBusyId] = useState<string | null>(null);
+  const [punchVariantsById, setPunchVariantsById] = useState<
+    Record<string, Array<{ style: string; narration: string }>>
+  >({});
 
   const [nleHeight, setNleHeight] = useState<number>(() => {
     const saved = Number(window.localStorage.getItem("fern_nle_h") || 178);
@@ -977,6 +1029,101 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
     setSelectedIdx(toIdx);
   };
 
+  const splitBeat = (idx: number) => {
+    const src = draftBeats[idx];
+    if (!src) return;
+    const words = (src.narration || "").trim().split(/\s+/).filter(Boolean);
+    if (words.length < 6) return;
+    let splitIdx = -1;
+    const mid = Math.floor(words.length / 2);
+    for (let off = 0; off <= mid - 3; off += 1) {
+      for (const cand of [mid + off, mid - off]) {
+        if (cand >= 3 && cand <= words.length - 3 && /[.!?,;:—-]$/.test(words[cand - 1])) {
+          splitIdx = cand;
+          break;
+        }
+      }
+      if (splitIdx > 0) break;
+    }
+    if (splitIdx <= 0) splitIdx = mid;
+    const b1: BeatSpec = {
+      ...JSON.parse(JSON.stringify(src)),
+      narration: words.slice(0, splitIdx).join(" "),
+      pauseAfterMs: Math.min(140, src.pauseAfterMs ?? 140),
+      cliffhangerPoll: null,
+    };
+    const b2: BeatSpec = {
+      ...JSON.parse(JSON.stringify(src)),
+      id: `b_${Date.now().toString(36).slice(-4)}`,
+      narration: words.slice(splitIdx).join(" "),
+      framing: src.framing === "closeup" ? "medium" : "closeup",
+      cameraPreset: src.cameraPreset === "low_hero" ? "dolly_push" : "low_hero",
+    };
+    const next = [...draftBeats.slice(0, idx), b1, b2, ...draftBeats.slice(idx + 1)];
+    onChangeBeats(next, true);
+    setSelectedIdx(idx + 1);
+  };
+
+  const handlePunchUpBeat = async (idx: number) => {
+    const b = draftBeats[idx];
+    if (!b) return;
+    const accId = manifest.accountId;
+    const serId = manifest.seriesId;
+    if (!accId || !serId) {
+      setToast("Select a synced project before using AI beat tools.");
+      return;
+    }
+    setBeatAiBusyId(b.id);
+    try {
+      const res = await api.beatAi(accId, serId, {
+        action: "punch_up",
+        beatIndex: idx,
+        narration: b.narration,
+        beats: draftBeats,
+      });
+      setPunchVariantsById((prev) => ({ ...prev, [b.id]: res.variants || [] }));
+    } catch (err) {
+      setToast(`Punch-up error: ${(err as Error).message}`);
+    } finally {
+      setBeatAiBusyId(null);
+    }
+  };
+
+  const handleExtendAfterBeat = async (idx: number) => {
+    const b = draftBeats[idx];
+    if (!b) return;
+    const accId = manifest.accountId;
+    const serId = manifest.seriesId;
+    if (!accId || !serId) {
+      setToast("Select a synced project before using AI beat tools.");
+      return;
+    }
+    setBeatAiBusyId(b.id);
+    try {
+      const res = await api.beatAi(accId, serId, {
+        action: "extend",
+        beatIndex: idx,
+        narration: b.narration,
+        beats: draftBeats,
+      });
+      const added = res.beats || [];
+      if (added.length > 0) {
+        const stamped = added.map((nb, j) => ({
+          ...nb,
+          id: nb.id || `b_${Date.now().toString(36).slice(-4)}_${j}`,
+        }));
+        const next = [...draftBeats.slice(0, idx + 1), ...stamped, ...draftBeats.slice(idx + 1)];
+        onChangeBeats(next, true);
+        setSelectedIdx(idx + 1);
+        setToast(`Inserted ${stamped.length} continuation beats (${res.provider})`);
+      }
+    } catch (err) {
+      setToast(`Extend error: ${(err as Error).message}`);
+    } finally {
+      setBeatAiBusyId(null);
+    }
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
@@ -1186,6 +1333,19 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                       onMove={(d) => moveBeat(idx, idx + d)}
                       onDuplicate={() => duplicateBeat(idx)}
                       onDelete={() => deleteBeat(idx)}
+                      onSplit={() => splitBeat(idx)}
+                      onPunchUp={() => handlePunchUpBeat(idx)}
+                      onExtendAfter={() => handleExtendAfterBeat(idx)}
+                      aiBusy={beatAiBusyId === b.id}
+                      punchVariants={punchVariantsById[b.id]}
+                      onApplyPunchVariant={(txt) => {
+                        patchBeat(idx, { narration: txt }, true);
+                        setPunchVariantsById((prev) => {
+                          const next = { ...prev };
+                          delete next[b.id];
+                          return next;
+                        });
+                      }}
                     />
                   );
                 })}

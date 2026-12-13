@@ -18,11 +18,15 @@ from PIL import Image, ImageDraw
 from . import AUDIO_DIR, DIRECTOR_DIR, EXPORTS_DIR, STUDIO_DIR, WORK_DIR, ensure_dirs
 from .audio import synthesize_beat_preview
 from .jobs import notify_render_event
+from .storage import mirror_file_to_drive
 from .vault import commit_episode_record, find_account_series, load_vault
 
-if DIRECTOR_DIR not in sys.path:
-    sys.path.insert(0, DIRECTOR_DIR)
-import qa_auditor  # type: ignore
+try:
+    from . import qa_auditor  # type: ignore
+except ImportError:
+    if DIRECTOR_DIR not in sys.path:
+        sys.path.insert(0, DIRECTOR_DIR)
+    import qa_auditor  # type: ignore
 
 _JOBS_LOCK = threading.Lock()
 _BUNDLE_LOCK = threading.Lock()
@@ -496,6 +500,15 @@ def _run_render_worker(
                 cover_image_file=cover_rel_url,
                 climax_still_file=climax_rel,
             )
+
+        try:
+            rel_export_dir = os.path.relpath(os.path.dirname(mp4_path), EXPORTS_DIR)
+            drive_sub = os.path.join("exports", rel_export_dir) if rel_export_dir != "." else "exports"
+            mirror_file_to_drive(mp4_path, subdir=drive_sub)
+            if cover_abs:
+                mirror_file_to_drive(cover_abs, subdir=drive_sub)
+        except Exception:
+            pass
 
         _set_job(
             job_id,

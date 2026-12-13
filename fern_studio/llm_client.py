@@ -13,11 +13,26 @@ import requests
 from . import load_env
 
 GEMINI_DEFAULT_MODELS = [
-    "gemini-4-hydrogen",
     "gemini-3-flash-preview",
+    "gemini-4-hydrogen",
     "gemini-3.5-flash-lite",
 ]
 GROQ_TEXT_MODEL = "openai/gpt-oss-120b"
+
+
+def _resolve_gemini_models(models: Optional[List[str]], env: Dict[str, str]) -> List[str]:
+    if models:
+        return models
+    pref = (env.get("GEMINI_DIRECTOR_MODEL") or "").strip()
+    ordered: List[str] = []
+    if pref and pref not in ("gemini-4-hydrogen",):
+        ordered.append(pref)
+    for m in GEMINI_DEFAULT_MODELS:
+        if m not in ordered:
+            ordered.append(m)
+    if pref and pref not in ordered:
+        ordered.append(pref)
+    return ordered
 
 
 def _extract_json_block(raw: str) -> Any:
@@ -45,10 +60,11 @@ def call_gemini_json(
     image_paths: Optional[List[str]] = None,
     models: Optional[List[str]] = None,
     temperature: float = 0.55,
-    timeout: int = 75,
+    timeout: int = 38,
     on_status: Optional[Callable[[str, str], None]] = None,
     should_cancel: Optional[Callable[[], bool]] = None,
     meta_out: Optional[Dict[str, str]] = None,
+    response_schema: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Optional[Dict[str, Any]], str]:
     """Call Gemini generateContent REST API returning parsed dict and status note."""
     env = load_env()
@@ -66,22 +82,26 @@ def call_gemini_json(
                 parts.append({"inlineData": {"mimeType": mime, "data": b64}})
     parts.append({"text": prompt})
 
+    gen_cfg: Dict[str, Any] = {
+        "temperature": temperature,
+        "responseMimeType": "application/json",
+    }
+    if response_schema:
+        gen_cfg["responseSchema"] = response_schema
+
     payload: Dict[str, Any] = {
         "contents": [{"role": "user", "parts": parts}],
-        "generationConfig": {
-            "temperature": temperature,
-            "responseMimeType": "application/json",
-        },
+        "generationConfig": gen_cfg,
     }
     if system_instruction:
         payload["systemInstruction"] = {"parts": [{"text": system_instruction}]}
 
     errors: List[str] = []
-    for model in models or GEMINI_DEFAULT_MODELS:
+    for model in _resolve_gemini_models(models, env):
         if should_cancel and should_cancel():
             return None, "cancelled"
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        attempts = 2 if model == "gemini-4-hydrogen" else 1
+        attempts = 2 if model == "gemini-3-flash-preview" else 1
         for attempt in range(attempts):
             if should_cancel and should_cancel():
                 return None, "cancelled"
@@ -187,6 +207,7 @@ def call_best_text_json(
     on_status: Optional[Callable[[str, str], None]] = None,
     should_cancel: Optional[Callable[[], bool]] = None,
     meta_out: Optional[Dict[str, str]] = None,
+    response_schema: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Optional[Dict[str, Any]], str]:
     """Try preferred provider then fallback automatically."""
     if prefer == "groq":
@@ -196,13 +217,25 @@ def call_best_text_json(
         if res is not None:
             return res, tag
         res2, tag2 = call_gemini_json(
-            prompt, system_instruction, temperature=temperature, on_status=on_status, should_cancel=should_cancel, meta_out=meta_out
+            prompt,
+            system_instruction,
+            temperature=temperature,
+            on_status=on_status,
+            should_cancel=should_cancel,
+            meta_out=meta_out,
+            response_schema=response_schema,
         )
         if meta_out is not None:
             meta_out["fallbackReason"] = f"groq ({tag}) -> {meta_out.get('fallbackReason', '')}".strip(" ->")
         return res2, f"{tag} -> {tag2}"
     res, tag = call_gemini_json(
-        prompt, system_instruction, temperature=temperature, on_status=on_status, should_cancel=should_cancel, meta_out=meta_out
+        prompt,
+        system_instruction,
+        temperature=temperature,
+        on_status=on_status,
+        should_cancel=should_cancel,
+        meta_out=meta_out,
+        response_schema=response_schema,
     )
     if res is not None or (should_cancel and should_cancel()):
         return res, tag

@@ -17,11 +17,27 @@ from . import BACKUPS_DIR, DATA_DIR, FERN_ASSETS_DIR, VAULT_PATH, ensure_dirs
 _LOCK = threading.RLock()
 MAX_BACKUPS = 30
 HISTORY_PATH = os.path.join(DATA_DIR, "vault_history.json")
-MAX_HISTORY = 20
+MAX_HISTORY = 24
 _UNDO_STACK: List[Dict[str, Any]] = []
 _REDO_STACK: List[Dict[str, Any]] = []
+_SERIES_UNDO: Dict[str, List[Dict[str, Any]]] = {}
+_SERIES_REDO: Dict[str, List[Dict[str, Any]]] = {}
 _HISTORY_LOADED = False
 _REV_LISTENERS: List[Any] = []
+
+
+class DraftConflictError(Exception):
+    """Raised when expected_version does not match the current server draft version."""
+    def __init__(self, current_draft: Dict[str, Any], expected_version: int, current_version: int):
+        super().__init__(f"Draft conflict: expected v{expected_version}, server is at v{current_version}")
+        self.current_draft = copy.deepcopy(current_draft)
+        self.expected_version = expected_version
+        self.current_version = current_version
+
+
+class DraftOccupiedError(Exception):
+    """Raised when video recovery attempts to overwrite a non-empty activeDraft."""
+    pass
 
 
 def register_vault_change_hook(fn) -> None:
@@ -41,13 +57,27 @@ def _load_history_locked() -> None:
             if isinstance(raw, dict):
                 _UNDO_STACK[:] = list(raw.get("undo") or [])[-MAX_HISTORY:]
                 _REDO_STACK[:] = list(raw.get("redo") or [])[-MAX_HISTORY:]
+                su = raw.get("seriesUndo") or {}
+                sr = raw.get("seriesRedo") or {}
+                if isinstance(su, dict):
+                    _SERIES_UNDO.update({str(k): list(v)[-MAX_HISTORY:] for k, v in su.items() if isinstance(v, list)})
+                if isinstance(sr, dict):
+                    _SERIES_REDO.update({str(k): list(v)[-MAX_HISTORY:] for k, v in sr.items() if isinstance(v, list)})
         except Exception:
             pass
 
 
 def _save_history_locked() -> None:
     try:
-        _atomic_write_json(HISTORY_PATH, {"undo": _UNDO_STACK[-MAX_HISTORY:], "redo": _REDO_STACK[-MAX_HISTORY:]})
+        _atomic_write_json(
+            HISTORY_PATH,
+            {
+                "undo": _UNDO_STACK[-MAX_HISTORY:],
+                "redo": _REDO_STACK[-MAX_HISTORY:],
+                "seriesUndo": {k: v[-MAX_HISTORY:] for k, v in _SERIES_UNDO.items() if v},
+                "seriesRedo": {k: v[-MAX_HISTORY:] for k, v in _SERIES_REDO.items() if v},
+            },
+        )
     except Exception:
         pass
 
@@ -707,22 +737,54 @@ def load_vault() -> Dict[str, Any]:
         return data
 
 
-def undo_depth() -> int:
+def _find_series_in_vault(vault: Dict[str, Any], series_id: str):
+    for acc in vault.get("accounts") or []:
+        for idx, ser in enumerate(acc.get("series") or []):
+            if ser.get("id") == series_id:
+                return acc, idx, ser
+    return None, -1, None
+
+
+def undo_depth(series_id: str = "") -> int:
     with _LOCK:
         _load_history_locked()
+        if series_id and series_id in _SERIES_UNDO:
+            return len(_SERIES_UNDO[series_id])
+        if series_id:
+            return 0
         return len(_UNDO_STACK)
 
 
-def redo_depth() -> int:
+def redo_depth(series_id: str = "") -> int:
     with _LOCK:
         _load_history_locked()
+        if series_id and series_id in _SERIES_REDO:
+            return len(_SERIES_REDO[series_id])
+        if series_id:
+            return 0
         return len(_REDO_STACK)
 
 
-def undo_last() -> Dict[str, Any]:
-    """Revert the most recent Vault mutation immediately using persistent undo stack."""
+def undo_last(series_id: str = "") -> Dict[str, Any]:
+    """Revert the most recent mutation (per-series when series_id provided)."""
     with _LOCK:
         _load_history_locked()
+        if series_id:
+            stack = _SERIES_UNDO.get(series_id) or []
+            if not stack:
+                raise ValueError("Nothing left to undo for this project")
+            vault = load_vault()
+            acc, idx, cur_ser = _find_series_in_vault(vault, series_id)
+            if acc is None or cur_ser is None:
+                raise KeyError(f"Series not found: {series_id}")
+            rstack = _SERIES_REDO.setdefault(series_id, [])
+            rstack.append(copy.deepcopy(cur_ser))
+            del rstack[:-MAX_HISTORY]
+            prev_ser = stack.pop()
+            acc["series"][idx] = prev_ser
+            _save_history_locked()
+            return save_vault(vault, backup_reason=None, record_undo=False, clear_redo=False)
+
         if not _UNDO_STACK:
             raise ValueError("Nothing left to undo")
         if os.path.isfile(VAULT_PATH):
@@ -739,10 +801,26 @@ def undo_last() -> Dict[str, Any]:
         return save_vault(prev_state, backup_reason=None, record_undo=False, clear_redo=False)
 
 
-def redo_last() -> Dict[str, Any]:
-    """Re-apply the most recently undone Vault state."""
+def redo_last(series_id: str = "") -> Dict[str, Any]:
+    """Re-apply the most recently undone mutation (per-series when series_id provided)."""
     with _LOCK:
         _load_history_locked()
+        if series_id:
+            rstack = _SERIES_REDO.get(series_id) or []
+            if not rstack:
+                raise ValueError("Nothing left to redo for this project")
+            vault = load_vault()
+            acc, idx, cur_ser = _find_series_in_vault(vault, series_id)
+            if acc is None or cur_ser is None:
+                raise KeyError(f"Series not found: {series_id}")
+            stack = _SERIES_UNDO.setdefault(series_id, [])
+            stack.append(copy.deepcopy(cur_ser))
+            del stack[:-MAX_HISTORY]
+            next_ser = rstack.pop()
+            acc["series"][idx] = next_ser
+            _save_history_locked()
+            return save_vault(vault, backup_reason=None, record_undo=False, clear_redo=False)
+
         if not _REDO_STACK:
             raise ValueError("Nothing left to redo")
         if os.path.isfile(VAULT_PATH):
@@ -764,6 +842,7 @@ def save_vault(
     backup_reason: Optional[str] = None,
     record_undo: bool = True,
     clear_redo: bool = True,
+    series_id: str = "",
 ) -> Dict[str, Any]:
     ensure_dirs()
     with _LOCK:
@@ -775,17 +854,32 @@ def save_vault(
                     prev = json.load(f)
                 if isinstance(prev, dict) and "accounts" in prev:
                     prev_rev = max(prev_rev, int(prev.get("vaultRevision") or 1))
-                    _UNDO_STACK.append(prev)
-                    if len(_UNDO_STACK) > MAX_HISTORY:
-                        del _UNDO_STACK[:-MAX_HISTORY]
-                    if clear_redo:
-                        _REDO_STACK.clear()
+                    if series_id:
+                        _, _, prev_ser = _find_series_in_vault(prev, series_id)
+                        if prev_ser is not None:
+                            s_undo = _SERIES_UNDO.setdefault(series_id, [])
+                            s_undo.append(prev_ser)
+                            if len(s_undo) > MAX_HISTORY:
+                                del s_undo[:-MAX_HISTORY]
+                            if clear_redo:
+                                _SERIES_REDO[series_id] = []
+                    else:
+                        _UNDO_STACK.append(prev)
+                        if len(_UNDO_STACK) > MAX_HISTORY:
+                            del _UNDO_STACK[:-MAX_HISTORY]
+                        if clear_redo:
+                            _REDO_STACK.clear()
                     _save_history_locked()
             except Exception:
                 pass
         vault["vaultRevision"] = prev_rev + 1
         vault["updatedAt"] = _now_iso()
         _atomic_write_json(VAULT_PATH, vault)
+        try:
+            from .storage import mirror_vault_to_drive
+            mirror_vault_to_drive(vault)
+        except Exception:
+            pass
         if backup_reason:
             create_backup(vault, backup_reason)
         for cb in _REV_LISTENERS:
@@ -831,12 +925,20 @@ def import_vault_bundle(bundle: Dict[str, Any], mode: str = "replace") -> Dict[s
         current = load_vault()
         create_backup(current, "pre_import_safety")
         if mode == "merge":
-            existing_ids = {a["id"] for a in current["accounts"]}
+            by_id = {a["id"]: a for a in current["accounts"]}
             for acc in bundle["accounts"]:
-                if acc.get("id") in existing_ids:
-                    acc = copy.deepcopy(acc)
-                    acc["id"] = slug_id(acc.get("handle", "acc"), "acc")
-                current["accounts"].append(acc)
+                acc_id = acc.get("id")
+                if acc_id in by_id:
+                    target_acc = by_id[acc_id]
+                    existing_ser_ids = {s.get("id") for s in target_acc.get("series", [])}
+                    for ser in acc.get("series", []):
+                        if ser.get("id") not in existing_ser_ids:
+                            target_acc.setdefault("series", []).append(copy.deepcopy(ser))
+                            existing_ser_ids.add(ser.get("id"))
+                else:
+                    acc_copy = copy.deepcopy(acc)
+                    current["accounts"].append(acc_copy)
+                    by_id[acc_id] = acc_copy
             return save_vault(current, backup_reason="merged_import")
         return save_vault(copy.deepcopy(bundle), backup_reason="replaced_import")
 
@@ -1171,16 +1273,68 @@ def update_series_memory(account_id: str, series_id: str, updates: Dict[str, Any
             ser["locationStates"] = copy.deepcopy(updates["locationStates"])
         if "signatureProps" in updates and isinstance(updates["signatureProps"], dict):
             ser["signatureProps"] = copy.deepcopy(updates["signatureProps"])
-        save_vault(vault, backup_reason="update_memory")
+        for obj_key in ("blueprint", "styleProfile", "lastWinnerChoice"):
+            if obj_key in updates and isinstance(updates[obj_key], dict):
+                ser[obj_key] = copy.deepcopy(updates[obj_key])
+        for arr_key in ("hudWidgets", "runningGags"):
+            if arr_key in updates and isinstance(updates[arr_key], list):
+                ser[arr_key] = copy.deepcopy(updates[arr_key])
+        if "characterVisualState" in updates and isinstance(updates["characterVisualState"], dict):
+            ser["characterVisualState"] = copy.deepcopy(updates["characterVisualState"])
+        save_vault(vault, backup_reason="update_memory", series_id=series_id)
         return vault
 
 
-def save_active_draft(account_id: str, series_id: str, draft: Dict[str, Any], backup_reason: Optional[str] = None) -> Dict[str, Any]:
+def save_active_draft(
+    account_id: str,
+    series_id: str,
+    draft: Dict[str, Any],
+    backup_reason: Optional[str] = None,
+    expected_version: Optional[int] = None,
+    edited_by: str = "",
+) -> Dict[str, Any]:
     with _LOCK:
         vault = load_vault()
         _, ser = find_account_series(vault, account_id, series_id)
-        ser["activeDraft"] = draft
-        save_vault(vault, backup_reason=backup_reason)
+        cur_draft = ser.get("activeDraft") or {}
+        cur_version = int(cur_draft.get("version") or 1)
+        if expected_version is not None and int(expected_version) != cur_version:
+            raise DraftConflictError(cur_draft, int(expected_version), cur_version)
+        next_draft = copy.deepcopy(draft)
+        next_draft["version"] = cur_version + 1
+        next_draft["updatedAt"] = _now_iso()
+        if edited_by:
+            next_draft["editedBy"] = edited_by
+        ser["activeDraft"] = next_draft
+        save_vault(vault, backup_reason=backup_reason, series_id=series_id)
+        return vault
+
+
+def save_draft_and_cast(
+    account_id: str,
+    series_id: str,
+    draft: Dict[str, Any],
+    new_chars: Optional[List[Dict[str, Any]]] = None,
+    backup_reason: Optional[str] = None,
+    edited_by: str = "",
+) -> Dict[str, Any]:
+    """Atomically persist newly suggested cast + activeDraft under a single lock."""
+    with _LOCK:
+        vault = load_vault()
+        _, ser = find_account_series(vault, account_id, series_id)
+        if new_chars:
+            cast = ser.setdefault("cast", {})
+            for raw_char in new_chars:
+                clean = sanitize_character(raw_char)
+                cast[clean["id"]] = clean
+        cur_version = int((ser.get("activeDraft") or {}).get("version") or 1)
+        next_draft = copy.deepcopy(draft)
+        next_draft["version"] = cur_version + 1
+        next_draft["updatedAt"] = _now_iso()
+        if edited_by:
+            next_draft["editedBy"] = edited_by
+        ser["activeDraft"] = next_draft
+        save_vault(vault, backup_reason=backup_reason, series_id=series_id)
         return vault
 
 
@@ -1511,11 +1665,24 @@ def merge_recovery_into_series(
     series_id: str,
     recovery: Dict[str, Any],
     load_beats_as_draft: bool = True,
+    force_overwrite: bool = False,
 ) -> Dict[str, Any]:
     """Restore cast, lore facts, open cliffhangers, and episode archive from video/script recovery."""
     with _LOCK:
         vault = load_vault()
         _, ser = find_account_series(vault, account_id, series_id)
+        existing_draft = ser.get("activeDraft") or {}
+        existing_beats = existing_draft.get("beats") or []
+        has_wip = len(existing_beats) > 1 or (
+            len(existing_beats) == 1
+            and bool(existing_beats[0].get("narration"))
+            and "blind spot" not in str(existing_beats[0].get("narration", "")).lower()
+        )
+        if load_beats_as_draft and has_wip and not force_overwrite:
+            raise DraftOccupiedError(
+                f"Active draft '{existing_draft.get('title', 'Current Draft')}' has unsaved/existing beats. "
+                "Confirm overwrite or import into Episode Archive only."
+            )
         create_backup(vault, "pre_video_recovery")
 
         cast = ser.setdefault("cast", {})

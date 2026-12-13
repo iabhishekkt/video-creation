@@ -5,6 +5,7 @@
   "description": "3D Toon Story & Tactical Shorts Engine (Remotion + Three.js + Postprocessing)",
   "main": "src/index.ts",
   "scripts": {
+    "dev": "vite --config vite.config.ts",
     "build": "tsc --noEmit && vite build --config vite.config.ts",
     "studio": "npx remotion studio src/index.ts",
     "compositions": "npx remotion compositions src/index.ts",
@@ -28,12 +29,17 @@
     "@remotion/renderer": "4.0.310",
     "@remotion/three": "4.0.310",
     "@remotion/transitions": "^4.0.310",
+    "@tailwindcss/vite": "^4.3.5",
+    "clsx": "^2.1.1",
+    "framer-motion": "^15.0.2",
     "lucide-react": "^1.85.0",
     "n8ao": "^2.1.0",
     "postprocessing": "6.37.2",
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "remotion": "4.0.310",
+    "tailwind-merge": "^3.7.3",
+    "tailwindcss": "^4.3.5",
     "three": "0.175.0"
   },
   "devDependencies": {
