@@ -29,6 +29,7 @@ import { CommandPalette, PaletteAction } from "./CommandPalette";
 import { CreateEntityModal } from "./CreateEntityModal";
 import { useAuth } from "./hooks/useAuth";
 import { useStudioShortcuts } from "./hooks/useStudioShortcuts";
+import { cacheMediaBlobUrl, getCachedMediaObjectUrl } from "./lib/mediaCache";
 import {
   connectStudioEvents,
   dismissJob,
@@ -342,6 +343,7 @@ export const App: React.FC = () => {
   const [cmdOpen, setCmdOpen] = useState(false);
   const [createModal, setCreateModal] = useState<"account" | "series" | "project" | null>(null);
   const [staticPreviewMode, setStaticPreviewMode] = useState(false);
+  const [cachedAudioUrls, setCachedAudioUrls] = useState<Record<string, string>>({});
 
   const { jobs, dismissedIds, recentDoneJob, backendStatus, studioMode } = useStudioJobsSnapshot();
   const visibleJobs = jobs.filter((j) => !dismissedIds.includes(j.jobId));
@@ -780,6 +782,16 @@ export const App: React.FC = () => {
       });
       setManualAudioStale(false);
       if (job.vault) {
+        if (job.inlineAudioDataUrl) {
+          const matchedAcc = job.vault.accounts.find((a) => a.id === activeAccount.id) || job.vault.accounts[0];
+          const matchedSer = matchedAcc?.series.find((s) => s.id === activeSeries.id);
+          const audioKey = matchedSer?.activeDraft?.manifest?.audioMixFile;
+          if (audioKey) {
+            await cacheMediaBlobUrl(audioKey, job.inlineAudioDataUrl);
+            const blobUrl = (await getCachedMediaObjectUrl(audioKey)) || job.inlineAudioDataUrl;
+            setCachedAudioUrls((prev) => ({ ...prev, [audioKey]: blobUrl }));
+          }
+        }
         commitVaultState(job.vault);
         setToast(job.progressText || "Cloud voiceover synced to storyboard");
         return;
@@ -827,6 +839,16 @@ export const App: React.FC = () => {
         });
         setManualAudioStale(false);
         if (audioJob.vault) {
+          if (audioJob.inlineAudioDataUrl) {
+            const matchedAcc = audioJob.vault.accounts.find((a) => a.id === activeAccount.id) || audioJob.vault.accounts[0];
+            const matchedSer = matchedAcc?.series.find((s) => s.id === activeSeries.id);
+            const audioKey = matchedSer?.activeDraft?.manifest?.audioMixFile;
+            if (audioKey) {
+              await cacheMediaBlobUrl(audioKey, audioJob.inlineAudioDataUrl);
+              const blobUrl = (await getCachedMediaObjectUrl(audioKey)) || audioJob.inlineAudioDataUrl;
+              setCachedAudioUrls((prev) => ({ ...prev, [audioKey]: blobUrl }));
+            }
+          }
           commitVaultState(audioJob.vault);
         } else {
           pushStartedJob(audioJob);
@@ -877,7 +899,28 @@ export const App: React.FC = () => {
     }
   };
 
-  const manifest: FernManT | undefined = activeSeries?.activeDraft?.manifest;
+  const rawManifest: FernManT | undefined = activeSeries?.activeDraft?.manifest;
+  useEffect(() => {
+    const key = rawManifest?.audioMixFile;
+    if (!key || !key.startsWith("/api/media/") || cachedAudioUrls[key]) return;
+    let alive = true;
+    getCachedMediaObjectUrl(key).then((blobUrl) => {
+      if (alive && blobUrl) {
+        setCachedAudioUrls((prev) => ({ ...prev, [key]: blobUrl }));
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, [rawManifest?.audioMixFile, cachedAudioUrls]);
+
+  const manifest: FernManT | undefined = useMemo(() => {
+    if (!rawManifest) return undefined;
+    const resolvedAudio = cachedAudioUrls[rawManifest.audioMixFile] || rawManifest.audioMixFile;
+    return resolvedAudio === rawManifest.audioMixFile
+      ? rawManifest
+      : { ...rawManifest, audioMixFile: resolvedAudio };
+  }, [rawManifest, cachedAudioUrls]);
   const activeEpNum = activeSeries?.activeDraft?.episodeNumber || 1;
   const plannedLabel = activeSeries?.plannedParts ? `${activeSeries.plannedParts}-Part Story` : "Ongoing Story";
 

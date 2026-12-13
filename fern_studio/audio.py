@@ -364,15 +364,13 @@ def _gemini_tts_beat(
     if not api_key:
         return False
     speaker = GEMINI_SPEAKER_MAP.get(voice_key, "Charon")
+    clean_text = re.sub(r"\[[^\]]{1,60}\]|\([^)]{1,60}\)", "", text or "").strip()
     payload = {
         "contents": [
             {
                 "parts": [
                     {
-                        "text": (
-                            f"Speak quickly in a hushed, gripping late-night thriller tone with real human urgency and tension "
-                            f"(delivery: {expression}, atmosphere: {mood}) — no robotic pauses: {text}"
-                        )
+                        "text": clean_text or text,
                     }
                 ]
             }
