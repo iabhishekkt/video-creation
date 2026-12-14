@@ -813,12 +813,7 @@ export const App: React.FC = () => {
         if (fb && fb.includes("missing_gemini_key")) {
           setToast("Draft built with starter beats — add a free Gemini API key in API Keys for custom AI scripts.");
         } else {
-          setToast(job.progressText || "Episode script ready — generating character visuals...");
-          const matchedAcc = job.vault.accounts.find((a) => a.id === activeAccount.id) || activeAccount;
-          const matchedSer = matchedAcc.series.find((s) => s.id === activeSeries.id);
-          if (matchedSer) {
-            void runGenerateVisuals(matchedAcc, matchedSer, { silent: true });
-          }
+          setToast(job.progressText || "Script & cast blueprints ready — review & approve characters in Studio!");
         }
         return;
       }
@@ -1475,14 +1470,17 @@ export const App: React.FC = () => {
             ) : null}
             {page !== "projects" && activeAccount && activeSeries && (
               <div className="stepper-pills">
+                <button className="step-pill" onClick={() => setPage("projects")}>
+                  <span>Library</span>
+                </button>
                 <button className={`step-pill ${page === "hub" || page === "vault" ? "active" : ""}`} onClick={() => setPage("hub")}>
-                  <span>Overview</span>
+                  <span>Story Room</span>
                 </button>
                 <button className={`step-pill ${page === "director" ? "active" : ""}`} onClick={() => setPage("director")}>
-                  <span>Storyboard</span>
+                  <span>Studio</span>
                 </button>
                 <button className={`step-pill ${page === "render" ? "active" : ""}`} onClick={() => setPage("render")}>
-                  <span>Publish</span>
+                  <span>Audio &amp; Export</span>
                 </button>
               </div>
             )}
@@ -1727,6 +1725,139 @@ export const App: React.FC = () => {
                 onGenerateVisuals={async () => {
                   if (draftDirty) await handleSaveBeats();
                   await runGenerateVisuals(activeAccount, activeSeries);
+                }}
+                worldStyleBible={activeSeries.worldStyleBible}
+                cachedMediaUrls={cachedAudioUrls}
+                onAddCharacter={async () => {
+                  try {
+                    const idxNum = Object.keys(activeSeries.cast || {}).length + 1;
+                    const newChar: FernCharT = {
+                      id: `char_${Date.now().toString(36)}`,
+                      name: `Character ${idxNum}`,
+                      role: "Supporting",
+                      coatColor: "#1e293b",
+                      trouserColor: "#0f172a",
+                      skinTone: "#e2b698",
+                      approvalStatus: "pending",
+                      iconicMarkers: [],
+                    };
+                    const nextV = await api.upsertCast(activeAccount.id, activeSeries.id, newChar);
+                    commitVaultState(nextV);
+                    setToast(`Added ${newChar.name} — describe their look & generate portrait`);
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
+                }}
+                onGenerateCast={async (cid, customPrompt) => {
+                  try {
+                    const res = await api.generateCastPortrait(activeAccount.id, activeSeries.id, cid, {
+                      customPrompt,
+                      patch: activeSeries.cast?.[cid] as Record<string, unknown> | undefined,
+                      seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                    });
+                    if (res.inlineImage && (res.character as FernCharT)?.referenceImageUrl) {
+                      const imgUrl = (res.character as FernCharT).referenceImageUrl!;
+                      await cacheMediaBlobUrl(imgUrl, res.inlineImage);
+                      const blobUrl = (await getCachedMediaObjectUrl(imgUrl)) || res.inlineImage;
+                      setCachedAudioUrls((prev) => ({ ...prev, [imgUrl]: blobUrl }));
+                    }
+                    if (res.vault) commitVaultState(res.vault);
+                    setToast(`Generated character sheet (${res.provider || "Gemini"})`);
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
+                }}
+                onRefineCast={async (cid, instruction, patch) => {
+                  try {
+                    const ch = activeSeries.cast?.[cid];
+                    const refCached = ch?.referenceImageUrl ? cachedAudioUrls[ch.referenceImageUrl] || ch.referenceImageUrl : undefined;
+                    const res = await api.refineCastPortrait(activeAccount.id, activeSeries.id, cid, {
+                      instruction,
+                      customPrompt: instruction,
+                      patch: { ...(ch || {}), ...(patch || {}) },
+                      referenceDataUrl: refCached,
+                      seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                    });
+                    if (res.inlineImage && (res.character as FernCharT)?.referenceImageUrl) {
+                      const imgUrl = (res.character as FernCharT).referenceImageUrl!;
+                      await cacheMediaBlobUrl(imgUrl, res.inlineImage);
+                      const blobUrl = (await getCachedMediaObjectUrl(imgUrl)) || res.inlineImage;
+                      setCachedAudioUrls((prev) => ({ ...prev, [imgUrl]: blobUrl }));
+                    }
+                    if (res.vault) commitVaultState(res.vault);
+                    setToast(`Refined ${ch?.name || cid} portrait`);
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
+                }}
+                onApproveCast={async (cid, approved) => {
+                  try {
+                    const res = await api.approveCastMember(activeAccount.id, activeSeries.id, cid, approved, {
+                      ...activeSeries,
+                      accountHandle: activeAccount.handle,
+                      platform: activeAccount.platform,
+                    });
+                    if (res.vault) commitVaultState(res.vault);
+                    setToast(approved ? `Approved & locked ${activeSeries.cast?.[cid]?.name || cid}` : `Unlocked ${activeSeries.cast?.[cid]?.name || cid}`);
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
+                }}
+                onUpdateCastLocal={(cid, patch) => {
+                  const ch = activeSeries.cast?.[cid];
+                  if (!ch) return;
+                  void api
+                    .upsertCast(activeAccount.id, activeSeries.id, { ...ch, ...patch })
+                    .then((nextV) => commitVaultState(nextV))
+                    .catch((e) => setToast((e as Error).message));
+                }}
+                onSaveWorldBible={async (bible) => {
+                  try {
+                    const nextV = await api.updateMemory(activeAccount.id, activeSeries.id, { worldStyleBible: bible });
+                    commitVaultState(nextV);
+                    setToast("Saved Art Direction & World Bible");
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
+                }}
+                onGenerateScenes={async (opts) => {
+                  if (draftDirty) await handleSaveBeats();
+                  try {
+                    const clientRefImages: Record<string, string> = {};
+                    for (const [cid, ch] of Object.entries(activeSeries.cast || {})) {
+                      if (ch.referenceImageUrl) {
+                        const cached = cachedAudioUrls[ch.referenceImageUrl];
+                        if (cached?.startsWith("data:image/")) clientRefImages[cid] = cached;
+                      }
+                    }
+                    const res = await api.generateScenes(activeAccount.id, activeSeries.id, {
+                      shotGroupId: opts?.shotGroupId,
+                      force: opts?.force,
+                      clientRefImages,
+                      seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                    });
+                    if (res.inlineImages) {
+                      const nextMap: Record<string, string> = {};
+                      for (const [imgKey, dataUrl] of Object.entries(res.inlineImages)) {
+                        await cacheMediaBlobUrl(imgKey, dataUrl);
+                        nextMap[imgKey] = (await getCachedMediaObjectUrl(imgKey)) || dataUrl;
+                      }
+                      if (Object.keys(nextMap).length > 0) setCachedAudioUrls((prev) => ({ ...prev, ...nextMap }));
+                    }
+                    if (res.vault) commitVaultState(res.vault);
+                    setToast(`Generated ${res.generatedCount} story-moulded scenes (${res.provider || "Gemini"})`);
+                    return { ok: true };
+                  } catch (e) {
+                    if (e instanceof ApiError && e.code === "CAST_NOT_APPROVED") {
+                      const missing = Array.isArray((e.details as { missingCastIds?: string[] })?.missingCastIds)
+                        ? (e.details as { missingCastIds: string[] }).missingCastIds
+                        : [];
+                      setToast(e.message);
+                      return { ok: false, missingCastIds: missing };
+                    }
+                    setToast((e as Error).message);
+                    return { ok: false };
+                  }
                 }}
                 studioMode={studioMode}
                 lastExportMp4={

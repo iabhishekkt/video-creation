@@ -37,8 +37,8 @@ const DEFAULT_SETS = [
 const DEFAULT_MOODS = ["cold_cyan", "amber_noir", "crimson_alert", "phosphor_green"];
 const DEFAULT_CAMERAS = ["dolly_push", "over_shoulder", "isometric_orbit", "low_hero", "rack_focus", "wide_establish"];
 const DEFAULT_VISUALS = ["scene_2d", "editorial_card", "phone_pov", "tactical_map", "evidence_board", "cctv_freeze"];
-const VISUAL_MODES = ["generated_scene", "phone_ui", "kinetic_stamp", "choice_split", "3d_stage"];
-const CAMERA_MOTIONS = ["slow_push", "crash_zoom", "pan_left", "handheld_shake", "static_cut"];
+const VISUAL_MODES = ["ai_scene", "generated_scene", "phone_ui", "kinetic_stamp", "choice_split", "legacy_2d", "3d_stage"];
+const CAMERA_MOTIONS = ["slow_push", "crash_zoom", "pan_left", "pan_right", "handheld_shake", "static", "static_cut"];
 const GEMINI_IMAGE_MODELS = [
   "gemini-3.1-flash-image",
   "gemini-nano-banana-2.1",
@@ -50,13 +50,16 @@ function buildShotVisualFields(b) {
     visualMode: VISUAL_MODES.includes(b.visualMode) ? b.visualMode : undefined,
     shotGroupId: b.shotGroupId || undefined,
     worldBackdrop: b.worldBackdrop || undefined,
-    scenePrompt: b.scenePrompt || undefined,
+    sceneDirective: b.sceneDirective || undefined,
+    scenePrompt: b.sceneDirective || b.scenePrompt || undefined,
     sceneAssetUrl: b.sceneAssetUrl || undefined,
     presentCastIds: Array.isArray(b.presentCastIds) ? b.presentCastIds : undefined,
     castMutations: Array.isArray(b.castMutations) ? b.castMutations : undefined,
     cameraMotion: CAMERA_MOTIONS.includes(b.cameraMotion) ? b.cameraMotion : undefined,
     moodGrade: b.moodGrade || undefined,
-    hudUpdates: b.hudUpdates && typeof b.hudUpdates === "object" ? b.hudUpdates : undefined,
+    hudHeader: b.hudHeader || undefined,
+    hudMutations: b.hudMutations && typeof b.hudMutations === "object" ? b.hudMutations : undefined,
+    hudUpdates: (b.hudMutations || b.hudUpdates) && typeof (b.hudMutations || b.hudUpdates) === "object" ? (b.hudMutations || b.hudUpdates) : undefined,
     overlayData: b.overlayData && typeof b.overlayData === "object" ? b.overlayData : undefined,
   };
 }
@@ -394,12 +397,21 @@ async function loadVault(seriesId = "") {
   };
 }
 
+function stripLargeDataUris(obj) {
+  return JSON.parse(
+    JSON.stringify(obj, (_k, val) =>
+      typeof val === "string" && val.startsWith("data:") && val.length > 8192 ? "" : val
+    )
+  );
+}
+
 async function persistVault(vault) {
+  const sanitized = stripLargeDataUris(vault);
   if (hasDatabase()) {
-    await dbPersistFullVault(vault);
+    await dbPersistFullVault(sanitized);
     return;
   }
-  const clean = clone(vault);
+  const clean = clone(sanitized);
   delete clean.undoDepth;
   delete clean.redoDepth;
   clean.vaultRevision = Number(clean.vaultRevision || 1);
@@ -798,23 +810,26 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
         ? (rb?.cliffhangerPoll || { prompt: "WHAT WOULD YOU DO?", optionA: "OPEN DOOR", optionB: "WALK AWAY" })
         : null,
       visualMode: VISUAL_MODES.includes(rb?.visualMode)
-        ? rb.visualMode
+        ? (rb.visualMode === "generated_scene" ? "ai_scene" : rb.visualMode === "3d_stage" ? "legacy_2d" : rb.visualMode)
         : isLast && endingMode !== "finale"
           ? "choice_split"
           : vType === "phone_pov"
             ? "phone_ui"
             : vType === "editorial_card"
               ? "kinetic_stamp"
-              : "generated_scene",
+              : "ai_scene",
       shotGroupId: String(rb?.shotGroupId || `sg_${Math.floor(idx / 2) + 1}`),
       worldBackdrop: String(rb?.worldBackdrop || ser.worldStyleBible?.environmentArchetype || "").slice(0, 260),
-      scenePrompt: String(rb?.scenePrompt || rb?.worldBackdrop || `${ser.genreTone || "Cinematic vertical film frame"} — ${narration}`).slice(0, 320),
+      sceneDirective: String(rb?.sceneDirective || rb?.scenePrompt || rb?.worldBackdrop || narration).slice(0, 320),
+      scenePrompt: String(rb?.sceneDirective || rb?.scenePrompt || rb?.worldBackdrop || `${ser.genreTone || "Cinematic vertical film frame"} — ${narration}`).slice(0, 320),
       sceneAssetUrl: rb?.sceneAssetUrl || "",
       presentCastIds,
       castMutations: Array.isArray(rb?.castMutations) ? rb.castMutations : [],
       cameraMotion: CAMERA_MOTIONS.includes(rb?.cameraMotion) ? rb.cameraMotion : idx === 0 ? "crash_zoom" : idx % 2 === 0 ? "slow_push" : "pan_left",
       moodGrade: String(rb?.moodGrade || (mood === "crimson_alert" ? "crimson_alert" : mood === "amber_noir" ? "mythic_gold" : "noir_cyan")),
-      hudUpdates: rb?.hudUpdates && typeof rb.hudUpdates === "object" ? rb.hudUpdates : undefined,
+      hudHeader: rb?.hudHeader ? String(rb.hudHeader).slice(0, 48) : undefined,
+      hudMutations: rb?.hudMutations && typeof rb.hudMutations === "object" ? rb.hudMutations : undefined,
+      hudUpdates: (rb?.hudMutations || rb?.hudUpdates) && typeof (rb?.hudMutations || rb?.hudUpdates) === "object" ? (rb.hudMutations || rb.hudUpdates) : undefined,
       overlayData: rb?.overlayData && typeof rb.overlayData === "object" ? rb.overlayData : undefined,
     };
   });
@@ -1569,9 +1584,11 @@ export default async function handler(req, res) {
           hookHeadline: "2-4 ALL CAPS HOOK WORDS",
           recapLine: nextNum > 1 ? "Short recap under 10 words" : "",
           worldStyleBible: {
-            artDirection: "Exact visual aesthetic fitted to this story's genre, era, palette, and lighting (e.g., Painterly mythic 2D epic illustration / High-contrast noir graphic novel / Retro anime cel)",
+            artDirection: "Exact visual aesthetic fitted to this story's genre, era, palette, and lighting (NEVER default to modern office/noir unless story is modern noir)",
             environmentArchetype: "Specific story-authentic setting architecture, sky, props, and atmosphere",
-            negativeRules: ["elements that break period/genre authenticity (e.g. modern office desk for mythology)"],
+            colorPalette: "Hex or tonal palette (e.g. Deep Twilight Indigo + Radiant Gold)",
+            negativeRules: ["elements that break period/genre authenticity (e.g. modern clothing, office rooms)"],
+            mouldToStory: true,
           },
           dynamicCast: [
             {
@@ -1581,7 +1598,9 @@ export default async function handler(req, res) {
               archetype: "historical_or_mythic|modern|scifi|stylized",
               physicalTraits: "Specific face, skin tone, hair, build, expression fitting this culture & story",
               signatureAttire: "Authentic clothing/garments/armor fitting this character & era",
-              iconicMarkers: ["distinguishing cultural/mythic/plot markers (e.g. peacock feather crown, flute, glowing scar)"],
+              iconicMarkers: ["distinguishing cultural/mythic/plot markers (e.g. peacock feather crown, bamboo flute, glowing scar)"],
+              customPrompt: "Concise image-gen prompt anchor",
+              approvalStatus: "pending",
               voiceId: "andrew|christopher|aria|guy|ryan",
               coatColor: "#1e293b|#7f1d1d|#1e3a5f|#312e81",
               outfitStyle: "trench_coat|hoodie|blazer_tie|utility_vest|puffer_jacket",
@@ -1595,18 +1614,19 @@ export default async function handler(req, res) {
           beats: [
             {
               narration: "7-13 spoken words (Frame-0 hook in Beat 1)",
-              visualMode: "generated_scene|phone_ui|kinetic_stamp|choice_split",
-              shotGroupId: "sg_1 (reuse across consecutive beats sharing the same room/angle!)",
+              visualMode: "ai_scene|phone_ui|kinetic_stamp|choice_split",
+              shotGroupId: "sg_1 (group 2-3 consecutive beats per unique shot -> 6-8 unique scenes)",
               worldBackdrop: "Beat-specific world location, terrain, lighting & historical/genre props fitted to worldStyleBible",
-              scenePrompt: "When generated_scene: exact 9:16 vertical composition, character pose & action inside worldBackdrop",
+              sceneDirective: "Exact 9:16 vertical composition, character pose, action, lighting & space at bottom for captions",
               presentCastIds: ["char_id"],
               speakerCastId: "char_id",
               expression: "shocked|suspicious|panicked|focused|guilty|determined",
               framing: "closeup|medium|two_shot|over_shoulder",
               castMutations: [{ castId: "char_id", addTraits: ["wet_hair"], removeTraits: [] }],
-              cameraMotion: "slow_push|crash_zoom|pan_left|handheld_shake|static_cut",
+              cameraMotion: "slow_push|crash_zoom|pan_left|pan_right|handheld_shake|static",
               moodGrade: "noir_cyan|mythic_gold|harsh_fluorescent|pastel_comedy|crimson_alert",
-              hudUpdates: { "BALANCE": "$100" },
+              hudHeader: "EPISODE 1 — THE DILEMMA (optional top bar)",
+              hudMutations: { "BALANCE": "$100" },
               overlayData: {
                 topPill: "OPTIONAL PILL",
                 headline: "FOR KINETIC_STAMP",
@@ -1629,9 +1649,11 @@ export default async function handler(req, res) {
         ser.worldStyleBible = {
           artDirection: String(gen.worldStyleBible.artDirection || ser.worldStyleBible?.artDirection || ser.genreTone || "").slice(0, 320),
           environmentArchetype: String(gen.worldStyleBible.environmentArchetype || ser.worldStyleBible?.environmentArchetype || "").slice(0, 320),
+          colorPalette: String(gen.worldStyleBible.colorPalette || ser.worldStyleBible?.colorPalette || "").slice(0, 140),
           negativeRules: Array.isArray(gen.worldStyleBible.negativeRules)
             ? gen.worldStyleBible.negativeRules.map((x) => String(x).slice(0, 80)).slice(0, 8)
             : ser.worldStyleBible?.negativeRules || [],
+          mouldToStory: gen.worldStyleBible.mouldToStory !== undefined ? Boolean(gen.worldStyleBible.mouldToStory) : true,
         };
       }
       const CAST_DEFAULTS = [
@@ -1669,8 +1691,10 @@ export default async function handler(req, res) {
             physicalTraits,
             signatureAttire,
             iconicMarkers,
-            customPromptNotes: prev.customPromptNotes || "",
-            lockedReference: Boolean(prev.lockedReference),
+            customPrompt: String(dc.customPrompt || prev.customPrompt || prev.customPromptNotes || combinedBase).slice(0, 280),
+            customPromptNotes: prev.customPromptNotes || String(dc.customPrompt || "").slice(0, 240),
+            approvalStatus: prev.approvalStatus === "approved" || prev.lockedReference ? "approved" : "pending",
+            lockedReference: Boolean(prev.lockedReference || prev.approvalStatus === "approved"),
             coatColor: /^#[0-9a-f]{6}$/i.test(String(dc.coatColor || "")) ? dc.coatColor : prev.coatColor || pal.coat,
             trouserColor: prev.trouserColor || pal.trouser,
             skinTone: prev.skinTone || pal.skin,
@@ -2474,18 +2498,50 @@ export default async function handler(req, res) {
       if (Array.isArray(c.iconicMarkers) && c.iconicMarkers.length > 0) {
         traits.push(`iconic markers: ${c.iconicMarkers.join(", ")}`);
       }
-      if (c.customPromptNotes) traits.push(`notes: ${c.customPromptNotes}`);
+      const customNote = String(c.customPrompt || c.customPromptNotes || "").trim();
+      if (customNote) traits.push(customNote);
       const core = traits.length > 0 ? traits.join("; ") : c.baseAppearance || c.role || "lead character";
       const combinedExtras = Array.from(new Set([...(c.activeVisualTraits || []), ...(extraTraits || [])]));
       return `${c.name}: ${core}${combinedExtras.length ? ` (scene traits: ${combinedExtras.join(", ")})` : ""}`;
     }
 
-    async function callGeminiImageGen(promptText, referenceDataUrl = "") {
+    async function loadRefPart(refInput) {
+      const raw = String(refInput || "").trim();
+      if (!raw) return null;
+      const refMatch = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/i.exec(raw);
+      if (refMatch) return { inlineData: { mimeType: refMatch[1], data: refMatch[2] } };
+      if (raw.startsWith("/api/media/")) {
+        const relKey = decodeURIComponent(raw.slice("/api/media/".length).split("?")[0]);
+        const tmpFile = path.join(os.tmpdir(), "rinoshek_media", relKey.replace(/^\/+/, ""));
+        if (fs.existsSync(tmpFile)) {
+          const buf = fs.readFileSync(tmpFile);
+          const ext = path.extname(tmpFile).toLowerCase();
+          const mimeType = ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/png";
+          return { inlineData: { mimeType, data: buf.toString("base64") } };
+        }
+      }
+      if (/^https?:\/\//i.test(raw)) {
+        try {
+          const r = await fetch(raw, { signal: AbortSignal.timeout(10000) });
+          if (r.ok) {
+            const arr = Buffer.from(await r.arrayBuffer());
+            const mimeType = (r.headers.get("content-type") || "image/png").split(";")[0];
+            return { inlineData: { mimeType, data: arr.toString("base64") } };
+          }
+        } catch {
+          // non-blocking remote ref fallback
+        }
+      }
+      return null;
+    }
+
+    async function callGeminiImageGen(promptText, referenceList = []) {
       let lastErr = "Image generation failed";
+      const refs = Array.isArray(referenceList) ? referenceList : [referenceList];
       const parts = [];
-      const refMatch = /^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/i.exec(String(referenceDataUrl || "").trim());
-      if (refMatch) {
-        parts.push({ inlineData: { mimeType: refMatch[1], data: refMatch[2] } });
+      for (const r of refs.slice(0, 3)) {
+        const p = await loadRefPart(r);
+        if (p) parts.push(p);
       }
       parts.push({ text: promptText });
       for (const imgModel of GEMINI_IMAGE_MODELS) {
@@ -2524,6 +2580,199 @@ export default async function handler(req, res) {
         }
       }
       throw new Error(lastErr);
+    }
+
+    // ── STORY-MOULDED CAST PORTRAIT GENERATION / REFINEMENT / APPROVAL ──
+    const castGenMatch = pathname.match(/^\/accounts\/([^/]+)\/series\/([^/]+)\/cast\/([^/]+)\/(generate|refine|approve)$/);
+    if (castGenMatch && (method === "POST" || method === "PATCH")) {
+      const accountId = decodeURIComponent(castGenMatch[1]);
+      const seriesId = decodeURIComponent(castGenMatch[2]);
+      const castId = decodeURIComponent(castGenMatch[3]);
+      const op = castGenMatch[4];
+      const body = await readJsonBody(req).catch(() => ({}));
+      const v = await loadVault(seriesId);
+      const { ser } = await ensureSeriesFromContext(v, accountId, seriesId, body.seriesContext);
+      if (!ser) return sendError(res, 404, "NOT_FOUND", `Series not found: ${seriesId}`);
+      ser.cast = ser.cast || {};
+      const cur = ser.cast[castId];
+      if (!cur) return sendError(res, 404, "NOT_FOUND", `Cast member not found: ${castId}`);
+
+      if (op === "approve" && method === "PATCH") {
+        const approved = body.approved !== undefined ? Boolean(body.approved) : true;
+        cur.approvalStatus = approved ? "approved" : "pending";
+        cur.lockedReference = approved;
+        if (ser.activeDraft?.manifest?.cast) ser.activeDraft.manifest.cast[castId] = cur;
+        v.vaultRevision = Number(v.vaultRevision || 1) + 1;
+        await persistVault(v);
+        return sendJson(res, 200, { ok: true, vault: await loadVault(seriesId), character: cur });
+      }
+
+      if (!keys.GEMINI_API_KEY) {
+        return sendError(res, 400, "GEMINI_KEY_MISSING", "Add your Gemini API key in API Keys to generate or refine character sheets.");
+      }
+
+      const nextChar = {
+        ...cur,
+        ...(body.patch && typeof body.patch === "object" ? body.patch : {}),
+        id: castId,
+      };
+      if (body.customPrompt !== undefined) {
+        nextChar.customPrompt = String(body.customPrompt || "").slice(0, 280);
+        nextChar.customPromptNotes = nextChar.customPrompt;
+      } else if (op === "refine" && body.instruction) {
+        nextChar.customPrompt = String(body.instruction).slice(0, 280);
+        nextChar.customPromptNotes = nextChar.customPrompt;
+      }
+
+      const bible = ser.worldStyleBible || {};
+      const artDir = bible.artDirection || ser.genreTone || "Cinematic stylized 2D vertical illustration";
+      const neg = Array.isArray(bible.negativeRules) && bible.negativeRules.length > 0 ? ` Avoid: ${bible.negativeRules.join(", ")}.` : "";
+      const promptText =
+        op === "refine"
+          ? `Edit and refine this character reference portrait while preserving identity & cultural iconography. Style: ${artDir}. Refinement instruction: ${body.instruction || nextChar.customPrompt || "Improve lighting and expression"}. Character: ${formatCastVisualAnchor(nextChar)}. ZERO embedded text or labels.${neg}`
+          : `Vertical 9:16 stylized character portrait sheet, centered framing, story-authentic atmosphere behind, ZERO embedded text or labels. Art Direction: ${artDir}. ${formatCastVisualAnchor(nextChar)}.${neg}`;
+
+      const refInputs = op === "refine" ? [body.referenceDataUrl || nextChar.referenceImageUrl || ""] : [];
+      const out = await callGeminiImageGen(promptText, refInputs);
+      const ext = out.mime.includes("jpeg") ? "jpg" : "png";
+      const url = await uploadMediaObject(`cast/${ser.id}_${castId}_${Date.now()}.${ext}`, out.buf, out.mime);
+      nextChar.referenceImageUrl = url;
+      nextChar.approvalStatus = "pending";
+      nextChar.lockedReference = false;
+
+      let inlineImage = null;
+      if (!hasR2Config()) inlineImage = `data:${out.mime};base64,${out.buf.toString("base64")}`;
+
+      ser.cast[castId] = nextChar;
+      if (ser.activeDraft?.manifest?.cast) ser.activeDraft.manifest.cast[castId] = nextChar;
+      v.vaultRevision = Number(v.vaultRevision || 1) + 1;
+      await persistVault(v);
+      return sendJson(res, 200, {
+        ok: true,
+        vault: await loadVault(seriesId),
+        character: nextChar,
+        inlineImage,
+        provider: out.model,
+      });
+    }
+
+    // ── STORY-MOULDED SCENE GENERATION (Requires Approved Cast unless force:true) ──
+    const genScenesMatch = pathname.match(/^\/accounts\/([^/]+)\/series\/([^/]+)\/generate-scenes$/);
+    if (method === "POST" && genScenesMatch) {
+      const accountId = decodeURIComponent(genScenesMatch[1]);
+      const seriesId = decodeURIComponent(genScenesMatch[2]);
+      const body = await readJsonBody(req).catch(() => ({}));
+      if (!keys.GEMINI_API_KEY) {
+        return sendError(res, 400, "GEMINI_KEY_MISSING", "Add your Gemini API key in API Keys to generate 9:16 story scenes.");
+      }
+      const v = await loadVault(seriesId);
+      const { ser } = await ensureSeriesFromContext(v, accountId, seriesId, body.seriesContext);
+      if (!ser || !ser.activeDraft) return sendError(res, 404, "NOT_FOUND", `Series not found: ${seriesId}`);
+
+      const draft = ser.activeDraft;
+      const beats = draft.beats || [];
+      const bible = ser.worldStyleBible || draft.worldStyleBible || {};
+      const castMap = ser.cast || {};
+      const targetBeats = beats.filter(
+        (b) =>
+          (b.visualMode || "ai_scene") !== "legacy_2d" &&
+          (b.visualMode || "ai_scene") !== "3d_stage" &&
+          ["ai_scene", "generated_scene"].includes(b.visualMode || "ai_scene") &&
+          (!body.shotGroupId || b.shotGroupId === body.shotGroupId)
+      );
+
+      const missingCastIds = Array.from(
+        new Set(
+          targetBeats.flatMap((b) =>
+            (b.presentCastIds || (b.speakerCastId ? [b.speakerCastId] : [])).filter(
+              (cid) => castMap[cid] && castMap[cid].approvalStatus !== "approved" && !castMap[cid].lockedReference
+            )
+          )
+        )
+      );
+      if (missingCastIds.length > 0 && !body.force) {
+        return sendError(
+          res,
+          400,
+          "CAST_NOT_APPROVED",
+          "Approve all present characters in the Casting panel before generating story scenes.",
+          { missingCastIds }
+        );
+      }
+
+      const artDir = bible.artDirection || ser.genreTone || "Cinematic stylized 2D vertical graphic art";
+      const envFallback = bible.environmentArchetype || "";
+      const paletteLine = bible.colorPalette ? ` Palette: ${bible.colorPalette}.` : "";
+      const negLine = Array.isArray(bible.negativeRules) && bible.negativeRules.length > 0 ? ` NEVER INCLUDE: ${bible.negativeRules.join(", ")}.` : "";
+
+      const groupMap = new Map();
+      const clientRefMap = body.clientRefImages && typeof body.clientRefImages === "object" ? body.clientRefImages : {};
+      for (let i = 0; i < targetBeats.length; i += 1) {
+        const b = targetBeats[i];
+        const sg = b.shotGroupId || `sg_${i + 1}`;
+        if (groupMap.has(sg)) continue;
+        const cids = (b.presentCastIds || []).filter((cid) => castMap[cid]);
+        const castDescs = cids.map((cid) => formatCastVisualAnchor(castMap[cid])).filter(Boolean).join("; ");
+        const refs = cids
+          .map((cid) => clientRefMap[cid] || castMap[cid]?.referenceImageUrl || "")
+          .filter(Boolean);
+        const envText = b.worldBackdrop || envFallback || "story-authentic setting";
+        const directive = b.sceneDirective || b.scenePrompt || b.narration;
+        groupMap.set(sg, {
+          prompt: `Vertical 9:16 story keyframe, ZERO embedded text or captions, leave clean dark uncluttered space in bottom 22% for subtitles. Art Direction: ${artDir}.${paletteLine} Environment: ${envText}. Scene Directive: ${directive}. Characters matching attached reference portraits: ${castDescs || "focused story scene"}. Mood: ${b.moodGrade || "noir_cyan"}.${negLine}`,
+          refs,
+        });
+      }
+
+      const entries = Array.from(groupMap.entries());
+      const urlByGroup = new Map();
+      const inlineImages = {};
+      let usedModel = GEMINI_IMAGE_MODELS[0];
+      const partialErrors = [];
+
+      for (let i = 0; i < entries.length; i += 3) {
+        const chunk = entries.slice(i, i + 3);
+        const settled = await Promise.allSettled(
+          chunk.map(async ([sg, info]) => {
+            const out = await callGeminiImageGen(info.prompt, info.refs);
+            usedModel = out.model;
+            const ext = out.mime.includes("jpeg") ? "jpg" : "png";
+            const url = await uploadMediaObject(
+              `scenes/${ser.id}_ep${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`,
+              out.buf,
+              out.mime
+            );
+            if (!hasR2Config()) inlineImages[url] = `data:${out.mime};base64,${out.buf.toString("base64")}`;
+            return [sg, url];
+          })
+        );
+        settled.forEach((r, ri) => {
+          if (r.status === "fulfilled") urlByGroup.set(r.value[0], r.value[1]);
+          else partialErrors.push(`${chunk[ri][0]}:${r.reason?.message || "err"}`);
+        });
+      }
+
+      for (let i = 0; i < beats.length; i += 1) {
+        const sg = beats[i].shotGroupId || `sg_${i + 1}`;
+        if (urlByGroup.has(sg)) beats[i].sceneAssetUrl = urlByGroup.get(sg);
+      }
+      draft.manifest = compileManifestFromBeats(draft.episodeId, draft.title, beats, ser.cast || {}, draft.manifest);
+      draft.version = Number(draft.version || 1) + 1;
+      v.vaultRevision = Number(v.vaultRevision || 1) + 1;
+      await persistVault(v);
+
+      if (urlByGroup.size === 0 && entries.length > 0 && partialErrors.length > 0) {
+        return sendError(res, 502, "IMAGE_GENERATION_UNAVAILABLE", `Could not generate story scenes (${partialErrors[0]}).`);
+      }
+      return sendJson(res, 200, {
+        ok: true,
+        vault: await loadVault(seriesId),
+        generatedCount: urlByGroup.size,
+        shotGroups: entries.length,
+        inlineImages: Object.keys(inlineImages).length > 0 ? inlineImages : undefined,
+        partialErrors: partialErrors.length > 0 ? partialErrors : undefined,
+        provider: usedModel,
+      });
     }
 
     // ── ICONOGRAPHY-AWARE CHARACTER CUSTOMIZER & IMAGE-EDIT REFINEMENT ──
@@ -2636,8 +2885,8 @@ export default async function handler(req, res) {
           for (const t of mut.removeTraits || []) set.delete(t);
           liveTraits.set(mut.castId, set);
         }
-        const mode = b.visualMode || "generated_scene";
-        if (mode !== "generated_scene") continue;
+        const mode = b.visualMode || "ai_scene";
+        if (mode !== "ai_scene" && mode !== "generated_scene") continue;
         const sg = b.shotGroupId || `sg_${i + 1}`;
         if (!groupPrompts.has(sg)) {
           const castDescs = (b.presentCastIds || [])

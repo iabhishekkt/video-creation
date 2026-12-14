@@ -506,6 +506,25 @@ def normalize_beat(
     raw_pause = int(raw.get("pauseAfterMs") if raw.get("pauseAfterMs") is not None else default_pause)
     clean_pause = max(180, min(260, raw_pause)) if (total_beats >= 3 and idx == total_beats - 2) else max(60, min(140, raw_pause))
 
+    valid_vmodes = ("ai_scene", "generated_scene", "phone_ui", "kinetic_stamp", "choice_split", "legacy_2d", "3d_stage")
+    raw_vmode = raw.get("visualMode")
+    if raw_vmode in valid_vmodes:
+        resolved_vmode = "ai_scene" if raw_vmode == "generated_scene" else ("legacy_2d" if raw_vmode == "3d_stage" else raw_vmode)
+    elif visual_type == "phone_pov":
+        resolved_vmode = "phone_ui"
+    elif visual_type == "editorial_card":
+        resolved_vmode = "kinetic_stamp"
+    elif poll and idx == total_beats - 1:
+        resolved_vmode = "choice_split"
+    else:
+        resolved_vmode = "ai_scene"
+
+    valid_cams = ("slow_push", "crash_zoom", "pan_left", "pan_right", "handheld_shake", "static", "static_cut")
+    raw_cam_motion = raw.get("cameraMotion")
+    cam_motion = raw_cam_motion if raw_cam_motion in valid_cams else ("crash_zoom" if idx == 0 else ("slow_push" if idx % 2 == 0 else "pan_left"))
+    present_ids = raw.get("presentCastIds") if isinstance(raw.get("presentCastIds"), list) else [a["castId"] for a in clean_actors if a.get("castId")]
+    scene_dir = str(raw.get("sceneDirective") or raw.get("scenePrompt") or raw.get("worldBackdrop") or narration)[:320]
+
     return {
         "id": str(raw.get("id") or f"b{idx + 1}"),
         "narration": narration,
@@ -532,6 +551,17 @@ def normalize_beat(
         "storyInsert": story_insert,
         "screenData": screen_data,
         "cliffhangerPoll": poll,
+        "visualMode": resolved_vmode,
+        "shotGroupId": str(raw.get("shotGroupId") or f"sg_{(idx // 2) + 1}"),
+        "worldBackdrop": str(raw.get("worldBackdrop") or "")[:260],
+        "sceneDirective": scene_dir,
+        "scenePrompt": scene_dir,
+        "sceneAssetUrl": str(raw.get("sceneAssetUrl") or ""),
+        "presentCastIds": [str(x) for x in present_ids if x][:4],
+        "cameraMotion": cam_motion,
+        "hudHeader": str(raw.get("hudHeader") or "")[:48] if raw.get("hudHeader") else None,
+        "hudMutations": copy.deepcopy(raw["hudMutations"]) if isinstance(raw.get("hudMutations"), dict) else (copy.deepcopy(raw["hudUpdates"]) if isinstance(raw.get("hudUpdates"), dict) else None),
+        "overlayData": copy.deepcopy(raw["overlayData"]) if isinstance(raw.get("overlayData"), dict) else None,
     }
 
 
@@ -567,6 +597,9 @@ def _enforce_visual_pattern_interrupt(
     consec_scene = 0
     cyc_idx = 0
     for idx, b in enumerate(beats):
+        if b.get("visualMode") == "ai_scene":
+            consec_scene = 0
+            continue
         if b.get("visualType") == "scene_2d":
             consec_scene += 1
         else:
@@ -1189,9 +1222,11 @@ def generate_hooks_and_draft(
             },
             "hooks": [{"angle": "str", "hookLine": "6-10 word punchy hook", "visualOpening": "str", "whyItHooks": "str", "recommended": "boolean (true on #1 only)"}],
             "worldStyleBible": {
-                "artDirection": "Specific art direction matching this story's culture, era, and genre (e.g. Painterly mythic 2D epic / High-contrast noir comic)",
-                "environmentArchetype": "Primary authentic world architecture, lighting & props",
-                "negativeRules": ["elements that break setting authenticity"],
+                "artDirection": "Specific art direction matching this story's culture, era, and genre (e.g. Epic Vedic mythic 2D painterly illustration / High-contrast noir comic / Neon cyberpunk anime)",
+                "environmentArchetype": "Primary authentic world architecture, lighting & props (NEVER default to modern office/subway unless story is modern noir)",
+                "colorPalette": "Primary hex/tonal palette (e.g. Deep Twilight Indigo + Radiant Gold)",
+                "negativeRules": ["elements that break setting authenticity (e.g. modern clothes, office room)"],
+                "mouldToStory": True,
             },
             "newCharactersSuggested": [
                 {
@@ -1199,9 +1234,11 @@ def generate_hooks_and_draft(
                     "name": "Character Name",
                     "role": "Role",
                     "archetype": "historical_or_mythic|modern|scifi|stylized",
-                    "physicalTraits": "Specific face, skin complexion, hair, aura/expression fitting this story",
+                    "physicalTraits": "Specific face, complexion, age, hair fitting this culture & story",
                     "signatureAttire": "Story-authentic robes/armor/attire fitting this character & era",
-                    "iconicMarkers": ["specific recognizable cultural/mythic markers"],
+                    "iconicMarkers": ["specific recognizable cultural/mythic markers (e.g. peacock feather crown, bamboo flute, glowing golden aura)"],
+                    "customPrompt": "Compact image-generation visual portrait anchor",
+                    "approvalStatus": "pending",
                     "coatColor": "#hex",
                     "trouserColor": "#hex",
                     "skinTone": "#f1d2be|#e2b698|#c48a62|#8a583b",
@@ -1229,7 +1266,14 @@ def generate_hooks_and_draft(
                     "set": "MUST match narration setting",
                     "mood": "one of allowedMoods",
                     "cameraPreset": "one of allowedCameras",
+                    "visualMode": "ai_scene|phone_ui|kinetic_stamp|choice_split",
+                    "shotGroupId": "sg_1 (group 2-3 consecutive beats sharing same camera setup -> 6-8 unique scenes)",
                     "worldBackdrop": "Specific beat environment & lighting fitted to worldStyleBible",
+                    "sceneDirective": "Exact visual action, framing, lighting, props & space at bottom for captions",
+                    "presentCastIds": ["cast_id_1"],
+                    "cameraMotion": "slow_push|crash_zoom|pan_left|pan_right|handheld_shake|static",
+                    "hudHeader": "optional short top header e.g. EPISODE 1 — THE DILEMMA",
+                    "hudMutations": {"KEY": "VALUE"},
                     "sfxTrigger": "shutter|sub_drop|radar_ping|alert_chime|paper_flip|imessage_pop|stamp_thud|whoosh_cut|cctv_static|none",
                     "hudLeft": "LOCATION / SCENE (<= 20 chars)",
                     "hudRight": "SHORT STATUS (<= 14 chars)",
@@ -1433,7 +1477,9 @@ def generate_hooks_and_draft(
         world_bible = {
             "artDirection": str(wb.get("artDirection") or "")[:320],
             "environmentArchetype": str(wb.get("environmentArchetype") or "")[:320],
+            "colorPalette": str(wb.get("colorPalette") or "")[:140],
             "negativeRules": [str(x).strip()[:80] for x in (wb.get("negativeRules") or []) if str(x).strip()][:8],
+            "mouldToStory": bool(wb.get("mouldToStory", True)),
         }
 
     ser_preview = copy.deepcopy(ser)

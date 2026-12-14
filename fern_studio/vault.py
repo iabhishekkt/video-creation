@@ -245,12 +245,16 @@ def _default_word_timings(beat_specs: List[Dict[str, Any]], fps: int = 30) -> Di
                 for k in (
                     "visualMode",
                     "shotGroupId",
+                    "worldBackdrop",
+                    "sceneDirective",
                     "scenePrompt",
                     "sceneAssetUrl",
                     "presentCastIds",
                     "castMutations",
                     "cameraMotion",
                     "moodGrade",
+                    "hudHeader",
+                    "hudMutations",
                     "hudUpdates",
                     "overlayData",
                 )
@@ -889,6 +893,16 @@ def save_vault(
                     _save_history_locked()
             except Exception:
                 pass
+        def _scrub_data_uris(node: Any) -> Any:
+            if isinstance(node, dict):
+                return {k: _scrub_data_uris(v) for k, v in node.items()}
+            if isinstance(node, list):
+                return [_scrub_data_uris(x) for x in node]
+            if isinstance(node, str) and node.startswith("data:") and len(node) > 8192:
+                return ""
+            return node
+
+        vault = _scrub_data_uris(vault)
         vault["vaultRevision"] = prev_rev + 1
         vault["updatedAt"] = _now_iso()
         _atomic_write_json(VAULT_PATH, vault)
@@ -1241,6 +1255,10 @@ def sanitize_character(raw: Dict[str, Any]) -> Dict[str, Any]:
             f"iconic markers: {', '.join(markers)}" if markers else "",
         ] if part
     )
+    custom_prompt = str(raw.get("customPrompt") or raw.get("customPromptNotes") or "")[:280]
+    approval = raw.get("approvalStatus")
+    if approval not in ("pending", "approved"):
+        approval = "approved" if raw.get("lockedReference") else "pending"
     return {
         "id": cid,
         "name": str(raw.get("name") or cid)[:40],
@@ -1263,8 +1281,10 @@ def sanitize_character(raw: Dict[str, Any]) -> Dict[str, Any]:
         "physicalTraits": physical,
         "signatureAttire": attire,
         "iconicMarkers": markers,
-        "customPromptNotes": str(raw.get("customPromptNotes") or "")[:240],
-        "lockedReference": bool(raw.get("lockedReference", False)),
+        "customPrompt": custom_prompt,
+        "customPromptNotes": custom_prompt,
+        "lockedReference": bool(raw.get("lockedReference", approval == "approved")),
+        "approvalStatus": approval,
         "baseAppearance": (combined_base or str(raw.get("baseAppearance") or ""))[:320],
         "referenceImageUrl": str(raw.get("referenceImageUrl") or ""),
         "activeVisualTraits": [str(x).strip()[:60] for x in (raw.get("activeVisualTraits") or []) if str(x).strip()][:8],
@@ -1431,8 +1451,11 @@ def commit_episode_record(
         ep_id = draft.get("episodeId") or slug_id(title, "ep")
         ep_num = int(draft.get("episodeNumber") or (len(ser.get("episodes", [])) + 1))
         render_sig = last_render_sig or (compute_render_sig(draft.get("manifest") or draft.get("beats") or [], audio_mix_file) if last_export_mp4 else "")
+        norm_mp4 = last_export_mp4.replace("\\", "/")
+        rel_mp4_url = norm_mp4[norm_mp4.rfind("/exports/"):] if "/exports/" in norm_mp4 else (last_export_mp4 if last_export_mp4.startswith(("http", "/")) else "")
         if last_export_mp4:
             draft["lastExportMp4"] = last_export_mp4
+            draft["lastMp4Url"] = rel_mp4_url
         if render_sig:
             draft["lastRenderSig"] = render_sig
             if isinstance(draft.get("manifest"), dict):
@@ -1455,6 +1478,7 @@ def commit_episode_record(
             "beats": copy.deepcopy(draft.get("beats", [])),
             "audioMixFile": audio_mix_file or (draft.get("manifest") or {}).get("audioMixFile", ""),
             "lastExportMp4": last_export_mp4,
+            "lastMp4Url": rel_mp4_url,
             "lastRenderSig": render_sig,
             "coverImageFile": cover_image_file or draft.get("coverImageFile", ""),
             "climaxStillFile": climax_still_file or draft.get("climaxStillFile", ""),

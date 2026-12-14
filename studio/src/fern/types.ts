@@ -144,8 +144,10 @@ export type FernCommentCard = {
 export type WorldStyleBible = {
   artDirection: string;
   environmentArchetype?: string;
+  colorPalette?: string;
   negativeRules?: string[];
   palette?: string[];
+  mouldToStory?: boolean;
 };
 
 export type FernCharacterDef = {
@@ -166,30 +168,36 @@ export type FernCharacterDef = {
   rigModel?: FernRigModel;
   mugshotUrl?: string;
   voice?: string;
-  // Script-born Iconography & Art-Direction Blueprint
+  // Story-Moulded Iconography & Approval Workflow
   archetype?: "modern" | "historical_or_mythic" | "scifi" | "stylized" | string;
   physicalTraits?: string;
   signatureAttire?: string;
   iconicMarkers?: string[];
+  customPrompt?: string;
   customPromptNotes?: string;
   lockedReference?: boolean;
+  approvalStatus?: "pending" | "approved";
   baseAppearance?: string;
   referenceImageUrl?: string;
   activeVisualTraits?: string[];
 };
 
 export type VisualMode =
+  | "ai_scene"
   | "generated_scene"
   | "phone_ui"
   | "kinetic_stamp"
   | "choice_split"
+  | "legacy_2d"
   | "3d_stage";
 
 export type CameraMotion =
   | "slow_push"
   | "crash_zoom"
   | "pan_left"
+  | "pan_right"
   | "handheld_shake"
+  | "static"
   | "static_cut";
 
 export type CastMutation = {
@@ -276,12 +284,15 @@ export type FernShotSpec = {
   visualMode?: VisualMode;
   shotGroupId?: string;
   worldBackdrop?: string;
+  sceneDirective?: string;
   scenePrompt?: string;
   sceneAssetUrl?: string;
   presentCastIds?: string[];
   castMutations?: CastMutation[];
   cameraMotion?: CameraMotion;
   moodGrade?: string;
+  hudHeader?: string;
+  hudMutations?: Record<string, string | number>;
   hudUpdates?: Record<string, string | number>;
   overlayData?: BeatOverlayData;
 };

@@ -13,7 +13,9 @@ import json
 import os
 import re
 import shutil
+import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Dict, List, Optional
 
 import uvicorn
@@ -115,7 +117,7 @@ async def _static_cache_headers(request: Request, call_next):
     path = request.url.path
     if path.startswith("/api/") or "text/event-stream" in (resp.headers.get("content-type") or ""):
         return resp
-    if path.startswith("/fern_assets/mugshots/"):
+    if path.startswith(("/fern_assets/mugshots/", "/fern_assets/cast/", "/fern_assets/scenes/")):
         resp.headers["Cache-Control"] = "no-cache, must-revalidate"
     elif path.startswith("/fern_assets/") or path.startswith("/fonts/") or path.startswith("/assets/"):
         resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
@@ -233,6 +235,26 @@ class CastCustomizeReq(BaseModel):
     tweakInstruction: str = ""
     artDirection: Optional[str] = None
     referenceDataUrl: str = ""
+
+
+class CastGenerateReq(BaseModel):
+    customPrompt: Optional[str] = None
+    patch: Optional[Dict[str, Any]] = None
+
+
+class CastRefineReq(BaseModel):
+    instruction: str = ""
+    customPrompt: Optional[str] = None
+    patch: Optional[Dict[str, Any]] = None
+
+
+class CastApproveReq(BaseModel):
+    approved: bool = True
+
+
+class GenerateScenesReq(BaseModel):
+    shotGroupId: Optional[str] = None
+    force: bool = False
 
 
 class MarkPostedReq(BaseModel):
@@ -789,6 +811,84 @@ def api_save_cast_mugshot(req: CastMugshotReq):
     return {"ok": True, "mugshotUrl": f"/fern_assets/mugshots/{safe_id}.png"}
 
 
+def _format_cast_anchor(clean: Dict[str, Any]) -> str:
+    custom_p = (clean.get("customPrompt") or clean.get("customPromptNotes") or "").strip()
+    bits = [
+        clean.get("physicalTraits") or "",
+        f"wearing {clean['signatureAttire']}" if clean.get("signatureAttire") else "",
+        f"iconic markers: {', '.join(clean.get('iconicMarkers') or [])}" if clean.get("iconicMarkers") else "",
+        custom_p,
+    ]
+    return "; ".join(x for x in bits if x) or clean.get("baseAppearance") or clean.get("name") or "character"
+
+
+def _load_asset_as_inline_part(url_or_data: str) -> Optional[Dict[str, Any]]:
+    raw = (url_or_data or "").strip()
+    if not raw:
+        return None
+    if raw.startswith("data:image/") and "," in raw:
+        hdr, b64d = raw.split(",", 1)
+        mime_t = hdr.split(";")[0].split(":", 1)[1]
+        return {"inlineData": {"mimeType": mime_t, "data": b64d}}
+    clean_path = raw.split("?", 1)[0]
+    if clean_path.startswith("/fern_assets/"):
+        disk_p = os.path.join(FERN_ASSETS_DIR, clean_path[len("/fern_assets/"):].replace("/", os.sep))
+        if os.path.isfile(disk_p):
+            with open(disk_p, "rb") as rf:
+                mime_t = "image/jpeg" if disk_p.lower().endswith(".jpg") else "image/png"
+                return {"inlineData": {"mimeType": mime_t, "data": base64.b64encode(rf.read()).decode("ascii")}}
+    if clean_path.startswith(("http://", "https://")):
+        try:
+            r = requests.get(clean_path, timeout=12)
+            if r.status_code == 200 and r.content:
+                ct = r.headers.get("Content-Type", "image/png").split(";")[0]
+                return {"inlineData": {"mimeType": ct, "data": base64.b64encode(r.content).decode("ascii")}}
+        except Exception:
+            pass
+    return None
+
+
+def _gemini_image_gen(prompt_text: str, ref_urls_or_data: Optional[List[str]] = None) -> tuple[bytes, str]:
+    gemini_key = (load_env().get("GEMINI_API_KEY") or "").strip()
+    if not gemini_key:
+        raise HTTPException(status_code=400, detail="GEMINI_API_KEY not configured for AI image generation.")
+    parts: List[Dict[str, Any]] = []
+    for ref in (ref_urls_or_data or [])[:3]:
+        p = _load_asset_as_inline_part(ref)
+        if p:
+            parts.append(p)
+    parts.append({"text": prompt_text})
+
+    for img_model in ("gemini-3.1-flash-image", "gemini-nano-banana-2.1", "gemini-2.5-flash-image"):
+        try:
+            resp = requests.post(
+                f"https://generativelanguage.googleapis.com/v1beta/models/{img_model}:generateContent",
+                params={"key": gemini_key},
+                json={"contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["IMAGE"]}},
+                timeout=45,
+            )
+            if resp.status_code != 200:
+                continue
+            d = resp.json()
+            for part in (d.get("candidates") or [{}])[0].get("content", {}).get("parts", []):
+                if part.get("inlineData", {}).get("data"):
+                    return base64.b64decode(part["inlineData"]["data"]), img_model
+        except Exception:
+            continue
+    raise HTTPException(status_code=502, detail="Could not generate AI image right now.")
+
+
+def _save_cast_png(series_id: str, cast_id: str, img_bytes: bytes) -> str:
+    safe_s = re.sub(r"[^a-zA-Z0-9_-]", "_", series_id)[:24]
+    safe_c = re.sub(r"[^a-zA-Z0-9_-]", "_", cast_id)[:32]
+    cast_dir = os.path.join(FERN_ASSETS_DIR, "cast")
+    os.makedirs(cast_dir, exist_ok=True)
+    fname = f"{safe_s}_{safe_c}_{int(time.time())}.png"
+    with open(os.path.join(cast_dir, fname), "wb") as f:
+        f.write(img_bytes)
+    return f"/fern_assets/cast/{fname}"
+
+
 @app.post("/api/cast/customize")
 def api_customize_cast(req: CastCustomizeReq, _user: Optional[str] = Depends(require_user)):
     vault = load_vault()
@@ -807,20 +907,10 @@ def api_customize_cast(req: CastCustomizeReq, _user: Optional[str] = Depends(req
 
     used_model = ""
     if req.action in ("regenerate", "refine"):
-        env = load_env()
-        gemini_key = (env.get("GEMINI_API_KEY") or "").strip()
-        if not gemini_key:
-            raise HTTPException(status_code=400, detail="GEMINI_API_KEY not configured for AI character sheet generation.")
         bible = ser.get("worldStyleBible") or {}
         art_dir = bible.get("artDirection") or ser.get("genreTone") or "Stylized 2D graphic novel illustration"
         neg = ", ".join(bible.get("negativeRules") or [])
-        anchor_bits = [
-            clean.get("physicalTraits") or "",
-            f"wearing {clean['signatureAttire']}" if clean.get("signatureAttire") else "",
-            f"iconic markers: {', '.join(clean.get('iconicMarkers') or [])}" if clean.get("iconicMarkers") else "",
-            clean.get("customPromptNotes") or "",
-        ]
-        anchor_str = "; ".join(x for x in anchor_bits if x) or clean.get("baseAppearance") or clean["name"]
+        anchor_str = _format_cast_anchor(clean)
         tweak = (req.tweakInstruction or "").strip()
         prompt_text = (
             f"Edit and refine this character reference portrait keeping exact identity and story iconography. "
@@ -829,51 +919,9 @@ def api_customize_cast(req: CastCustomizeReq, _user: Optional[str] = Depends(req
             else f"Vertical stylized character reference sheet portrait, centered hero framing, story-authentic atmosphere behind, ZERO text or typography. "
             f"Art Direction: {art_dir}. {clean['name']}: {anchor_str}.{f' Extra direction: {tweak}.' if tweak else ''}{f' Avoid: {neg}.' if neg else ''}"
         )
-        parts: List[Dict[str, Any]] = []
-        raw_ref = (req.referenceDataUrl or "").strip()
-        if raw_ref.startswith("data:image/") and "," in raw_ref:
-            hdr, b64d = raw_ref.split(",", 1)
-            mime_t = hdr.split(";")[0].split(":", 1)[1]
-            parts.append({"inlineData": {"mimeType": mime_t, "data": b64d}})
-        elif req.action == "refine":
-            existing_url = str(clean.get("referenceImageUrl") or "").split("?", 1)[0]
-            if existing_url.startswith("/fern_assets/"):
-                disk_p = os.path.join(FERN_ASSETS_DIR, existing_url[len("/fern_assets/"):].replace("/", os.sep))
-                if os.path.isfile(disk_p):
-                    with open(disk_p, "rb") as rf:
-                        parts.append({"inlineData": {"mimeType": "image/png", "data": base64.b64encode(rf.read()).decode("ascii")}})
-        parts.append({"text": prompt_text})
-
-        img_bytes = b""
-        for img_model in ("gemini-3.1-flash-image", "gemini-nano-banana-2.1", "gemini-2.5-flash-image"):
-            try:
-                resp = requests.post(
-                    f"https://generativelanguage.googleapis.com/v1beta/models/{img_model}:generateContent",
-                    params={"key": gemini_key},
-                    json={"contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["IMAGE"]}},
-                    timeout=35,
-                )
-                if resp.status_code != 200:
-                    continue
-                d = resp.json()
-                for part in (d.get("candidates") or [{}])[0].get("content", {}).get("parts", []):
-                    if part.get("inlineData", {}).get("data"):
-                        img_bytes = base64.b64decode(part["inlineData"]["data"])
-                        used_model = img_model
-                        break
-                if img_bytes:
-                    break
-            except Exception:
-                continue
-        if not img_bytes:
-            raise HTTPException(status_code=502, detail="Could not generate AI character sheet right now.")
-        safe_id = re.sub(r"[^a-zA-Z0-9_-]", "_", clean["id"])[:48]
-        mug_dir = os.path.join(FERN_ASSETS_DIR, "mugshots")
-        os.makedirs(mug_dir, exist_ok=True)
-        out_path = os.path.join(mug_dir, f"{safe_id}_ref.png")
-        with open(out_path, "wb") as f:
-            f.write(img_bytes)
-        clean["referenceImageUrl"] = f"/fern_assets/mugshots/{safe_id}_ref.png?v={uuid.uuid4().hex[:6]}"
+        refs = [req.referenceDataUrl or clean.get("referenceImageUrl") or ""] if req.action == "refine" else []
+        img_bytes, used_model = _gemini_image_gen(prompt_text, refs)
+        clean["referenceImageUrl"] = _save_cast_png(req.seriesId, clean["id"], img_bytes)
 
     cast_map[clean["id"]] = clean
     draft = ser.get("activeDraft") or {}
@@ -884,6 +932,185 @@ def api_customize_cast(req: CastCustomizeReq, _user: Optional[str] = Depends(req
     save_vault(vault, backup_reason=f"customize_{clean['id']}", series_id=req.seriesId)
     notify_vault_changed()
     return {"ok": True, "vault": vault, "character": clean, "provider": used_model or None}
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/cast/{cast_id}/generate")
+def api_generate_cast_portrait(account_id: str, series_id: str, cast_id: str, req: CastGenerateReq = Body(default=CastGenerateReq()), _user: Optional[str] = Depends(require_user)):
+    vault = load_vault()
+    try:
+        _, ser = find_account_series(vault, account_id, series_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    cast_map = ser.setdefault("cast", {})
+    if cast_id not in cast_map:
+        raise HTTPException(status_code=404, detail=f"Cast member not found: {cast_id}")
+    merged = {**cast_map[cast_id], **(req.patch or {}), "id": cast_id}
+    if req.customPrompt is not None:
+        merged["customPrompt"] = req.customPrompt
+    clean = sanitize_character(merged)
+    bible = ser.get("worldStyleBible") or {}
+    art_dir = bible.get("artDirection") or ser.get("genreTone") or "Cinematic stylized 2D vertical illustration"
+    neg = ", ".join(bible.get("negativeRules") or [])
+    prompt_text = (
+        f"Vertical 9:16 stylized character portrait sheet, clean centered framing, story-authentic atmosphere behind, ZERO embedded text or typography. "
+        f"Art Direction: {art_dir}. Character {clean['name']} ({clean.get('role', 'Lead')}): {_format_cast_anchor(clean)}.{f' Avoid: {neg}.' if neg else ''}"
+    )
+    img_bytes, used_model = _gemini_image_gen(prompt_text)
+    clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes)
+    clean["approvalStatus"] = "pending"
+    clean["lockedReference"] = False
+    cast_map[cast_id] = clean
+    draft = ser.get("activeDraft") or {}
+    if isinstance(draft.get("manifest"), dict):
+        draft["manifest"].setdefault("cast", {})[cast_id] = clean
+    save_vault(vault, backup_reason=f"cast_gen_{cast_id}", series_id=series_id)
+    notify_vault_changed()
+    return {"ok": True, "vault": vault, "character": clean, "provider": used_model}
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/cast/{cast_id}/refine")
+def api_refine_cast_portrait(account_id: str, series_id: str, cast_id: str, req: CastRefineReq, _user: Optional[str] = Depends(require_user)):
+    vault = load_vault()
+    try:
+        _, ser = find_account_series(vault, account_id, series_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    cast_map = ser.setdefault("cast", {})
+    if cast_id not in cast_map:
+        raise HTTPException(status_code=404, detail=f"Cast member not found: {cast_id}")
+    merged = {**cast_map[cast_id], **(req.patch or {}), "id": cast_id}
+    if req.customPrompt is not None or req.instruction:
+        merged["customPrompt"] = (req.customPrompt or req.instruction or merged.get("customPrompt") or "")[:280]
+    clean = sanitize_character(merged)
+    bible = ser.get("worldStyleBible") or {}
+    art_dir = bible.get("artDirection") or ser.get("genreTone") or "Cinematic stylized 2D vertical illustration"
+    neg = ", ".join(bible.get("negativeRules") or [])
+    prompt_text = (
+        f"Edit and refine this character reference portrait while preserving identity. Style: {art_dir}. "
+        f"Refinement instruction: {req.instruction or clean.get('customPrompt') or 'Enhance fidelity and lighting'}. "
+        f"Character details: {clean['name']}: {_format_cast_anchor(clean)}. ZERO embedded text.{f' Avoid: {neg}.' if neg else ''}"
+    )
+    existing_ref = clean.get("referenceImageUrl") or ""
+    img_bytes, used_model = _gemini_image_gen(prompt_text, [existing_ref] if existing_ref else [])
+    clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes)
+    clean["approvalStatus"] = "pending"
+    clean["lockedReference"] = False
+    cast_map[cast_id] = clean
+    draft = ser.get("activeDraft") or {}
+    if isinstance(draft.get("manifest"), dict):
+        draft["manifest"].setdefault("cast", {})[cast_id] = clean
+    save_vault(vault, backup_reason=f"cast_refine_{cast_id}", series_id=series_id)
+    notify_vault_changed()
+    return {"ok": True, "vault": vault, "character": clean, "provider": used_model}
+
+
+@app.patch("/api/accounts/{account_id}/series/{series_id}/cast/{cast_id}/approve")
+def api_approve_cast(account_id: str, series_id: str, cast_id: str, req: CastApproveReq, _user: Optional[str] = Depends(require_user)):
+    vault = load_vault()
+    try:
+        _, ser = find_account_series(vault, account_id, series_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    cast_map = ser.setdefault("cast", {})
+    if cast_id not in cast_map:
+        raise HTTPException(status_code=404, detail=f"Cast member not found: {cast_id}")
+    cast_map[cast_id]["approvalStatus"] = "approved" if req.approved else "pending"
+    cast_map[cast_id]["lockedReference"] = bool(req.approved)
+    draft = ser.get("activeDraft") or {}
+    if isinstance(draft.get("manifest"), dict):
+        draft["manifest"].setdefault("cast", {})[cast_id] = cast_map[cast_id]
+    save_vault(vault, backup_reason=f"cast_approve_{cast_id}", series_id=series_id)
+    notify_vault_changed()
+    return {"ok": True, "vault": vault, "character": cast_map[cast_id]}
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/generate-scenes")
+def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScenesReq = Body(default=GenerateScenesReq()), _user: Optional[str] = Depends(require_user)):
+    vault = load_vault()
+    try:
+        _, ser = find_account_series(vault, account_id, series_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    draft = ser.get("activeDraft") or {}
+    beats = draft.get("beats") or []
+    cast_map = ser.get("cast") or {}
+    bible = ser.get("worldStyleBible") or draft.get("worldStyleBible") or {}
+
+    target_beats = [
+        b for b in beats
+        if (b.get("visualMode") or "ai_scene") in ("ai_scene", "generated_scene")
+        and (not req.shotGroupId or b.get("shotGroupId") == req.shotGroupId)
+    ]
+    missing_cast = sorted({
+        cid
+        for b in target_beats
+        for cid in (b.get("presentCastIds") or ([b.get("speakerCastId")] if b.get("speakerCastId") else []))
+        if cid in cast_map and cast_map[cid].get("approvalStatus") != "approved"
+    })
+    if missing_cast and not req.force:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "CAST_NOT_APPROVED",
+                "message": "Approve all present cast portraits before generating story scenes.",
+                "missingCastIds": missing_cast,
+            },
+        )
+
+    groups: Dict[str, Dict[str, Any]] = {}
+    for bi, b in enumerate(target_beats):
+        sg = b.get("shotGroupId") or f"sg_{bi + 1}"
+        if sg in groups:
+            continue
+        cids = [cid for cid in (b.get("presentCastIds") or []) if cid in cast_map]
+        cast_desc = "; ".join(f"{cast_map[cid]['name']}: {_format_cast_anchor(cast_map[cid])}" for cid in cids)
+        refs = [cast_map[cid].get("referenceImageUrl") for cid in cids if cast_map[cid].get("referenceImageUrl")]
+        art_dir = bible.get("artDirection") or ser.get("genreTone") or "Cinematic stylized 2D vertical graphic art"
+        env = b.get("worldBackdrop") or bible.get("environmentArchetype") or ""
+        palette = f" Palette: {bible['colorPalette']}." if bible.get("colorPalette") else ""
+        neg = f" NEVER INCLUDE: {', '.join(bible['negativeRules'])}." if bible.get("negativeRules") else ""
+        directive = b.get("sceneDirective") or b.get("scenePrompt") or b.get("narration") or ""
+        prompt = (
+            f"Vertical 9:16 stylized story keyframe, ZERO embedded text or captions, leave dark uncluttered space in bottom 22% for captions. "
+            f"Art Direction: {art_dir}.{palette} Environment: {env}. Scene Directive: {directive}. "
+            f"Characters matching attached reference portraits: {cast_desc or 'cinematic scene framing'}.{neg}"
+        )
+        groups[sg] = {"prompt": prompt, "refs": refs}
+
+    scenes_dir = os.path.join(FERN_ASSETS_DIR, "scenes")
+    os.makedirs(scenes_dir, exist_ok=True)
+    url_by_group: Dict[str, str] = {}
+    used_model = ""
+    ep_num = int(draft.get("episodeNumber") or 1)
+    safe_s = re.sub(r"[^a-zA-Z0-9_-]", "_", series_id)[:24]
+
+    def _gen_one(item):
+        sg, info = item
+        img_bytes, mdl = _gemini_image_gen(info["prompt"], info["refs"])
+        safe_sg = re.sub(r"[^a-zA-Z0-9_-]", "_", sg)[:24]
+        fname = f"{safe_s}_ep{ep_num}_{safe_sg}_{int(time.time())}.png"
+        with open(os.path.join(scenes_dir, fname), "wb") as wf:
+            wf.write(img_bytes)
+        return sg, f"/fern_assets/scenes/{fname}", mdl
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        for sg, url, mdl in pool.map(_gen_one, groups.items()):
+            url_by_group[sg] = url
+            used_model = mdl or used_model
+
+    for bi, b in enumerate(beats):
+        sg = b.get("shotGroupId") or f"sg_{bi + 1}"
+        if sg in url_by_group:
+            b["sceneAssetUrl"] = url_by_group[sg]
+    if isinstance(draft.get("manifest"), dict):
+        for si, s in enumerate(draft["manifest"].get("shots") or []):
+            sg = s.get("shotGroupId") or f"sg_{si + 1}"
+            if sg in url_by_group:
+                s["sceneAssetUrl"] = url_by_group[sg]
+
+    save_vault(vault, backup_reason=f"gen_scenes_ep{ep_num}", series_id=series_id)
+    notify_vault_changed()
+    return {"ok": True, "vault": vault, "generatedCount": len(url_by_group), "shotGroups": len(groups), "provider": used_model}
 
 
 @app.post("/api/accounts/{account_id}/series/{series_id}/episodes/{episode_id}/mark-posted")

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Player, PlayerRef } from "@remotion/player";
 import { DndContext, DragEndEvent, PointerSensor, closestCenter, useSensor, useSensors } from "@dnd-kit/core";
-import { SortableContext, arrayMove, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, arrayMove, horizontalListSortingStrategy, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import {
   ArrowDown,
   ArrowUp,
@@ -37,6 +37,7 @@ import {
   ACTOR_MODE_OPTIONS,
   AnchorSlotName,
   CAMERA_PRESETS,
+  CameraMotion,
   EXPRESSION_OPTIONS,
   FernActorPlacement,
   FernCharacterDef,
@@ -56,9 +57,12 @@ import {
   POSE_GESTURE_OPTIONS,
   SERIES_SETS,
   VISUAL_TYPE_OPTIONS,
+  VisualMode,
   VOICE_OPTIONS,
+  WorldStyleBible,
 } from "../../fern/types";
 import { api } from "../api";
+import { CastingApprovalPane } from "../components/CastingApprovalPane";
 import { setToast } from "../studioStore";
 import { BackgroundTaskItem, BeatSpec, HookCandidate } from "../types";
 
@@ -94,6 +98,15 @@ export type DirectorPageProps = {
   onSaveBeats: () => Promise<void>;
   onBuildAudio: (engine: "edge" | "gemini") => Promise<void>;
   onGenerateVisuals?: () => Promise<void>;
+  worldStyleBible?: WorldStyleBible;
+  cachedMediaUrls?: Record<string, string>;
+  onAddCharacter?: () => Promise<void>;
+  onGenerateCast?: (castId: string, customPrompt?: string) => Promise<void>;
+  onRefineCast?: (castId: string, instruction: string, patch?: Partial<FernCharacterDef>) => Promise<void>;
+  onApproveCast?: (castId: string, approved: boolean) => Promise<void>;
+  onUpdateCastLocal?: (castId: string, patch: Partial<FernCharacterDef>) => void;
+  onSaveWorldBible?: (bible: WorldStyleBible) => Promise<void>;
+  onGenerateScenes?: (opts?: { shotGroupId?: string; force?: boolean }) => Promise<{ ok: boolean; missingCastIds?: string[] } | void>;
 };
 
 const SFX_OPTIONS = [
@@ -263,6 +276,58 @@ const PlatformMobileMask: React.FC<{ mode: "none" | "ig" | "yt" }> = ({ mode }) 
       <div className="mask-right-rail">YT SHORTS ICONS</div>
       <div className="mask-bottom-ui" style={{ height: "19%" }}>
         YT TITLE &amp; CHANNEL BAR DEADZONE
+      </div>
+    </div>
+  );
+};
+
+const SortableFilmstripThumb: React.FC<{
+  beat: BeatSpec;
+  idx: number;
+  dur: string;
+  thumbUrl: string;
+  active: boolean;
+  onSelect: () => void;
+}> = ({ beat, idx, dur, thumbUrl, active, onSelect }) => {
+  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: beat.id });
+  const style: React.CSSProperties = {
+    transform: transform ? `translate3d(${Math.round(transform.x)}px, 0, 0)` : undefined,
+    transition,
+  };
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      {...attributes}
+      {...listeners}
+      className={`filmstrip-card ${active ? "active" : ""}`}
+      onClick={onSelect}
+      title={`Beat ${idx + 1} (${dur}s) — click to seek, drag to reorder`}
+    >
+      <div
+        style={{
+          height: 54,
+          background: "var(--bg-well)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          position: "relative",
+        }}
+      >
+        {thumbUrl ? (
+          <img src={thumbUrl} alt={`Beat ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        ) : (
+          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)", textAlign: "center", padding: "0 4px" }}>
+            {(beat.visualMode || "ai_scene").replace("_", " ").toUpperCase()}
+          </span>
+        )}
+      </div>
+      <div style={{ padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 9.5 }} className="mono">
+        <span style={{ color: active ? "var(--accent)" : "var(--text-secondary)", fontWeight: 700 }}>
+          B{String(idx + 1).padStart(2, "0")}
+        </span>
+        <span style={{ color: "var(--text-muted)" }}>{dur}s</span>
       </div>
     </div>
   );
@@ -800,6 +865,15 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   onChangeHookVariants,
   onBuildAudio,
   onGenerateVisuals,
+  worldStyleBible,
+  cachedMediaUrls = {},
+  onAddCharacter,
+  onGenerateCast,
+  onRefineCast,
+  onApproveCast,
+  onUpdateCastLocal,
+  onSaveWorldBible,
+  onGenerateScenes,
 }) => {
   const playerRef = useRef<PlayerRef>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
@@ -814,7 +888,13 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   const [studioOptsOpen, setStudioOptsOpen] = useState(false);
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
   const [currentDraftSig, setCurrentDraftSig] = useState("");
-  const [platformMask, setPlatformMask] = useState<"none" | "ig" | "yt">("ig");
+  const [platformMask, setPlatformMask] = useState<"none" | "ig" | "yt">("none");
+  const [busyCastId, setBusyCastId] = useState<string | null>(null);
+  const [missingCastIds, setMissingCastIds] = useState<string[]>([]);
+  const [generatingScenes, setGeneratingScenes] = useState(false);
+  const [hudKeyInput, setHudKeyInput] = useState("");
+  const [hudValInput, setHudValInput] = useState("");
+  const [previewAudioOn, setPreviewAudioOn] = useState(true);
   const [selectedIdx, setSelectedIdx] = useState(0);
   const selectedIdxRef = useRef(0);
   selectedIdxRef.current = selectedIdx;
@@ -828,7 +908,6 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
 
   const [voiceEngine, setVoiceEngine] = useState<"edge" | "gemini">("edge");
   const [buildingAudio, setBuildingAudio] = useState(false);
-  const [generatingArt, setGeneratingArt] = useState(false);
   const [auditioningId, setAuditioningId] = useState<string | null>(null);
   const [beatAiBusyId, setBeatAiBusyId] = useState<string | null>(null);
   const [punchVariantsById, setPunchVariantsById] = useState<
@@ -875,10 +954,29 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
         hudRight: b.hudRight,
         speakerCastId: b.speakerCastId,
         voice: b.voice,
+        visualMode: b.visualMode || sh.visualMode,
+        shotGroupId: b.shotGroupId || sh.shotGroupId,
+        worldBackdrop: b.worldBackdrop ?? sh.worldBackdrop,
+        sceneDirective: b.sceneDirective ?? sh.sceneDirective,
+        scenePrompt: b.sceneDirective || b.scenePrompt || sh.scenePrompt,
+        sceneAssetUrl: b.sceneAssetUrl ? cachedMediaUrls[b.sceneAssetUrl] || b.sceneAssetUrl : sh.sceneAssetUrl,
+        presentCastIds: b.presentCastIds || sh.presentCastIds,
+        cameraMotion: b.cameraMotion || sh.cameraMotion,
+        moodGrade: b.moodGrade || sh.moodGrade,
+        hudHeader: b.hudHeader ?? sh.hudHeader,
+        hudMutations: b.hudMutations ?? sh.hudMutations,
+        hudUpdates: b.hudMutations || b.hudUpdates || sh.hudUpdates,
+        overlayData: b.overlayData || sh.overlayData,
       };
     });
-    return { ...manifest, shots: mergedShots, renderQuality };
-  }, [manifest, draftBeats, renderQuality]);
+    return {
+      ...manifest,
+      worldStyleBible: worldStyleBible || manifest.worldStyleBible,
+      audioMixFile: previewAudioOn ? manifest.audioMixFile : "",
+      shots: mergedShots,
+      renderQuality,
+    };
+  }, [manifest, draftBeats, renderQuality, worldStyleBible, cachedMediaUrls, previewAudioOn]);
 
   useEffect(() => {
     let alive = true;
@@ -1279,172 +1377,91 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
     }
   };
 
+  const triggerGenerateScenes = async (opts?: { shotGroupId?: string; force?: boolean }) => {
+    setGeneratingScenes(true);
+    setMissingCastIds([]);
+    try {
+      if (onGenerateScenes) {
+        const res = await onGenerateScenes(opts);
+        if (res && !res.ok && res.missingCastIds?.length) {
+          setMissingCastIds(res.missingCastIds);
+        }
+      } else if (onGenerateVisuals) {
+        await onGenerateVisuals();
+      }
+    } finally {
+      setGeneratingScenes(false);
+    }
+  };
+
   // ============================================================================
-  // DEFAULT MODE: DESCRIPT-STYLE COLLAPSIBLE SCRIPT + MATTE 9:16 MONITOR
+  // DEFAULT MODE: macOS 3-PANE STUDIO (Casting | NLE Player + Filmstrip | Inspector)
   // ============================================================================
   if (!advancedTimeline) {
+    const activeBeatObj = draftBeats[safeIdx];
+    const activeShotObj = manifest.shots[safeIdx];
+    const beatDurLabel = activeShotObj ? `${((activeShotObj.endFrame - activeShotObj.startFrame) / fps).toFixed(1)}s` : "3.0s";
+    const beatVMode: VisualMode = activeBeatObj?.visualMode || "ai_scene";
+    const isLegacy2D = beatVMode === "legacy_2d" || beatVMode === "3d_stage";
+    const activeWords = (activeBeatObj?.narration || "").split(/\s+/).filter(Boolean);
+    const hlSet = new Set((activeBeatObj?.highlightWords || []).map((w) => w.toUpperCase()));
+    const activeHudMuts = activeBeatObj?.hudMutations || activeBeatObj?.hudUpdates || {};
+
     return (
-      <div className="storyboard-layout">
-        {/* LEFT PANE: NOTION HEADER + FOCUS-EXPANDING BEAT ROWS */}
-        <div className="script-pane">
-          <div className="section-head">
-            <div className="row" style={{ gap: 10 }}>
-              <span className="mono" style={{ fontSize: 11, fontWeight: 700, color: "var(--accent)", background: "var(--accent-soft)", padding: "3px 8px", borderRadius: 6 }}>
+      <div className="studio-3pane">
+        {/* LEFT PANE: VISUAL CASTING & APPROVAL */}
+        <CastingApprovalPane
+          cast={cast}
+          worldStyleBible={worldStyleBible}
+          cachedMediaUrls={cachedMediaUrls}
+          highlightedCastIds={missingCastIds}
+          busyCastId={busyCastId}
+          generatingScenes={generatingScenes}
+          onAddCharacter={async () => {
+            if (onAddCharacter) await onAddCharacter();
+          }}
+          onGenerateCast={async (cid, customP) => {
+            setBusyCastId(cid);
+            try {
+              if (onGenerateCast) await onGenerateCast(cid, customP);
+              setMissingCastIds((prev) => prev.filter((x) => x !== cid));
+            } finally {
+              setBusyCastId(null);
+            }
+          }}
+          onRefineCast={async (cid, instruction, patch) => {
+            setBusyCastId(cid);
+            try {
+              if (onRefineCast) await onRefineCast(cid, instruction, patch);
+            } finally {
+              setBusyCastId(null);
+            }
+          }}
+          onApproveCast={async (cid, approved) => {
+            setBusyCastId(cid);
+            try {
+              if (onApproveCast) await onApproveCast(cid, approved);
+              if (approved) setMissingCastIds((prev) => prev.filter((x) => x !== cid));
+            } finally {
+              setBusyCastId(null);
+            }
+          }}
+          onUpdateCastLocal={(cid, patch) => {
+            if (onUpdateCastLocal) onUpdateCastLocal(cid, patch);
+          }}
+          onSaveWorldBible={async (bible) => {
+            if (onSaveWorldBible) await onSaveWorldBible(bible);
+          }}
+          onGenerateAllScenes={() => triggerGenerateScenes()}
+        />
+
+        {/* CENTER PANE: NLE STORYBOARD PLAYER + VISUAL FILMSTRIP */}
+        <div className="stage-pane">
+          <div style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6, padding: "8px 14px", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+              <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: "var(--accent)", background: "var(--accent-soft)", padding: "3px 8px", borderRadius: 6 }}>
                 PART {String(epNum).padStart(2, "0")}
               </span>
-              <span className="section-title">
-                Storyboard ({draftBeats.length} {draftBeats.length === 1 ? "beat" : "beats"})
-              </span>
-            </div>
-            <button className="hw-btn sm" onClick={addBeat}>
-              <Plus size={13} /> Add Beat
-            </button>
-          </div>
-
-          <div className="scroll-pane" style={{ padding: "18px 20px 32px", display: "flex", flexDirection: "column", gap: 12 }}>
-            {/* Borderless Document Header */}
-            <div style={{ paddingBottom: 12, borderBottom: "1px solid var(--border-subtle)", display: "flex", flexDirection: "column", gap: 6 }}>
-              <input
-                className="doc-title-input"
-                value={draftTitle}
-                onChange={(e) => onChangeTitle(e.target.value)}
-                placeholder="Episode Title..."
-              />
-              <div className="grid-2" style={{ gap: 14 }}>
-                <input
-                  className="doc-sub-input"
-                  value={draftCoverHeadline}
-                  onChange={(e) => onChangeCoverHeadline(e.target.value)}
-                  placeholder="Cover Headline (2-4 bold words)..."
-                />
-                {epNum >= 2 && (
-                  <input
-                    className="doc-sub-input"
-                    value={draftRecapLine}
-                    onChange={(e) => onChangeRecapLine(e.target.value)}
-                    placeholder={`Previously on Part ${epNum - 1}...`}
-                  />
-                )}
-              </div>
-
-              {Object.keys(effectiveHookMap).length > 0 && (
-                <div style={{ position: "relative", paddingTop: 4 }}>
-                  <button
-                    className="hw-btn sm"
-                    onClick={() => setHooksOpen((o) => !o)}
-                  >
-                    <Star size={12} color="var(--status-warn)" />
-                    <span>
-                      Beat 1 Hooks ({Object.keys(effectiveHookMap).length})
-                    </span>
-                    <ChevronDown size={12} />
-                  </button>
-
-                  {hooksOpen && (
-                    <div
-                      className="float-popover"
-                      style={{ left: 0, right: "auto", width: "min(440px, 100%)", gap: 6 }}
-                    >
-                      <div className="row" style={{ justifyContent: "space-between" }}>
-                        <span className="hw-label" style={{ marginBottom: 0 }}>
-                          Select Hook for Beat 1
-                        </span>
-                        <button className="hw-btn sm" style={{ padding: "2px 6px", fontSize: 11 }} onClick={() => setHooksOpen(false)}>
-                          Close
-                        </button>
-                      </div>
-                      {["A", "B", "C"].map((lbl, hIdx) => {
-                        const txt = effectiveHookMap[lbl];
-                        if (!txt) return null;
-                        const active = draftBeats[0]?.narration.trim() === txt.trim();
-                        const meta = hooks[hIdx];
-                        const isRec = meta?.recommended || (!hooks.some((x) => x.recommended) && hIdx === 0);
-                        return (
-                          <button
-                            key={lbl}
-                            className="pitch-card"
-                            style={{
-                              padding: "8px 10px",
-                              borderColor: active ? "var(--accent-brand)" : undefined,
-                            }}
-                            onClick={() => {
-                              onChangeHookVariants({ ...effectiveHookMap, [lbl]: txt });
-                              patchBeat(0, { narration: txt }, true);
-                              seekToBeat(0);
-                              setHooksOpen(false);
-                            }}
-                          >
-                            <div className="row" style={{ justifyContent: "space-between", width: "100%" }}>
-                              <span className="mono" style={{ fontSize: 10.5, fontWeight: 700, color: "var(--accent)" }}>
-                                HOOK {lbl} {meta?.angle ? `· ${meta.angle}` : ""}
-                              </span>
-                              {isRec && (
-                                <span className="ep-pill" style={{ background: "rgba(255, 149, 0, 0.14)", color: "var(--status-warn-text)", display: "inline-flex", alignItems: "center", gap: 3 }}>
-                                  <Star size={9} fill="currentColor" /> Gemini Pick
-                                </span>
-                              )}
-                            </div>
-                            <div style={{ fontSize: 12.5, color: "var(--text-primary)", lineHeight: 1.35 }}>
-                              &ldquo;{txt}&rdquo;
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Descript-Style Script Beats (Inactive rows collapse to 1 calm line) */}
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext items={draftBeats.map((b) => b.id)} strategy={verticalListSortingStrategy}>
-                {draftBeats.map((b, idx) => {
-                  const sh = manifest.shots[idx];
-                  const dur = sh ? ((sh.endFrame - sh.startFrame) / fps).toFixed(1) : "3.5";
-                  return (
-                    <SortableBeatCard
-                      key={b.id}
-                      beat={b}
-                      idx={idx}
-                      total={draftBeats.length}
-                      dur={dur}
-                      selected={idx === safeIdx}
-                      auditioning={auditioningId === b.id}
-                      castList={castList}
-                      onSelect={() => seekToBeat(idx)}
-                      onAudition={() => handleAuditionBeat(b)}
-                      onPatch={(p, nc) => patchBeat(idx, p, nc)}
-                      onToggleWord={(tok) => toggleHighlightWord(idx, tok)}
-                      onSetKindChange={(sk) => updateSetKind(idx, sk)}
-                      onMove={(d) => moveBeat(idx, idx + d)}
-                      onDuplicate={() => duplicateBeat(idx)}
-                      onDelete={() => deleteBeat(idx)}
-                      onSplit={() => splitBeat(idx)}
-                      onPunchUp={() => handlePunchUpBeat(idx)}
-                      onExtendAfter={() => handleExtendAfterBeat(idx)}
-                      aiBusy={beatAiBusyId === b.id}
-                      punchVariants={punchVariantsById[b.id]}
-                      onApplyPunchVariant={(txt) => {
-                        patchBeat(idx, { narration: txt }, true);
-                        setPunchVariantsById((prev) => {
-                          const next = { ...prev };
-                          delete next[b.id];
-                          return next;
-                        });
-                      }}
-                    />
-                  );
-                })}
-              </SortableContext>
-            </DndContext>
-          </div>
-        </div>
-
-        {/* RIGHT PANE: MATTE 9:16 MONITOR + RESPONSIVE HEADER + TRANSPORT CAPSULE */}
-        <div className="stage-pane">
-          <div style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
-            <div className="row" style={{ gap: 5, flexShrink: 0 }}>
               <div className="seg-tabs">
                 <button className={`seg-tab ${stageView === "video" ? "active" : ""}`} onClick={() => setStageView("video")}>
                   <Film size={12} /> Video
@@ -1453,37 +1470,18 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                   <ImageIcon size={12} /> Cover
                 </button>
               </div>
-
               {stageView === "video" && (
                 <button
                   className={`hw-btn sm ${platformMask !== "none" ? "brand" : ""}`}
                   onClick={() => setPlatformMask((m) => (m === "none" ? "ig" : m === "ig" ? "yt" : "none"))}
+                  title="Toggle Reels / Shorts safezone guide overlay (hidden in exports)"
                 >
-                  <Eye size={12} /> {platformMask === "none" ? "Off" : platformMask.toUpperCase()}
+                  <Eye size={12} /> {platformMask === "none" ? "Guides" : platformMask.toUpperCase()}
                 </button>
               )}
             </div>
 
             <div className="row" style={{ gap: 5, position: "relative", flexWrap: "wrap", justifyContent: "flex-end" }}>
-              {onGenerateVisuals && (
-                <button
-                  className="hw-btn sm"
-                  disabled={generatingArt}
-                  title="Generate shot-grouped 9:16 AI keyframes for generated_scene beats"
-                  onClick={async () => {
-                    setGeneratingArt(true);
-                    try {
-                      await onGenerateVisuals();
-                    } finally {
-                      setGeneratingArt(false);
-                    }
-                  }}
-                >
-                  <Sparkles size={12} />
-                  {generatingArt ? "Art..." : "AI Art"}
-                </button>
-              )}
-
               <button
                 className={`hw-btn sm ${audioStale || !manifest.audioMixFile ? "primary" : "mint"}`}
                 disabled={buildingAudio}
@@ -1530,11 +1528,11 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                   }}
                   title="Cloud Export options & Local Render Bridge"
                 >
-                  <Download size={12} /> Export
+                  <Download size={12} /> Download Video
                 </button>
               ) : mp4DownloadUrl && !hasUnrenderedEdits ? (
                 <a className="btn-primary sm" href={mp4DownloadUrl} download title="Fresh MP4 ready — click to download">
-                  <Download size={12} /> Download MP4
+                  <Download size={12} /> Download Video
                 </a>
               ) : (
                 <button
@@ -1547,7 +1545,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                   title={mp4DownloadUrl ? "Unrendered edits exist — render latest or download previous MP4" : "Render & download 1080x1920 MP4"}
                 >
                   <Download size={12} />
-                  <span>{mp4DownloadUrl ? "Download •" : "Download MP4"}</span>
+                  <span>{mp4DownloadUrl ? "Download •" : "Download Video"}</span>
                   <ChevronDown size={11} />
                 </button>
               )}
@@ -1713,14 +1711,14 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
             </div>
           </div>
 
-          <div className="stage-viewport-wrap">
+          <div className="stage-viewport-wrap" style={{ padding: "14px 16px" }}>
             <div className="viewport-box">
               {stageView === "video" ? (
                 <>
                   <Player
                     ref={playerRef}
                     component={FernMasterScene}
-                    inputProps={{ manifest: stageManifest }}
+                    inputProps={{ manifest: stageManifest, showSafeGuides: platformMask !== "none" }}
                     durationInFrames={totalFrames}
                     compositionWidth={1080}
                     compositionHeight={1920}
@@ -1729,7 +1727,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                     controls={false}
                     loop
                   />
-                  <PlatformMobileMask mode={platformMask} />
+                  {platformMask !== "none" && <PlatformMobileMask mode={platformMask} />}
                 </>
               ) : (
                 <Player
@@ -1745,8 +1743,8 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
             </div>
           </div>
 
-          {stageView === "video" ? (
-            <div className="stage-capsule">
+          {stageView === "video" && (
+            <div className="stage-capsule" style={{ marginBottom: 8 }}>
               <button className="hw-btn sm icon" onClick={() => playerRef.current?.toggle()} title="Play / Pause (Space)">
                 {isPlaying ? <Pause size={13} /> : <Play size={13} />}
               </button>
@@ -1772,10 +1770,416 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
               <span ref={timecodeRef} className="mono" style={{ fontSize: 11, color: "var(--text-secondary)", flexShrink: 0 }}>
                 00:00.00 / {fmtSec(totalFrames / fps)}
               </span>
+              <button
+                type="button"
+                className={`hw-btn sm ${previewAudioOn ? "mint" : ""}`}
+                onClick={() => setPreviewAudioOn((x) => !x)}
+                title="Toggle voiceover preview during playback"
+                style={{ fontSize: 11 }}
+              >
+                <Volume2 size={11} /> {previewAudioOn ? "Audio On" : "Muted"}
+              </button>
             </div>
-          ) : (
-            <div style={{ fontSize: 12, color: "var(--text-muted)" }}>
-              Live 9:16 Cover Preview · Rendered cleanly with Export Bundle ($0 preview cost)
+          )}
+
+          {/* HORIZONTAL VISUAL FILMSTRIP (Click to seek, drag to reorder, shows generated sceneAssetUrl thumbnails) */}
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <SortableContext items={draftBeats.map((b) => b.id)} strategy={horizontalListSortingStrategy}>
+              <div className="filmstrip-rail">
+                {draftBeats.map((b, idx) => {
+                  const sh = manifest.shots[idx];
+                  const dur = sh ? ((sh.endFrame - sh.startFrame) / fps).toFixed(1) : "3.0";
+                  const thumbUrl = b.sceneAssetUrl ? cachedMediaUrls[b.sceneAssetUrl] || b.sceneAssetUrl : "";
+                  return (
+                    <SortableFilmstripThumb
+                      key={b.id}
+                      beat={b}
+                      idx={idx}
+                      dur={dur}
+                      thumbUrl={thumbUrl}
+                      active={idx === safeIdx}
+                      onSelect={() => seekToBeat(idx)}
+                    />
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={addBeat}
+                  className="filmstrip-card"
+                  style={{
+                    justifyContent: "center",
+                    alignItems: "center",
+                    borderStyle: "dashed",
+                    gap: 4,
+                    minHeight: 74,
+                    color: "var(--text-muted)",
+                    fontSize: 11,
+                  }}
+                  title="Add new beat"
+                >
+                  <Plus size={14} />
+                  <span>Beat</span>
+                </button>
+              </div>
+            </SortableContext>
+          </DndContext>
+        </div>
+
+        {/* RIGHT PANE: DIRECTOR & TIMELINE INSPECTOR */}
+        <div className="studio-pane-col inspector">
+          <div className="section-head" style={{ padding: "10px 14px", borderBottom: "1px solid var(--border-subtle)" }}>
+            <div style={{ minWidth: 0 }}>
+              <div className="section-title" style={{ fontSize: 11.5 }}>Director &amp; Inspector</div>
+              <div className="mono" style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
+                Beat {safeIdx + 1} of {draftBeats.length} · {beatDurLabel}
+              </div>
+            </div>
+            {activeBeatObj && (
+              <div className="row" style={{ gap: 4 }}>
+                <button className="hw-btn sm icon" disabled={safeIdx === 0} onClick={() => moveBeat(safeIdx, safeIdx - 1)} title="Move beat earlier">
+                  <ArrowUp size={12} />
+                </button>
+                <button className="hw-btn sm icon" disabled={safeIdx === draftBeats.length - 1} onClick={() => moveBeat(safeIdx, safeIdx + 1)} title="Move beat later">
+                  <ArrowDown size={12} />
+                </button>
+                <button className="hw-btn sm icon" onClick={() => duplicateBeat(safeIdx)} title="Duplicate beat">
+                  <Copy size={12} />
+                </button>
+                <button className="hw-btn sm danger icon" disabled={draftBeats.length <= 1} onClick={() => deleteBeat(safeIdx)} title="Delete beat">
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {activeBeatObj && (
+            <div className="scroll-pane" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
+              {/* Episode Header + Hook Selector */}
+              <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>
+                <input
+                  className="hw-input"
+                  style={{ fontWeight: 700, fontSize: 13 }}
+                  value={draftTitle}
+                  onChange={(e) => onChangeTitle(e.target.value)}
+                  placeholder="Episode Title..."
+                />
+                <div className="grid-2" style={{ gap: 6 }}>
+                  <input
+                    className="hw-input"
+                    style={{ fontSize: 11.5 }}
+                    value={draftCoverHeadline}
+                    onChange={(e) => onChangeCoverHeadline(e.target.value)}
+                    placeholder="Cover Headline..."
+                  />
+                  {Object.keys(effectiveHookMap).length > 0 && (
+                    <div style={{ position: "relative" }}>
+                      <button className="hw-btn sm" style={{ width: "100%" }} onClick={() => setHooksOpen((o) => !o)}>
+                        <Star size={11} color="var(--status-warn)" />
+                        <span>Hooks ({Object.keys(effectiveHookMap).length})</span>
+                      </button>
+                      {hooksOpen && (
+                        <div className="float-popover" style={{ width: 290, gap: 6 }}>
+                          {["A", "B", "C"].map((lbl, hIdx) => {
+                            const txt = effectiveHookMap[lbl];
+                            if (!txt) return null;
+                            return (
+                              <button
+                                key={lbl}
+                                className="pitch-card"
+                                style={{ padding: "7px 9px" }}
+                                onClick={() => {
+                                  onChangeHookVariants({ ...effectiveHookMap, [lbl]: txt });
+                                  patchBeat(0, { narration: txt }, true);
+                                  seekToBeat(0);
+                                  setHooksOpen(false);
+                                }}
+                              >
+                                <span className="mono" style={{ fontSize: 10, color: "var(--accent)" }}>
+                                  HOOK {lbl} {hooks[hIdx]?.angle ? `· ${hooks[hIdx].angle}` : ""}
+                                </span>
+                                <span style={{ fontSize: 12 }}>&ldquo;{txt}&rdquo;</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Visual Mode Selector */}
+              <div>
+                <label className="hw-label">Visual Mode</label>
+                <select
+                  className="hw-select"
+                  value={beatVMode}
+                  onChange={(e) => patchBeat(safeIdx, { visualMode: e.target.value as VisualMode })}
+                >
+                  <option value="ai_scene">AI Scene (Story-Moulded)</option>
+                  <option value="phone_ui">Phone UI Overlay</option>
+                  <option value="kinetic_stamp">Kinetic Stamp Card</option>
+                  <option value="choice_split">Choice Split Poll</option>
+                  <option value="legacy_2d">Legacy 2D Set</option>
+                </select>
+              </div>
+
+              {/* Shot Group + Regenerate This Shot */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                <span className="mono" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                  SHOT GROUP: <strong>{(activeBeatObj.shotGroupId || `sg_${safeIdx + 1}`).toUpperCase()}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="hw-btn sm"
+                  disabled={generatingScenes}
+                  onClick={() => void triggerGenerateScenes({ shotGroupId: activeBeatObj.shotGroupId || `sg_${safeIdx + 1}` })}
+                >
+                  <Sparkles size={11} /> {generatingScenes ? "Regen..." : "Regen Shot"}
+                </button>
+              </div>
+
+              {/* Story-Moulded Scene Directive + Camera Motion */}
+              {!isLegacy2D && (
+                <>
+                  <div>
+                    <label className="hw-label">Scene Directive</label>
+                    <textarea
+                      className="hw-textarea"
+                      style={{ minHeight: 62, fontSize: 12 }}
+                      value={activeBeatObj.sceneDirective || activeBeatObj.scenePrompt || ""}
+                      onChange={(e) => patchBeat(safeIdx, { sceneDirective: e.target.value, scenePrompt: e.target.value })}
+                      placeholder="Describe action, framing, lighting & props for this shot..."
+                    />
+                  </div>
+                  <div className="grid-2" style={{ gap: 8 }}>
+                    <div>
+                      <label className="hw-label">Camera Motion</label>
+                      <select
+                        className="hw-select"
+                        value={activeBeatObj.cameraMotion || "slow_push"}
+                        onChange={(e) => patchBeat(safeIdx, { cameraMotion: e.target.value as CameraMotion })}
+                      >
+                        <option value="slow_push">Slow Push</option>
+                        <option value="crash_zoom">Crash Zoom</option>
+                        <option value="pan_left">Pan Left</option>
+                        <option value="pan_right">Pan Right</option>
+                        <option value="handheld_shake">Handheld Shake</option>
+                        <option value="static">Static</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="hw-label">HUD Header (Optional)</label>
+                      <input
+                        className="hw-input"
+                        style={{ fontSize: 11.5 }}
+                        placeholder="EPISODE 1 — DILEMMA"
+                        value={activeBeatObj.hudHeader || ""}
+                        onChange={(e) => patchBeat(safeIdx, { hudHeader: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* Legacy 2D Set Dropdown (ONLY revealed if user selects Legacy 2D Set) */}
+              {isLegacy2D && (
+                <div className="grid-2" style={{ gap: 8, padding: 10, borderRadius: 10, background: "var(--bg-well)", border: "1px solid var(--border-subtle)" }}>
+                  <div>
+                    <label className="hw-label">Legacy 2D Set</label>
+                    <select className="hw-select" value={activeBeatObj.set} onChange={(e) => updateSetKind(safeIdx, e.target.value as FernSetKind)}>
+                      {SERIES_SETS.map((s) => (
+                        <option key={s.value} value={s.value}>{s.label}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="hw-label">Expression</label>
+                    <select className="hw-select" value={activeBeatObj.expression || "suspicious"} onChange={(e) => patchBeat(safeIdx, { expression: e.target.value as FernExpression })}>
+                      {EXPRESSION_OPTIONS.map((ex) => (
+                        <option key={ex} value={ex}>{ex}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="hw-label">2D Visual Type</label>
+                    <select className="hw-select" value={activeBeatObj.visualType || "scene_2d"} onChange={(e) => patchBeat(safeIdx, buildVisualTypePatch(activeBeatObj, e.target.value as FernVisualType, castList.map((c) => c.id)))}>
+                      {VISUAL_TYPE_OPTIONS.map((v) => (
+                        <option key={v.value} value={v.value}>{v.short}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="hw-label">Speaker</label>
+                    <select
+                      className="hw-select"
+                      value={activeBeatObj.speakerCastId || castList[0]?.id || ""}
+                      onChange={(e) => {
+                        const cid = e.target.value;
+                        const ch = castList.find((c) => c.id === cid);
+                        patchBeat(safeIdx, { speakerCastId: cid, voice: ch?.voice || activeBeatObj.voice });
+                      }}
+                    >
+                      {castList.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+              )}
+
+              {/* HUD Mutations Editor */}
+              <div>
+                <label className="hw-label">HUD Mutations</label>
+                <div className="row" style={{ flexWrap: "wrap", gap: 4, marginBottom: 6 }}>
+                  {Object.entries(activeHudMuts).map(([k, v]) => (
+                    <span
+                      key={k}
+                      className="mono"
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: 5,
+                        padding: "3px 8px",
+                        borderRadius: 6,
+                        fontSize: 10.5,
+                        background: "var(--bg-input)",
+                        border: "1px solid var(--border-subtle)",
+                      }}
+                    >
+                      {k}: {String(v)}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = { ...activeHudMuts };
+                          delete next[k];
+                          patchBeat(safeIdx, { hudMutations: next, hudUpdates: next });
+                        }}
+                        style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 0, display: "flex" }}
+                      >
+                        <X size={10} />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+                <div className="row" style={{ gap: 5 }}>
+                  <input
+                    className="hw-input"
+                    style={{ fontSize: 11, flex: 1 }}
+                    placeholder="Stat (e.g. TIME)"
+                    value={hudKeyInput}
+                    onChange={(e) => setHudKeyInput(e.target.value)}
+                  />
+                  <input
+                    className="hw-input"
+                    style={{ fontSize: 11, flex: 1 }}
+                    placeholder="Value (e.g. DAWN)"
+                    value={hudValInput}
+                    onChange={(e) => setHudValInput(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="hw-btn sm"
+                    onClick={() => {
+                      if (!hudKeyInput.trim()) return;
+                      const next = { ...activeHudMuts, [hudKeyInput.trim().toUpperCase()]: hudValInput.trim() || "ACTIVE" };
+                      patchBeat(safeIdx, { hudMutations: next, hudUpdates: next });
+                      setHudKeyInput("");
+                      setHudValInput("");
+                    }}
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              {/* Spoken Narration + Highlight Chips */}
+              <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: 10, display: "flex", flexDirection: "column", gap: 8 }}>
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <label className="hw-label" style={{ margin: 0 }}>Narration</label>
+                  <button
+                    type="button"
+                    className={`hw-btn sm ${auditioningId === activeBeatObj.id ? "brand" : ""}`}
+                    onClick={() => void handleAuditionBeat(activeBeatObj)}
+                  >
+                    {auditioningId === activeBeatObj.id ? <Square size={11} /> : <Volume2 size={11} />}
+                    {auditioningId === activeBeatObj.id ? "Stop" : "Hear"}
+                  </button>
+                </div>
+                <textarea
+                  className="hw-textarea"
+                  style={{ minHeight: 68, fontSize: 12.5 }}
+                  value={activeBeatObj.narration}
+                  onChange={(e) => patchBeat(safeIdx, { narration: e.target.value }, true)}
+                  placeholder="Spoken line for this beat..."
+                />
+                <div className="word-chips-wrap">
+                  {activeWords.slice(0, 12).map((tok, ti) => {
+                    const clean = tok.replace(/[^\w:-]/g, "").toUpperCase();
+                    const lit = clean.length > 0 && hlSet.has(clean);
+                    return (
+                      <button key={`${ti}_${tok}`} type="button" className={`word-chip ${lit ? "lit" : ""}`} onClick={() => toggleHighlightWord(safeIdx, tok)}>
+                        {tok}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Compact Action Row */}
+                <div className="row" style={{ flexWrap: "wrap", gap: 6, marginTop: 2 }}>
+                  <button
+                    type="button"
+                    className="hw-btn sm"
+                    style={{ flex: 1 }}
+                    disabled={activeWords.length < 6}
+                    onClick={() => splitBeat(safeIdx)}
+                  >
+                    <Scissors size={11} /> Split Beat
+                  </button>
+                  <button
+                    type="button"
+                    className="hw-btn sm"
+                    style={{ flex: 1 }}
+                    disabled={beatAiBusyId === activeBeatObj.id}
+                    onClick={() => void handlePunchUpBeat(safeIdx)}
+                  >
+                    <Wand2 size={11} /> AI Punch-Up
+                  </button>
+                  <button
+                    type="button"
+                    className="hw-btn sm"
+                    style={{ flex: 1 }}
+                    disabled={beatAiBusyId === activeBeatObj.id}
+                    onClick={() => void handleExtendAfterBeat(safeIdx)}
+                  >
+                    <Sparkles size={11} /> Extend (+2)
+                  </button>
+                </div>
+
+                {punchVariantsById[activeBeatObj.id]?.length > 0 && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 5, padding: 8, borderRadius: 8, background: "var(--bg-well)", border: "1px solid var(--border-subtle)" }}>
+                    <span className="mono" style={{ fontSize: 10, color: "var(--accent-brand)" }}>PICK PUNCH-UP</span>
+                    {punchVariantsById[activeBeatObj.id].map((pv, pi) => (
+                      <button
+                        key={pi}
+                        type="button"
+                        className="hw-btn sm"
+                        style={{ justifyContent: "flex-start", textAlign: "left", whiteSpace: "normal", height: "auto", padding: "5px 8px" }}
+                        onClick={() => {
+                          patchBeat(safeIdx, { narration: pv.narration }, true);
+                          setPunchVariantsById((prev) => {
+                            const next = { ...prev };
+                            delete next[activeBeatObj.id];
+                            return next;
+                          });
+                        }}
+                      >
+                        <strong style={{ marginRight: 5 }}>{pv.style}:</strong> {pv.narration}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

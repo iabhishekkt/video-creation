@@ -6,14 +6,23 @@ export class ApiError extends Error {
   status: number;
   retryable: boolean;
   serverDraft?: ActiveDraft;
+  details?: Record<string, unknown>;
 
-  constructor(code: string, message: string, status = 0, retryable = false, serverDraft?: ActiveDraft) {
+  constructor(
+    code: string,
+    message: string,
+    status = 0,
+    retryable = false,
+    serverDraft?: ActiveDraft,
+    details?: Record<string, unknown>
+  ) {
     super(message);
     this.name = "ApiError";
     this.code = code;
     this.status = status;
     this.retryable = retryable;
     this.serverDraft = serverDraft;
+    this.details = details;
   }
 }
 
@@ -129,10 +138,11 @@ async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
   }
   if (!res.ok) {
     const obj = data as {
-      detail?: string | { code?: string; message?: string; retryable?: boolean; serverDraft?: ActiveDraft };
+      detail?: string | ({ code?: string; message?: string; retryable?: boolean; serverDraft?: ActiveDraft } & Record<string, unknown>);
       code?: string;
       message?: string;
       retryable?: boolean;
+      details?: Record<string, unknown>;
     };
     const d = obj?.detail;
     if (d && typeof d === "object") {
@@ -141,7 +151,8 @@ async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
         d.message || `HTTP ${res.status}`,
         res.status,
         Boolean(d.retryable),
-        d.serverDraft
+        d.serverDraft,
+        d
       );
     }
     const msg = (typeof d === "string" ? d : "") || obj?.message || text || `HTTP ${res.status}`;
@@ -156,7 +167,14 @@ async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
             : res.status >= 502
               ? "BACKEND_UNREACHABLE"
               : "HTTP_ERROR");
-    throw new ApiError(code, msg, res.status, Boolean(obj?.retryable) || res.status === 429 || res.status >= 502);
+    throw new ApiError(
+      code,
+      msg,
+      res.status,
+      Boolean(obj?.retryable) || res.status === 429 || res.status >= 502,
+      undefined,
+      obj?.details || (obj as Record<string, unknown>)
+    );
   }
   return data as T;
 }
@@ -359,6 +377,82 @@ export const api = {
         body: JSON.stringify({ ...(seriesContext ? { seriesContext } : {}) }),
       }
     ),
+
+  generateCastPortrait: (
+    accountId: string,
+    seriesId: string,
+    castId: string,
+    body?: { customPrompt?: string; patch?: Record<string, unknown>; seriesContext?: unknown }
+  ) =>
+    jsonReq<{ ok: boolean; vault: VaultState; character: unknown; inlineImage?: string | null; provider?: string }>(
+      `/api/accounts/${accountId}/series/${seriesId}/cast/${castId}/generate`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      }
+    ),
+
+  refineCastPortrait: (
+    accountId: string,
+    seriesId: string,
+    castId: string,
+    body: {
+      instruction: string;
+      customPrompt?: string;
+      patch?: Record<string, unknown>;
+      referenceDataUrl?: string;
+      seriesContext?: unknown;
+    }
+  ) =>
+    jsonReq<{ ok: boolean; vault: VaultState; character: unknown; inlineImage?: string | null; provider?: string }>(
+      `/api/accounts/${accountId}/series/${seriesId}/cast/${castId}/refine`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    ),
+
+  approveCastMember: (
+    accountId: string,
+    seriesId: string,
+    castId: string,
+    approved: boolean,
+    seriesContext?: unknown
+  ) =>
+    jsonReq<{ ok: boolean; vault: VaultState; character: unknown }>(
+      `/api/accounts/${accountId}/series/${seriesId}/cast/${castId}/approve`,
+      {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ approved, ...(seriesContext ? { seriesContext } : {}) }),
+      }
+    ),
+
+  generateScenes: (
+    accountId: string,
+    seriesId: string,
+    body?: {
+      shotGroupId?: string;
+      force?: boolean;
+      clientRefImages?: Record<string, string>;
+      seriesContext?: unknown;
+    }
+  ) =>
+    jsonReq<{
+      ok: boolean;
+      vault: VaultState;
+      generatedCount: number;
+      shotGroups: number;
+      inlineImages?: Record<string, string>;
+      partialErrors?: string[];
+      provider: string;
+    }>(`/api/accounts/${accountId}/series/${seriesId}/generate-scenes`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
+    }),
 
   previewBeatAudio: (body: { text: string; voice: string; pronunciationMap?: Record<string, string> }) =>
     jsonReq<{ audioUrl: string; durationSec: number }>("/api/audio/preview-beat", {
