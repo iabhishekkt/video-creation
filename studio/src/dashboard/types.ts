@@ -21,6 +21,7 @@ import {
   FernTelemetryPin,
   FernVisualType,
   VisualMode,
+  WorldStyleBible,
 } from "../fern/types";
 
 export type PublishKit = {
@@ -68,6 +69,7 @@ export type BeatSpec = {
   } | null;
   visualMode?: VisualMode;
   shotGroupId?: string;
+  worldBackdrop?: string;
   scenePrompt?: string;
   sceneAssetUrl?: string;
   presentCastIds?: string[];
@@ -128,6 +130,8 @@ export type ActiveDraft = {
   coverImageFile?: string;
   climaxStillFile?: string;
   lastExportMp4?: string;
+  lastRenderSig?: string;
+  worldStyleBible?: WorldStyleBible;
   publishKit?: PublishKit;
   locationStateChanges?: Record<string, Record<string, boolean>>;
   hooks: HookCandidate[];
@@ -167,6 +171,7 @@ export type EpisodeRecord = {
   beats: BeatSpec[];
   audioMixFile?: string;
   lastExportMp4?: string;
+  lastRenderSig?: string;
   qaReport?: {
     passed?: boolean;
     durationSec?: number;
@@ -205,6 +210,7 @@ export type VaultSeries = {
   characterVisualState?: Record<string, string[]>;
   lastWinnerChoice?: { label: string; voteContext?: string } | null;
   styleProfile?: Record<string, unknown>;
+  worldStyleBible?: WorldStyleBible;
 };
 
 export type VaultAccount = {

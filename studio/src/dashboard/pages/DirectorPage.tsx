@@ -9,6 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Copy,
+  Download,
   Eye,
   Film,
   GripVertical,
@@ -26,6 +27,7 @@ import {
   Trash2,
   Volume2,
   Wand2,
+  X,
 } from "lucide-react";
 import { FernCoverScene } from "../../fern/FernCoverScene";
 import { FernMasterScene } from "../../fern/FernMasterScene";
@@ -58,7 +60,7 @@ import {
 } from "../../fern/types";
 import { api } from "../api";
 import { setToast } from "../studioStore";
-import { BeatSpec, HookCandidate } from "../types";
+import { BackgroundTaskItem, BeatSpec, HookCandidate } from "../types";
 
 export type DirectorPageProps = {
   accountId?: string;
@@ -76,6 +78,13 @@ export type DirectorPageProps = {
   pronunciationMap?: Record<string, string>;
   hooks?: HookCandidate[];
   hookVariants?: Record<string, string>;
+  studioMode?: "full" | "serverless" | string;
+  lastExportMp4?: string;
+  lastRenderSig?: string;
+  activeRenderTask?: BackgroundTaskItem;
+  onStartRenderExport?: () => Promise<void> | void;
+  onCancelRender?: (jobId: string) => void;
+  onOpenSettings?: () => void;
   onChangeTitle: (v: string) => void;
   onChangeLogline: (v: string) => void;
   onChangeRecapLine: (v: string) => void;
@@ -771,11 +780,19 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   draftRecapLine = "",
   draftCoverHeadline = "",
   draftBeats,
+  draftDirty,
   audioStale,
   cast,
   pronunciationMap,
   hooks = [],
   hookVariants = {},
+  studioMode = "full",
+  lastExportMp4 = "",
+  lastRenderSig = "",
+  activeRenderTask,
+  onStartRenderExport,
+  onCancelRender,
+  onOpenSettings,
   onChangeTitle,
   onChangeRecapLine,
   onChangeCoverHeadline,
@@ -795,6 +812,8 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   const [stageView, setStageView] = useState<"video" | "cover">("video");
   const [hooksOpen, setHooksOpen] = useState(false);
   const [studioOptsOpen, setStudioOptsOpen] = useState(false);
+  const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
+  const [currentDraftSig, setCurrentDraftSig] = useState("");
   const [platformMask, setPlatformMask] = useState<"none" | "ig" | "yt">("ig");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const selectedIdxRef = useRef(0);
@@ -860,6 +879,54 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
     });
     return { ...manifest, shots: mergedShots, renderQuality };
   }, [manifest, draftBeats, renderQuality]);
+
+  useEffect(() => {
+    let alive = true;
+    const compact = (draftBeats || []).map((b) => ({
+      img: String(b.sceneAssetUrl || ""),
+      s: String(b.set || ""),
+      t: String(b.narration || b.id || ""),
+      v: String(b.visualMode || b.visualType || ""),
+      w: String(b.worldBackdrop || ""),
+    }));
+    const payload = JSON.stringify({ audio: manifest?.audioMixFile || "", items: compact });
+    if (window.crypto?.subtle) {
+      window.crypto.subtle
+        .digest("SHA-256", new TextEncoder().encode(payload))
+        .then((buf) => {
+          if (!alive) return;
+          const hex = Array.from(new Uint8Array(buf))
+            .map((byte) => byte.toString(16).padStart(2, "0"))
+            .join("")
+            .slice(0, 20);
+          setCurrentDraftSig(hex);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      alive = false;
+    };
+  }, [draftBeats, manifest?.audioMixFile]);
+
+  const mp4DownloadUrl = useMemo(() => {
+    const taskMp4 = (activeRenderTask?.result as { mp4Url?: string } | null)?.mp4Url;
+    const raw = (activeRenderTask?.status === "done" ? taskMp4 : "") || lastExportMp4 || "";
+    if (!raw) return "";
+    if (/^https?:\/\//i.test(raw)) return raw;
+    const norm = raw.replace(/\\/g, "/");
+    const idx = norm.lastIndexOf("/exports/");
+    if (idx >= 0) return norm.slice(idx);
+    if (norm.startsWith("/exports/")) return norm;
+    return "";
+  }, [activeRenderTask?.status, activeRenderTask?.result, lastExportMp4]);
+
+  const isRenderActive = Boolean(activeRenderTask && (activeRenderTask.status === "queued" || activeRenderTask.status === "running"));
+  const hasUnrenderedEdits = Boolean(
+    draftDirty ||
+      audioStale ||
+      !mp4DownloadUrl ||
+      (lastRenderSig && currentDraftSig && currentDraftSig !== lastRenderSig)
+  );
 
   const effectiveHookMap = useMemo(() => {
     const m: Record<string, string> = { ...hookVariants };
@@ -1374,10 +1441,10 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
           </div>
         </div>
 
-        {/* RIGHT PANE: MATTE 9:16 MONITOR + CLEAN SINGLE-ROW HEADER + TRANSPORT CAPSULE */}
+        {/* RIGHT PANE: MATTE 9:16 MONITOR + RESPONSIVE HEADER + TRANSPORT CAPSULE */}
         <div className="stage-pane">
-          <div style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-            <div className="row" style={{ gap: 6 }}>
+          <div style={{ width: "100%", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 6 }}>
+            <div className="row" style={{ gap: 5, flexShrink: 0 }}>
               <div className="seg-tabs">
                 <button className={`seg-tab ${stageView === "video" ? "active" : ""}`} onClick={() => setStageView("video")}>
                   <Film size={12} /> Video
@@ -1397,7 +1464,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
               )}
             </div>
 
-            <div className="row" style={{ gap: 6, position: "relative" }}>
+            <div className="row" style={{ gap: 5, position: "relative", flexWrap: "wrap", justifyContent: "flex-end" }}>
               {onGenerateVisuals && (
                 <button
                   className="hw-btn sm"
@@ -1413,7 +1480,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                   }}
                 >
                   <Sparkles size={12} />
-                  {generatingArt ? "Art..." : "Generate Art"}
+                  {generatingArt ? "Art..." : "AI Art"}
                 </button>
               )}
 
@@ -1426,12 +1493,164 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                 {buildingAudio ? "Syncing..." : audioStale || !manifest.audioMixFile ? "Sync Audio" : "Synced"}
               </button>
 
+              {/* 4-STATE IN-EDITOR DOWNLOAD MP4 BUTTON */}
+              {isRenderActive ? (
+                <div
+                  className="row"
+                  style={{
+                    gap: 6,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background: "var(--accent-soft)",
+                    border: "1px solid var(--accent)",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: "var(--accent)",
+                  }}
+                >
+                  <span>Rendering {Math.round(activeRenderTask?.progressPct ?? 10)}%</span>
+                  {onCancelRender && activeRenderTask?.jobId && (
+                    <button
+                      type="button"
+                      onClick={() => onCancelRender(activeRenderTask.jobId)}
+                      title="Cancel render"
+                      style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, display: "flex" }}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              ) : studioMode === "serverless" ? (
+                <button
+                  type="button"
+                  className="hw-btn sm"
+                  onClick={() => {
+                    setStudioOptsOpen(false);
+                    setDownloadMenuOpen((o) => !o);
+                  }}
+                  title="Cloud Export options & Local Render Bridge"
+                >
+                  <Download size={12} /> Export
+                </button>
+              ) : mp4DownloadUrl && !hasUnrenderedEdits ? (
+                <a className="btn-primary sm" href={mp4DownloadUrl} download title="Fresh MP4 ready — click to download">
+                  <Download size={12} /> Download MP4
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  className="hw-btn sm primary"
+                  onClick={() => {
+                    setStudioOptsOpen(false);
+                    setDownloadMenuOpen((o) => !o);
+                  }}
+                  title={mp4DownloadUrl ? "Unrendered edits exist — render latest or download previous MP4" : "Render & download 1080x1920 MP4"}
+                >
+                  <Download size={12} />
+                  <span>{mp4DownloadUrl ? "Download •" : "Download MP4"}</span>
+                  <ChevronDown size={11} />
+                </button>
+              )}
+
+              {downloadMenuOpen && (
+                <div className="float-popover" style={{ width: 290 }}>
+                  {studioMode === "serverless" ? (
+                    <>
+                      <div style={{ fontSize: 12.5, fontWeight: 600, color: "var(--text-primary)" }}>
+                        1080x1920 MP4 Export
+                      </div>
+                      <div style={{ fontSize: 11.5, color: "var(--text-secondary)", lineHeight: 1.45 }}>
+                        Full Remotion + FFmpeg MP4 rendering requires the local or remote render bridge.
+                      </div>
+                      <button
+                        type="button"
+                        className="hw-btn sm primary"
+                        onClick={async () => {
+                          await navigator.clipboard?.writeText("start_fern_studio.bat").catch(() => {});
+                          setToast("Copied start_fern_studio.bat to clipboard");
+                          setDownloadMenuOpen(false);
+                        }}
+                      >
+                        <Copy size={12} /> Copy Render Bridge Command
+                      </button>
+                      {onOpenSettings && (
+                        <button
+                          type="button"
+                          className="hw-btn sm"
+                          onClick={() => {
+                            setDownloadMenuOpen(false);
+                            onOpenSettings();
+                          }}
+                        >
+                          <Settings size={12} /> Connect Remote URL (API Keys)
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="hw-btn sm"
+                        onClick={() => {
+                          const blob = new Blob([JSON.stringify({ title: draftTitle, beats: draftBeats, manifest }, null, 2)], {
+                            type: "application/json",
+                          });
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement("a");
+                          a.href = url;
+                          a.download = `${(draftTitle || "rinoshek_script").replace(/[^a-z0-9]+/gi, "_")}.json`;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                          setDownloadMenuOpen(false);
+                        }}
+                      >
+                        <Download size={12} /> Download Script JSON
+                      </button>
+                      {manifest?.audioMixFile && (
+                        <a
+                          className="hw-btn sm"
+                          href={manifest.audioMixFile}
+                          download={`${(draftTitle || "voiceover").replace(/[^a-z0-9]+/gi, "_")}.wav`}
+                          onClick={() => setDownloadMenuOpen(false)}
+                        >
+                          <Download size={12} /> Download Voiceover (.wav)
+                        </a>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        className="btn-primary sm"
+                        onClick={async () => {
+                          setDownloadMenuOpen(false);
+                          if (onStartRenderExport) await onStartRenderExport();
+                        }}
+                      >
+                        <Download size={12} /> Render Latest &amp; Download
+                      </button>
+                      {mp4DownloadUrl && (
+                        <a
+                          className="hw-btn sm"
+                          href={mp4DownloadUrl}
+                          download
+                          onClick={() => setDownloadMenuOpen(false)}
+                        >
+                          <Download size={12} /> Download Last Version
+                        </a>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+
               <button
-                className="hw-btn sm"
-                onClick={() => setStudioOptsOpen((o) => !o)}
+                className="hw-btn sm icon"
+                onClick={() => {
+                  setDownloadMenuOpen(false);
+                  setStudioOptsOpen((o) => !o);
+                }}
                 title="Voice Engine, Preview Quality & Advanced Timeline"
+                aria-label="Studio Options"
               >
-                <Settings size={13} /> Options
+                <Settings size={13} />
               </button>
 
               {studioOptsOpen && (

@@ -1188,11 +1188,20 @@ def generate_hooks_and_draft(
                 "coverHeadline": "2-4 WORD COVER TITLE",
             },
             "hooks": [{"angle": "str", "hookLine": "6-10 word punchy hook", "visualOpening": "str", "whyItHooks": "str", "recommended": "boolean (true on #1 only)"}],
+            "worldStyleBible": {
+                "artDirection": "Specific art direction matching this story's culture, era, and genre (e.g. Painterly mythic 2D epic / High-contrast noir comic)",
+                "environmentArchetype": "Primary authentic world architecture, lighting & props",
+                "negativeRules": ["elements that break setting authenticity"],
+            },
             "newCharactersSuggested": [
                 {
                     "id": "snake_case_id",
                     "name": "Character Name",
                     "role": "Role",
+                    "archetype": "historical_or_mythic|modern|scifi|stylized",
+                    "physicalTraits": "Specific face, skin complexion, hair, aura/expression fitting this story",
+                    "signatureAttire": "Story-authentic robes/armor/attire fitting this character & era",
+                    "iconicMarkers": ["specific recognizable cultural/mythic markers"],
                     "coatColor": "#hex",
                     "trouserColor": "#hex",
                     "skinTone": "#f1d2be|#e2b698|#c48a62|#8a583b",
@@ -1220,6 +1229,7 @@ def generate_hooks_and_draft(
                     "set": "MUST match narration setting",
                     "mood": "one of allowedMoods",
                     "cameraPreset": "one of allowedCameras",
+                    "worldBackdrop": "Specific beat environment & lighting fitted to worldStyleBible",
                     "sfxTrigger": "shutter|sub_drop|radar_ping|alert_chime|paper_flip|imessage_pop|stamp_thud|whoosh_cut|cctv_static|none",
                     "hudLeft": "LOCATION / SCENE (<= 20 chars)",
                     "hudRight": "SHORT STATUS (<= 14 chars)",
@@ -1417,7 +1427,18 @@ def generate_hooks_and_draft(
     ep_title = str(final_raw.get("title") or f"{ser['title'].upper()} · EP {next_num}")[:64]
     ep_id = slug_id(f"{ser['id']}_ep{next_num}_{ep_title[:16]}", "ep")
 
+    world_bible = None
+    if isinstance(final_raw.get("worldStyleBible"), dict) and final_raw["worldStyleBible"].get("artDirection"):
+        wb = final_raw["worldStyleBible"]
+        world_bible = {
+            "artDirection": str(wb.get("artDirection") or "")[:320],
+            "environmentArchetype": str(wb.get("environmentArchetype") or "")[:320],
+            "negativeRules": [str(x).strip()[:80] for x in (wb.get("negativeRules") or []) if str(x).strip()][:8],
+        }
+
     ser_preview = copy.deepcopy(ser)
+    if world_bible:
+        ser_preview["worldStyleBible"] = world_bible
     if clean_new_chars:
         ser_preview.setdefault("cast", {}).update({c["id"]: c for c in clean_new_chars})
 
@@ -1495,6 +1516,7 @@ def generate_hooks_and_draft(
         "locationStateChanges": final_raw.get("locationStateChanges") if isinstance(final_raw.get("locationStateChanges"), dict) else {},
         "hooks": hooks_list,
         "hookVariants": hook_variants,
+        "worldStyleBible": world_bible or ser.get("worldStyleBible"),
         "newCharactersSuggested": clean_new_chars,
         "newLoreFacts": final_raw.get("newLoreFacts") or [],
         "newThreads": final_raw.get("newThreads") or [],
@@ -1513,6 +1535,7 @@ def generate_hooks_and_draft(
         draft,
         new_chars=clean_new_chars,
         backup_reason=f"writer_ep{next_num}",
+        world_style_bible=world_bible,
     )
     return {
         "vault": updated_vault,

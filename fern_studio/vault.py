@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import copy
 import glob
+import hashlib
 import json
 import os
 import re
@@ -971,6 +972,32 @@ def find_account_series(vault: Dict[str, Any], account_id: str, series_id: Optio
     return acc, ser
 
 
+def compute_render_sig(manifest_or_beats: Any, audio_mix_file: str = "") -> str:
+    """Deterministic SHA256 signature of beats/shots + audio + scene artwork for dirty-render detection."""
+    if isinstance(manifest_or_beats, dict):
+        items = manifest_or_beats.get("shots") or manifest_or_beats.get("beats") or []
+        audio = audio_mix_file or str(manifest_or_beats.get("audioMixFile") or "")
+    elif isinstance(manifest_or_beats, list):
+        items = manifest_or_beats
+        audio = audio_mix_file
+    else:
+        items = []
+        audio = audio_mix_file
+    compact = [
+        {
+            "t": str(x.get("narration") or x.get("beatId") or ""),
+            "s": str(x.get("set") or ""),
+            "v": str(x.get("visualMode") or x.get("visualType") or ""),
+            "img": str(x.get("sceneAssetUrl") or ""),
+            "w": str(x.get("worldBackdrop") or ""),
+        }
+        for x in items
+        if isinstance(x, dict)
+    ]
+    payload = json.dumps({"audio": audio, "items": compact}, sort_keys=True, ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
+
+
 def compile_manifest_from_beats(
     account_id: str,
     series: Dict[str, Any],
@@ -987,6 +1014,7 @@ def compile_manifest_from_beats(
         prev_still = ""
     if not prev_still:
         prev_still = resolve_prev_climax_still(series, episode_number, episode_id)
+    prev_manifest = draft.get("manifest") if isinstance(draft.get("manifest"), dict) else {}
     return {
         "episodeId": episode_id,
         "accountId": account_id,
@@ -999,6 +1027,8 @@ def compile_manifest_from_beats(
         "hookHeadline": draft.get("hookHeadline") or "",
         "coverHeadline": draft.get("coverHeadline") or (draft.get("publishKit") or {}).get("coverHeadline") or title,
         "coldOpenEndFrame": int(draft.get("coldOpenEndFrame") or 0),
+        "worldStyleBible": copy.deepcopy(draft.get("worldStyleBible") or series.get("worldStyleBible") or prev_manifest.get("worldStyleBible")),
+        "lastRenderSig": str(draft.get("lastRenderSig") or prev_manifest.get("lastRenderSig") or ""),
         "locationStates": copy.deepcopy(series.get("locationStates") or {}),
         "fps": 30,
         "audioMixFile": audio_mix_file,
@@ -1201,6 +1231,16 @@ def sanitize_character(raw: Dict[str, Any]) -> Dict[str, Any]:
     default_mug_disk = os.path.join(FERN_ASSETS_DIR, "mugshots", f"{cid}.png")
     explicit_mug = str(raw.get("mugshotUrl") or "").strip()
     mug_url = explicit_mug if explicit_mug else (f"/fern_assets/mugshots/{cid}.png" if os.path.isfile(default_mug_disk) else "")
+    physical = str(raw.get("physicalTraits") or "")[:240]
+    attire = str(raw.get("signatureAttire") or "")[:240]
+    markers = [str(x).strip()[:80] for x in (raw.get("iconicMarkers") or []) if str(x).strip()][:10]
+    combined_base = "; ".join(
+        part for part in [
+            physical,
+            f"wearing {attire}" if attire else "",
+            f"iconic markers: {', '.join(markers)}" if markers else "",
+        ] if part
+    )
     return {
         "id": cid,
         "name": str(raw.get("name") or cid)[:40],
@@ -1219,6 +1259,15 @@ def sanitize_character(raw: Dict[str, Any]) -> Dict[str, Any]:
         "rigModel": raw.get("rigModel") if raw.get("rigModel") in ALLOWED_RIG_MODELS else "auto",
         "mugshotUrl": mug_url,
         "voice": raw.get("voice") if raw.get("voice") in ALLOWED_VOICES else "andrew",
+        "archetype": str(raw.get("archetype") or "modern")[:40],
+        "physicalTraits": physical,
+        "signatureAttire": attire,
+        "iconicMarkers": markers,
+        "customPromptNotes": str(raw.get("customPromptNotes") or "")[:240],
+        "lockedReference": bool(raw.get("lockedReference", False)),
+        "baseAppearance": (combined_base or str(raw.get("baseAppearance") or ""))[:320],
+        "referenceImageUrl": str(raw.get("referenceImageUrl") or ""),
+        "activeVisualTraits": [str(x).strip()[:60] for x in (raw.get("activeVisualTraits") or []) if str(x).strip()][:8],
     }
 
 
@@ -1289,7 +1338,7 @@ def update_series_memory(account_id: str, series_id: str, updates: Dict[str, Any
             ser["locationStates"] = copy.deepcopy(updates["locationStates"])
         if "signatureProps" in updates and isinstance(updates["signatureProps"], dict):
             ser["signatureProps"] = copy.deepcopy(updates["signatureProps"])
-        for obj_key in ("blueprint", "styleProfile", "lastWinnerChoice"):
+        for obj_key in ("blueprint", "styleProfile", "lastWinnerChoice", "worldStyleBible"):
             if obj_key in updates and isinstance(updates[obj_key], dict):
                 ser[obj_key] = copy.deepcopy(updates[obj_key])
         for arr_key in ("hudWidgets", "runningGags"):
@@ -1333,11 +1382,14 @@ def save_draft_and_cast(
     new_chars: Optional[List[Dict[str, Any]]] = None,
     backup_reason: Optional[str] = None,
     edited_by: str = "",
+    world_style_bible: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Atomically persist newly suggested cast + activeDraft under a single lock."""
+    """Atomically persist newly suggested cast, worldStyleBible + activeDraft under a single lock."""
     with _LOCK:
         vault = load_vault()
         _, ser = find_account_series(vault, account_id, series_id)
+        if world_style_bible and isinstance(world_style_bible, dict):
+            ser["worldStyleBible"] = copy.deepcopy(world_style_bible)
         if new_chars:
             cast = ser.setdefault("cast", {})
             for raw_char in new_chars:
@@ -1369,6 +1421,7 @@ def commit_episode_record(
     cover_image_file: str = "",
     climax_still_file: str = "",
     publish_kit: Optional[Dict[str, Any]] = None,
+    last_render_sig: str = "",
 ) -> Dict[str, Any]:
     """Archive finished episode & update persistent loreFacts/unresolvedThreads for next episode."""
     with _LOCK:
@@ -1377,6 +1430,13 @@ def commit_episode_record(
         draft = ser.get("activeDraft") or {}
         ep_id = draft.get("episodeId") or slug_id(title, "ep")
         ep_num = int(draft.get("episodeNumber") or (len(ser.get("episodes", [])) + 1))
+        render_sig = last_render_sig or (compute_render_sig(draft.get("manifest") or draft.get("beats") or [], audio_mix_file) if last_export_mp4 else "")
+        if last_export_mp4:
+            draft["lastExportMp4"] = last_export_mp4
+        if render_sig:
+            draft["lastRenderSig"] = render_sig
+            if isinstance(draft.get("manifest"), dict):
+                draft["manifest"]["lastRenderSig"] = render_sig
 
         rec = {
             "id": ep_id,
@@ -1395,6 +1455,7 @@ def commit_episode_record(
             "beats": copy.deepcopy(draft.get("beats", [])),
             "audioMixFile": audio_mix_file or (draft.get("manifest") or {}).get("audioMixFile", ""),
             "lastExportMp4": last_export_mp4,
+            "lastRenderSig": render_sig,
             "coverImageFile": cover_image_file or draft.get("coverImageFile", ""),
             "climaxStillFile": climax_still_file or draft.get("climaxStillFile", ""),
             "publishKit": copy.deepcopy(publish_kit or draft.get("publishKit")),

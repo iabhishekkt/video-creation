@@ -28,6 +28,7 @@ import { api, ApiError } from "./api";
 import { CommandPalette, PaletteAction } from "./CommandPalette";
 import { CreateEntityModal } from "./CreateEntityModal";
 import { useAuth } from "./hooks/useAuth";
+import { StudioPageId, useNavigation } from "./hooks/useNavigation";
 import { useStudioShortcuts } from "./hooks/useStudioShortcuts";
 import { cacheMediaBlobUrl, getCachedMediaObjectUrl } from "./lib/mediaCache";
 import {
@@ -51,7 +52,7 @@ const VaultPage = lazy(() => import("./pages/VaultPage").then((m) => ({ default:
 const RenderPage = lazy(() => import("./pages/RenderPage").then((m) => ({ default: m.RenderPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
 
-type PageId = "landing" | "projects" | "hub" | "director" | "cast" | "render" | "settings" | "vault";
+type PageId = StudioPageId;
 
 const PROJECT_NAV_ITEMS: { id: Exclude<PageId, "landing" | "projects" | "vault" | "settings">; label: string; Icon: React.FC<{ size?: number }> }[] = [
   { id: "hub", label: "Overview", Icon: Film },
@@ -272,7 +273,22 @@ export const App: React.FC = () => {
   const [vault, setVault] = useState<VaultState | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const [selectedSeriesId, setSelectedSeriesId] = useState("");
-  const [page, setPage] = useState<PageId>("landing");
+  const dirtyRef = useRef(false);
+  const saveDraftRef = useRef<() => Promise<void>>(async () => {});
+  const { page, canGoBack, previousLabel, navigate, goBack } = useNavigation({
+    onBeforeLeave: async (from) => {
+      if (from === "director" && dirtyRef.current) {
+        setToast("Saving changes...");
+        await saveDraftRef.current().catch(() => {});
+      }
+    },
+  });
+  const setPage = useCallback(
+    (dest: PageId) => {
+      void navigate(dest);
+    },
+    [navigate]
+  );
   const { isAuthenticated, setIsAuthenticated, handleLoginSuccess: authLoginSuccess, handleLogout: authLogout } = useAuth();
   const [createDefaultPlat, setCreateDefaultPlat] = useState<"IG" | "YT">("IG");
   const [castFocusId, setCastFocusId] = useState<string | undefined>(undefined);
@@ -349,14 +365,14 @@ export const App: React.FC = () => {
   const visibleJobs = jobs.filter((j) => !dismissedIds.includes(j.jobId));
   const runningJob = visibleJobs.find((j) => j.status === "queued" || j.status === "running");
 
-  const dirtyRef = useRef(false);
-  dirtyRef.current = draftDirty;
-
-  const navigateTo = useCallback((dest: PageId) => {
-    setPage(dest);
-    setWsOpen(false);
-    setMobileNavOpen(false);
-  }, []);
+  const navigateTo = useCallback(
+    (dest: PageId) => {
+      setPage(dest);
+      setWsOpen(false);
+      setMobileNavOpen(false);
+    },
+    [setPage]
+  );
 
   const toggleSidebar = () => {
     setWsOpen(false);
@@ -678,6 +694,9 @@ export const App: React.FC = () => {
     refreshVault,
   ]);
 
+  dirtyRef.current = draftDirty;
+  saveDraftRef.current = handleSaveBeats;
+
   useEffect(() => {
     if (!draftDirty || !activeAccount || !activeSeries) return;
     const t = window.setTimeout(() => {
@@ -728,6 +747,9 @@ export const App: React.FC = () => {
     onSave: handleSaveBeats,
     onUndo: handleUndo,
     onRedo: handleRedo,
+    onBack: () => {
+      if (isAuthenticated && canGoBack) void goBack();
+    },
   });
 
   const switchWorkspace = async (accId: string, serId: string) => {
@@ -1359,24 +1381,60 @@ export const App: React.FC = () => {
             >
               <Menu size={15} />
             </button>
+            {canGoBack && (
+              <button
+                className="hw-btn sm"
+                onClick={() => void goBack()}
+                title={`Back to ${previousLabel} (Alt+← / Cmd+[)`}
+              >
+                <ArrowLeft size={13} />
+                <span>Back</span>
+              </button>
+            )}
             {page === "projects" ? (
               <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)" }}>
                 Projects Repository
               </span>
+            ) : page === "settings" ? (
+              <>
+                <button className="hw-btn sm" onClick={() => setPage("projects")} title="Go to Projects Repository">
+                  Projects
+                </button>
+                <span style={{ color: "var(--text-muted)", fontSize: 12 }}>/</span>
+                <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)" }}>
+                  API Keys &amp; Bridge
+                </span>
+              </>
             ) : activeAccount && activeSeries ? (
               <>
                 <button
-                  className="hw-btn sm"
+                  className="hw-btn sm stage-meta-label"
                   onClick={() => setPage("projects")}
-                  title="Back to Projects Repository"
+                  title="Go to Projects Repository"
                 >
-                  <ArrowLeft size={13} />
-                  <span className="stage-meta-label">Projects</span>
+                  Projects
                 </button>
+                <span className="stage-meta-label" style={{ color: "var(--text-muted)", fontSize: 12 }}>/</span>
                 <span className={`plat-badge ${activeAccount.platform}`}>{activeAccount.platform}</span>
-                <span style={{ fontSize: 13.5, fontWeight: 600, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                <button
+                  type="button"
+                  onClick={() => setPage("hub")}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    cursor: "pointer",
+                    fontSize: 13.5,
+                    fontWeight: 600,
+                    color: "var(--text-primary)",
+                    whiteSpace: "nowrap",
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                  }}
+                  title={`Open ${activeSeries.title} Overview`}
+                >
                   {activeSeries.title}
-                </span>
+                </button>
                 <span className="ep-pill" style={{ background: "var(--accent-soft)", color: "var(--accent)", whiteSpace: "nowrap", flexShrink: 0 }}>
                   Part {activeEpNum}
                 </span>
@@ -1670,16 +1728,36 @@ export const App: React.FC = () => {
                   if (draftDirty) await handleSaveBeats();
                   await runGenerateVisuals(activeAccount, activeSeries);
                 }}
+                studioMode={studioMode}
+                lastExportMp4={
+                  activeSeries.episodes?.find((e) => e.id === activeSeries.activeDraft?.episodeId)?.lastExportMp4 ||
+                  activeSeries.activeDraft?.lastExportMp4 ||
+                  ""
+                }
+                lastRenderSig={
+                  activeSeries.episodes?.find((e) => e.id === activeSeries.activeDraft?.episodeId)?.lastRenderSig ||
+                  activeSeries.activeDraft?.lastRenderSig ||
+                  manifest?.lastRenderSig ||
+                  ""
+                }
+                activeRenderTask={runningJob?.kind === "render" ? runningJob : undefined}
+                onStartRenderExport={() => handleStartRender("publish_bundle")}
+                onCancelRender={(jid) => api.cancelJob(jid).catch((e) => setToast((e as Error).message))}
+                onOpenSettings={() => setPage("settings")}
               />
             )}
 
             {page === "cast" && (
               <CastLabPage
+                accountId={activeAccount.id}
+                seriesId={activeSeries.id}
                 cast={activeSeries.cast}
                 initialCastId={castFocusId}
                 defaultVoice={activeAccount.defaultVoice}
                 pronunciationMap={activeSeries.pronunciationMap}
                 locationStates={activeSeries.locationStates}
+                worldStyleBible={activeSeries.worldStyleBible}
+                cachedMediaUrls={cachedAudioUrls}
                 onUpdateLocationState={async (setKey, nextState) => {
                   const merged = { ...(activeSeries.locationStates || {}), [setKey]: nextState };
                   const nextV = await api.updateMemory(activeAccount.id, activeSeries.id, { locationStates: merged });
@@ -1702,6 +1780,32 @@ export const App: React.FC = () => {
                     setToast(`Removed ${cid}`);
                   } catch (e) {
                     setToast((e as Error).message);
+                  }
+                }}
+                onCustomizeCast={async (opts) => {
+                  try {
+                    const res = await api.customizeCast({
+                      accountId: activeAccount.id,
+                      seriesId: activeSeries.id,
+                      ...opts,
+                      seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                    });
+                    if (res.inlineImage && (res.character as FernCharT)?.referenceImageUrl) {
+                      const imgUrl = (res.character as FernCharT).referenceImageUrl!;
+                      await cacheMediaBlobUrl(imgUrl, res.inlineImage);
+                      const blobUrl = (await getCachedMediaObjectUrl(imgUrl)) || res.inlineImage;
+                      setCachedAudioUrls((prev) => ({ ...prev, [imgUrl]: blobUrl }));
+                    }
+                    if (res.vault) commitVaultState(res.vault);
+                    setToast(
+                      opts.action === "save"
+                        ? `Saved character blueprint: ${opts.patch.name}`
+                        : `Updated AI sheet for ${opts.patch.name}${res.provider ? ` (${res.provider})` : ""}`
+                    );
+                    return (res.character as FernCharT) || opts.patch;
+                  } catch (e) {
+                    setToast((e as Error).message);
+                    return null;
                   }
                 }}
               />
