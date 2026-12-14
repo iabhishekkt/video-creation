@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import copy
 import json
 import os
 import re
@@ -65,6 +66,7 @@ from .vault import (
     create_backup,
     delete_character,
     delete_series,
+    find_account_series,
     import_vault_bundle,
     list_backups,
     load_episode_into_draft,
@@ -74,6 +76,8 @@ from .vault import (
     redo_last,
     register_vault_change_hook,
     restore_backup,
+    sanitize_character,
+    save_vault,
     start_next_episode_draft,
     undo_depth,
     undo_last,
@@ -218,6 +222,17 @@ class NextEpReq(BaseModel):
 class CastMugshotReq(BaseModel):
     castId: str
     dataUrl: str
+
+
+class CastCustomizeReq(BaseModel):
+    accountId: str
+    seriesId: str
+    castId: str
+    action: str = "save"
+    patch: Dict[str, Any] = {}
+    tweakInstruction: str = ""
+    artDirection: Optional[str] = None
+    referenceDataUrl: str = ""
 
 
 class MarkPostedReq(BaseModel):
@@ -772,6 +787,103 @@ def api_save_cast_mugshot(req: CastMugshotReq):
     with open(out_path, "wb") as f:
         f.write(img_bytes)
     return {"ok": True, "mugshotUrl": f"/fern_assets/mugshots/{safe_id}.png"}
+
+
+@app.post("/api/cast/customize")
+def api_customize_cast(req: CastCustomizeReq, _user: Optional[str] = Depends(require_user)):
+    vault = load_vault()
+    try:
+        _, ser = find_account_series(vault, req.accountId, req.seriesId)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    cast_map = ser.setdefault("cast", {})
+    prev = copy.deepcopy(cast_map.get(req.castId) or {"id": req.castId})
+    merged = {**prev, **(req.patch or {}), "id": req.castId or prev.get("id")}
+    clean = sanitize_character(merged)
+
+    if req.artDirection is not None:
+        ser.setdefault("worldStyleBible", {})["artDirection"] = str(req.artDirection)[:320]
+
+    used_model = ""
+    if req.action in ("regenerate", "refine"):
+        env = load_env()
+        gemini_key = (env.get("GEMINI_API_KEY") or "").strip()
+        if not gemini_key:
+            raise HTTPException(status_code=400, detail="GEMINI_API_KEY not configured for AI character sheet generation.")
+        bible = ser.get("worldStyleBible") or {}
+        art_dir = bible.get("artDirection") or ser.get("genreTone") or "Stylized 2D graphic novel illustration"
+        neg = ", ".join(bible.get("negativeRules") or [])
+        anchor_bits = [
+            clean.get("physicalTraits") or "",
+            f"wearing {clean['signatureAttire']}" if clean.get("signatureAttire") else "",
+            f"iconic markers: {', '.join(clean.get('iconicMarkers') or [])}" if clean.get("iconicMarkers") else "",
+            clean.get("customPromptNotes") or "",
+        ]
+        anchor_str = "; ".join(x for x in anchor_bits if x) or clean.get("baseAppearance") or clean["name"]
+        tweak = (req.tweakInstruction or "").strip()
+        prompt_text = (
+            f"Edit and refine this character reference portrait keeping exact identity and story iconography. "
+            f"Style: {art_dir}. Refinement: {tweak or 'Enhance lighting and framing'}. Details: {clean['name']}: {anchor_str}. Zero text.{f' Avoid: {neg}.' if neg else ''}"
+            if req.action == "refine"
+            else f"Vertical stylized character reference sheet portrait, centered hero framing, story-authentic atmosphere behind, ZERO text or typography. "
+            f"Art Direction: {art_dir}. {clean['name']}: {anchor_str}.{f' Extra direction: {tweak}.' if tweak else ''}{f' Avoid: {neg}.' if neg else ''}"
+        )
+        parts: List[Dict[str, Any]] = []
+        raw_ref = (req.referenceDataUrl or "").strip()
+        if raw_ref.startswith("data:image/") and "," in raw_ref:
+            hdr, b64d = raw_ref.split(",", 1)
+            mime_t = hdr.split(";")[0].split(":", 1)[1]
+            parts.append({"inlineData": {"mimeType": mime_t, "data": b64d}})
+        elif req.action == "refine":
+            existing_url = str(clean.get("referenceImageUrl") or "").split("?", 1)[0]
+            if existing_url.startswith("/fern_assets/"):
+                disk_p = os.path.join(FERN_ASSETS_DIR, existing_url[len("/fern_assets/"):].replace("/", os.sep))
+                if os.path.isfile(disk_p):
+                    with open(disk_p, "rb") as rf:
+                        parts.append({"inlineData": {"mimeType": "image/png", "data": base64.b64encode(rf.read()).decode("ascii")}})
+        parts.append({"text": prompt_text})
+
+        img_bytes = b""
+        for img_model in ("gemini-3.1-flash-image", "gemini-nano-banana-2.1", "gemini-2.5-flash-image"):
+            try:
+                resp = requests.post(
+                    f"https://generativelanguage.googleapis.com/v1beta/models/{img_model}:generateContent",
+                    params={"key": gemini_key},
+                    json={"contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["IMAGE"]}},
+                    timeout=35,
+                )
+                if resp.status_code != 200:
+                    continue
+                d = resp.json()
+                for part in (d.get("candidates") or [{}])[0].get("content", {}).get("parts", []):
+                    if part.get("inlineData", {}).get("data"):
+                        img_bytes = base64.b64decode(part["inlineData"]["data"])
+                        used_model = img_model
+                        break
+                if img_bytes:
+                    break
+            except Exception:
+                continue
+        if not img_bytes:
+            raise HTTPException(status_code=502, detail="Could not generate AI character sheet right now.")
+        safe_id = re.sub(r"[^a-zA-Z0-9_-]", "_", clean["id"])[:48]
+        mug_dir = os.path.join(FERN_ASSETS_DIR, "mugshots")
+        os.makedirs(mug_dir, exist_ok=True)
+        out_path = os.path.join(mug_dir, f"{safe_id}_ref.png")
+        with open(out_path, "wb") as f:
+            f.write(img_bytes)
+        clean["referenceImageUrl"] = f"/fern_assets/mugshots/{safe_id}_ref.png?v={uuid.uuid4().hex[:6]}"
+
+    cast_map[clean["id"]] = clean
+    draft = ser.get("activeDraft") or {}
+    if isinstance(draft.get("manifest"), dict):
+        draft["manifest"].setdefault("cast", {})[clean["id"]] = clean
+        if ser.get("worldStyleBible"):
+            draft["manifest"]["worldStyleBible"] = ser["worldStyleBible"]
+    save_vault(vault, backup_reason=f"customize_{clean['id']}", series_id=req.seriesId)
+    notify_vault_changed()
+    return {"ok": True, "vault": vault, "character": clean, "provider": used_model or None}
 
 
 @app.post("/api/accounts/{account_id}/series/{series_id}/episodes/{episode_id}/mark-posted")

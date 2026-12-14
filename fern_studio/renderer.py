@@ -19,7 +19,7 @@ from . import AUDIO_DIR, DIRECTOR_DIR, EXPORTS_DIR, STUDIO_DIR, WORK_DIR, ensure
 from .audio import synthesize_beat_preview
 from .jobs import notify_render_event
 from .storage import mirror_file_to_drive
-from .vault import commit_episode_record, find_account_series, load_vault
+from .vault import commit_episode_record, compute_render_sig, find_account_series, load_vault
 
 try:
     from . import qa_auditor  # type: ignore
@@ -499,6 +499,7 @@ def _run_render_worker(
                 qa_report=qa_report,
                 cover_image_file=cover_rel_url,
                 climax_still_file=climax_rel,
+                last_render_sig=compute_render_sig(manifest),
             )
 
         try:

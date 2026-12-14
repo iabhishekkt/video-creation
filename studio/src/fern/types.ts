@@ -141,6 +141,13 @@ export type FernCommentCard = {
   avatarBg?: string;
 };
 
+export type WorldStyleBible = {
+  artDirection: string;
+  environmentArchetype?: string;
+  negativeRules?: string[];
+  palette?: string[];
+};
+
 export type FernCharacterDef = {
   id: string;
   name: string;
@@ -159,7 +166,13 @@ export type FernCharacterDef = {
   rigModel?: FernRigModel;
   mugshotUrl?: string;
   voice?: string;
-  // Script-born mutable character identity (Dynamic Visuals pipeline)
+  // Script-born Iconography & Art-Direction Blueprint
+  archetype?: "modern" | "historical_or_mythic" | "scifi" | "stylized" | string;
+  physicalTraits?: string;
+  signatureAttire?: string;
+  iconicMarkers?: string[];
+  customPromptNotes?: string;
+  lockedReference?: boolean;
   baseAppearance?: string;
   referenceImageUrl?: string;
   activeVisualTraits?: string[];
@@ -262,6 +275,7 @@ export type FernShotSpec = {
   // Script-driven Dynamic Stage fields
   visualMode?: VisualMode;
   shotGroupId?: string;
+  worldBackdrop?: string;
   scenePrompt?: string;
   sceneAssetUrl?: string;
   presentCastIds?: string[];
@@ -308,6 +322,8 @@ export type FernEpisodeManifest = {
   audioMixSig?: string;
   waveformPeaks?: number[];
   renderQuality?: "draft" | "cinema";
+  lastRenderSig?: string;
+  worldStyleBible?: WorldStyleBible;
   locationStates?: Record<string, Record<string, boolean>>;
   cast: Record<string, FernCharacterDef>;
   shots: FernShotSpec[];

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Camera, MapPin, Mic, Play, Trash2, UserPlus, Users } from "lucide-react";
+import { Camera, Lock, MapPin, Mic, Play, Sparkles, Trash2, Unlock, UserPlus, Users, X } from "lucide-react";
 import { NoirPuppet2D } from "../../fern/puppet2d";
 import { NoirBackdrop2D } from "../../fern/stages2d/NoirBackdrop2D";
 import {
@@ -23,20 +23,33 @@ import {
   POSE_GESTURE_OPTIONS,
   SERIES_SETS,
   VOICE_OPTIONS,
+  WorldStyleBible,
 } from "../../fern/types";
 import { api } from "../api";
 import { CastAvatar } from "../CastAvatar";
 import { setToast } from "../studioStore";
 
 type Props = {
+  accountId?: string;
+  seriesId?: string;
   cast: Record<string, FernCharacterDef>;
   initialCastId?: string;
   defaultVoice: string;
   pronunciationMap?: Record<string, string>;
   locationStates?: Record<string, Record<string, boolean>>;
+  worldStyleBible?: WorldStyleBible;
+  cachedMediaUrls?: Record<string, string>;
   onUpdateLocationState: (setKey: FernSetKind, state: Record<string, boolean>) => Promise<void>;
   onSaveCharacter: (charDef: FernCharacterDef) => Promise<void>;
   onDeleteCharacter: (castId: string) => Promise<void>;
+  onCustomizeCast?: (opts: {
+    castId: string;
+    action: "save" | "regenerate" | "refine";
+    patch: FernCharacterDef;
+    tweakInstruction?: string;
+    artDirection?: string;
+    referenceDataUrl?: string;
+  }) => Promise<FernCharacterDef | null>;
 };
 
 const MODES: FernActorMode[] = ["walk", "stand", "inspect", "sit_desk", "turn_head", "pace"];
@@ -110,9 +123,12 @@ export const CastLabPage: React.FC<Props> = ({
   defaultVoice,
   pronunciationMap,
   locationStates,
+  worldStyleBible,
+  cachedMediaUrls = {},
   onUpdateLocationState,
   onSaveCharacter,
   onDeleteCharacter,
+  onCustomizeCast,
 }) => {
   const [section, setSection] = useState<"characters" | "locations">("characters");
   const castList = Object.values(cast || {});
@@ -134,7 +150,12 @@ export const CastLabPage: React.FC<Props> = ({
         voice: defaultVoice || "andrew",
       }
   );
-  const [rightTab, setRightTab] = useState<"look" | "outfit" | "voice">("look");
+  const [rightTab, setRightTab] = useState<"blueprint" | "look" | "outfit" | "voice">("blueprint");
+  const [stagePreviewMode, setStagePreviewMode] = useState<"puppet" | "reference">("puppet");
+  const [artDirInput, setArtDirInput] = useState(worldStyleBible?.artDirection || "");
+  const [markerDraft, setMarkerDraft] = useState("");
+  const [tweakPrompt, setTweakPrompt] = useState("");
+  const [customizingAi, setCustomizingAi] = useState(false);
   const [previewMode, setPreviewMode] = useState<FernActorMode>("stand");
   const [previewExpr, setPreviewExpr] = useState<FernExpression>("suspicious");
   const [previewGesture, setPreviewGesture] = useState<FernPoseGesture>("relaxed");
@@ -152,6 +173,39 @@ export const CastLabPage: React.FC<Props> = ({
       setSection("characters");
     }
   }, [initialCastId]);
+
+  useEffect(() => {
+    setArtDirInput(worldStyleBible?.artDirection || "");
+  }, [worldStyleBible?.artDirection]);
+
+  const resolvedRefImage = form.referenceImageUrl ? cachedMediaUrls[form.referenceImageUrl] || form.referenceImageUrl : "";
+
+  const handleRunAiCastAction = async (action: "save" | "regenerate" | "refine") => {
+    if (!onCustomizeCast) {
+      await onSaveCharacter(form);
+      return;
+    }
+    setCustomizingAi(true);
+    try {
+      const updated = await onCustomizeCast({
+        castId: form.id || form.name.toLowerCase().replace(/[^a-z0-9]+/g, "_"),
+        action,
+        patch: form,
+        tweakInstruction: tweakPrompt.trim(),
+        artDirection: artDirInput.trim(),
+        referenceDataUrl: resolvedRefImage.startsWith("data:image/") ? resolvedRefImage : undefined,
+      });
+      if (updated) {
+        setForm({ ...updated });
+        if (action !== "save") {
+          setStagePreviewMode("reference");
+          setTweakPrompt("");
+        }
+      }
+    } finally {
+      setCustomizingAi(false);
+    }
+  };
 
   useEffect(() => {
     if (section !== "characters") return;
@@ -235,7 +289,17 @@ export const CastLabPage: React.FC<Props> = ({
           // non-blocking mugshot capture
         }
       }
-      await onSaveCharacter(finalForm);
+      if (onCustomizeCast) {
+        const updated = await onCustomizeCast({
+          castId: finalForm.id || safeId,
+          action: "save",
+          patch: finalForm,
+          artDirection: artDirInput.trim(),
+        });
+        if (updated) setForm({ ...updated });
+      } else {
+        await onSaveCharacter(finalForm);
+      }
     } finally {
       setSaving(false);
     }
@@ -373,19 +437,27 @@ export const CastLabPage: React.FC<Props> = ({
                 right: 16,
                 display: "flex",
                 justifyContent: "space-between",
-                pointerEvents: "none",
+                alignItems: "center",
+                pointerEvents: "auto",
                 zIndex: 4,
               }}
             >
-              <span className="mono" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
-                Click stage to flip facing · {form.name || "Character"}
+              <span className="mono" style={{ fontSize: 11, color: "var(--text-secondary)", pointerEvents: "none" }}>
+                {stagePreviewMode === "reference" ? "AI Reference Sheet" : "Click stage to flip facing"} · {form.name || "Character"}
               </span>
-              <span className="mono" style={{ fontSize: 11, color: "var(--text-muted)" }}>
-                {previewMode.toUpperCase()} · {previewExpr.toUpperCase()}
-              </span>
+              {resolvedRefImage && (
+                <div className="seg-tabs" onClick={(e) => e.stopPropagation()}>
+                  <button className={`seg-tab ${stagePreviewMode === "puppet" ? "active" : ""}`} onClick={() => setStagePreviewMode("puppet")}>
+                    Puppet
+                  </button>
+                  <button className={`seg-tab ${stagePreviewMode === "reference" ? "active" : ""}`} onClick={() => setStagePreviewMode("reference")}>
+                    AI Sheet
+                  </button>
+                </div>
+              )}
             </div>
 
-            {/* Live Illustrated 2D Puppet Preview */}
+            {/* Live Illustrated Preview OR AI Character Reference Sheet */}
             <div
               style={{
                 position: "relative",
@@ -399,21 +471,36 @@ export const CastLabPage: React.FC<Props> = ({
                 pointerEvents: "none",
               }}
             >
-              <NoirPuppet2D
-                character={form}
-                expression={previewExpr}
-                mode={previewMode}
-                poseGesture={previewGesture}
-                framing="medium"
-                mood="cold_cyan"
-                frame={stageTick}
-                isSpeaking={testLipSync}
-                speechAmp={testLipSync ? 0.55 + 0.4 * Math.sin(stageTick * 0.55) : 0}
-                facing={facingRight ? "right" : "left"}
-                lookAt="camera"
-                width={420}
-                height={520}
-              />
+              {stagePreviewMode === "reference" && resolvedRefImage ? (
+                <img
+                  src={resolvedRefImage}
+                  alt={form.name}
+                  style={{
+                    maxWidth: "82%",
+                    maxHeight: "82%",
+                    borderRadius: 16,
+                    border: "1px solid var(--border-strong)",
+                    boxShadow: "0 20px 50px rgba(0,0,0,0.45)",
+                    objectFit: "contain",
+                  }}
+                />
+              ) : (
+                <NoirPuppet2D
+                  character={form}
+                  expression={previewExpr}
+                  mode={previewMode}
+                  poseGesture={previewGesture}
+                  framing="medium"
+                  mood="cold_cyan"
+                  frame={stageTick}
+                  isSpeaking={testLipSync}
+                  speechAmp={testLipSync ? 0.55 + 0.4 * Math.sin(stageTick * 0.55) : 0}
+                  facing={facingRight ? "right" : "left"}
+                  lookAt="camera"
+                  width={420}
+                  height={520}
+                />
+              )}
             </div>
 
             {/* Hidden crisp 256x256 mugshot SVG strictly for deterministic PNG rasterization */}
@@ -506,12 +593,15 @@ export const CastLabPage: React.FC<Props> = ({
             </div>
 
             <div style={{ padding: "10px 16px 0" }}>
-              <div className="seg-tabs" style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(3, 1fr)" }}>
+              <div className="seg-tabs" style={{ width: "100%", display: "grid", gridTemplateColumns: "repeat(4, 1fr)" }}>
+                <button className={`seg-tab ${rightTab === "blueprint" ? "active" : ""}`} onClick={() => setRightTab("blueprint")}>
+                  Blueprint
+                </button>
                 <button className={`seg-tab ${rightTab === "look" ? "active" : ""}`} onClick={() => setRightTab("look")}>
                   Look
                 </button>
                 <button className={`seg-tab ${rightTab === "outfit" ? "active" : ""}`} onClick={() => setRightTab("outfit")}>
-                  Outfit &amp; Prop
+                  Outfit
                 </button>
                 <button className={`seg-tab ${rightTab === "voice" ? "active" : ""}`} onClick={() => setRightTab("voice")}>
                   Voice
@@ -520,6 +610,153 @@ export const CastLabPage: React.FC<Props> = ({
             </div>
 
             <div className="scroll-pane" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 14 }}>
+              {rightTab === "blueprint" && (
+                <>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+                    <span className="hw-label" style={{ margin: 0 }}>Series Reference Lock</span>
+                    <button
+                      type="button"
+                      className={`hw-btn sm ${form.lockedReference ? "mint" : ""}`}
+                      onClick={() => setForm({ ...form, lockedReference: !form.lockedReference })}
+                      title="Lock approved character reference so storyboard regenerations keep this exact look"
+                    >
+                      {form.lockedReference ? <Lock size={12} /> : <Unlock size={12} />}
+                      {form.lockedReference ? "Locked to Series" : "Lock Reference"}
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="hw-label">World Art Direction</label>
+                    <textarea
+                      className="hw-input"
+                      rows={2}
+                      placeholder="e.g. Painterly mythic 2D epic illustration, warm twilight & gold..."
+                      value={artDirInput}
+                      onChange={(e) => setArtDirInput(e.target.value)}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="hw-label">Physical Traits</label>
+                    <input
+                      className="hw-input"
+                      placeholder="e.g. Serene divine figure, deep dark-blue complexion, curly dark hair"
+                      value={form.physicalTraits || ""}
+                      onChange={(e) => setForm({ ...form, physicalTraits: e.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="hw-label">Signature Attire</label>
+                    <input
+                      className="hw-input"
+                      placeholder="e.g. Golden yellow silk pitambara dhoti, jewelled crown"
+                      value={form.signatureAttire || ""}
+                      onChange={(e) => setForm({ ...form, signatureAttire: e.target.value })}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="hw-label">Iconic Markers (Editable Chips)</label>
+                    <div className="row" style={{ flexWrap: "wrap", gap: 6, marginBottom: 6 }}>
+                      {(form.iconicMarkers || []).map((m, mi) => (
+                        <span
+                          key={`${m}_${mi}`}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 5,
+                            padding: "4px 9px",
+                            borderRadius: 999,
+                            fontSize: 11.5,
+                            background: "var(--bg-input)",
+                            border: "1px solid var(--border-subtle)",
+                          }}
+                        >
+                          {m}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setForm({
+                                ...form,
+                                iconicMarkers: (form.iconicMarkers || []).filter((_, i) => i !== mi),
+                              })
+                            }
+                            style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 0, display: "flex" }}
+                          >
+                            <X size={11} />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                    <div className="row" style={{ gap: 6 }}>
+                      <input
+                        className="hw-input"
+                        placeholder="Add marker (e.g. peacock feather, bamboo flute)..."
+                        value={markerDraft}
+                        onChange={(e) => setMarkerDraft(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter" && markerDraft.trim()) {
+                            e.preventDefault();
+                            setForm({
+                              ...form,
+                              iconicMarkers: [...(form.iconicMarkers || []), markerDraft.trim()],
+                            });
+                            setMarkerDraft("");
+                          }
+                        }}
+                      />
+                      <button
+                        type="button"
+                        className="hw-btn sm"
+                        onClick={() => {
+                          if (!markerDraft.trim()) return;
+                          setForm({
+                            ...form,
+                            iconicMarkers: [...(form.iconicMarkers || []), markerDraft.trim()],
+                          });
+                          setMarkerDraft("");
+                        }}
+                      >
+                        Add
+                      </button>
+                    </div>
+                  </div>
+
+                  <div style={{ borderTop: "1px solid var(--border-subtle)", paddingTop: 10 }}>
+                    <label className="hw-label">Natural-Language AI Refinement</label>
+                    <input
+                      className="hw-input"
+                      placeholder="e.g. Calmer expression, brighter golden aura, closer waist-up framing"
+                      value={tweakPrompt}
+                      onChange={(e) => setTweakPrompt(e.target.value)}
+                    />
+                    <div className="row" style={{ gap: 6, marginTop: 8 }}>
+                      <button
+                        type="button"
+                        className="hw-btn sm"
+                        style={{ flex: 1 }}
+                        disabled={customizingAi}
+                        onClick={() => handleRunAiCastAction("regenerate")}
+                      >
+                        <Sparkles size={12} /> {customizingAi ? "Generating..." : "Generate Sheet"}
+                      </button>
+                      {resolvedRefImage && (
+                        <button
+                          type="button"
+                          className="hw-btn sm primary"
+                          style={{ flex: 1 }}
+                          disabled={customizingAi || !tweakPrompt.trim()}
+                          onClick={() => handleRunAiCastAction("refine")}
+                        >
+                          Refine Current
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+
               {rightTab === "look" && (
                 <>
                   <div>

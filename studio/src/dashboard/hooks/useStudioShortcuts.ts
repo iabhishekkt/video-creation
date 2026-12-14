@@ -7,6 +7,7 @@ type ShortcutHandlers = {
   onSave: () => void;
   onUndo: () => void;
   onRedo: () => void;
+  onBack?: () => void;
 };
 
 export function useStudioShortcuts({
@@ -16,12 +17,18 @@ export function useStudioShortcuts({
   onSave,
   onUndo,
   onRedo,
+  onBack,
 }: ShortcutHandlers) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const mod = e.ctrlKey || e.metaKey;
       const tag = (e.target as HTMLElement)?.tagName;
-      if (mod && e.key.toLowerCase() === "k") {
+      if (((e.metaKey && e.key === "[") || (e.altKey && e.key === "ArrowLeft")) && onBack) {
+        if (tag !== "INPUT" && tag !== "TEXTAREA") {
+          e.preventDefault();
+          onBack();
+        }
+      } else if (mod && e.key.toLowerCase() === "k") {
         e.preventDefault();
         onToggleCommandPalette();
       } else if (mod && e.key === ",") {
@@ -47,5 +54,5 @@ export function useStudioShortcuts({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onToggleCommandPalette, onOpenSettings, onToggleSidebar, onSave, onUndo, onRedo]);
+  }, [onToggleCommandPalette, onOpenSettings, onToggleSidebar, onSave, onUndo, onRedo, onBack]);
 }

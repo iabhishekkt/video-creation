@@ -398,6 +398,26 @@ export const api = {
       body: JSON.stringify({ castId, dataUrl }),
     }),
 
+  customizeCast: (body: {
+    accountId: string;
+    seriesId: string;
+    castId: string;
+    action?: "save" | "regenerate" | "refine";
+    patch?: Record<string, unknown>;
+    tweakInstruction?: string;
+    artDirection?: string;
+    referenceDataUrl?: string;
+    seriesContext?: unknown;
+  }) =>
+    jsonReq<{ ok: boolean; vault: VaultState; character: unknown; inlineImage?: string | null; provider?: string }>(
+      "/api/cast/customize",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    ),
+
   markEpisodePosted: (accountId: string, seriesId: string, episodeId: string, platformUrl: string) =>
     jsonReq<VaultState>(`/api/accounts/${accountId}/series/${seriesId}/episodes/${episodeId}/mark-posted`, {
       method: "POST",
