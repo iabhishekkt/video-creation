@@ -1,0 +1,397 @@
+import React, { useState } from "react";
+import { AbsoluteFill, Easing, Img, interpolate, spring, useVideoConfig } from "remotion";
+import { FERN_FONTS } from "./fonts";
+import { resolveFernAsset } from "./stageMeta";
+import { CameraMotion, FernEpisodeManifest, FernShotSpec } from "./types";
+
+const MOOD_GRADES: Record<string, { filter: string; bg: string; accent: string }> = {
+  noir_cyan: {
+    filter: "contrast(1.08) saturate(0.95)",
+    bg: "radial-gradient(circle at 50% 35%, #0f2537 0%, #070b12 72%, #030407 100%)",
+    accent: "#38bdf8",
+  },
+  mythic_gold: {
+    filter: "contrast(1.06) saturate(1.12)",
+    bg: "radial-gradient(circle at 50% 35%, #2b1d07 0%, #120b03 72%, #050301 100%)",
+    accent: "#fbbf24",
+  },
+  harsh_fluorescent: {
+    filter: "contrast(1.12) saturate(0.85)",
+    bg: "radial-gradient(circle at 50% 35%, #1e293b 0%, #0b111b 75%, #05070c 100%)",
+    accent: "#a3e635",
+  },
+  pastel_comedy: {
+    filter: "contrast(1.02) saturate(1.12) brightness(1.04)",
+    bg: "radial-gradient(circle at 50% 35%, #3b2646 0%, #181122 75%, #0b0812 100%)",
+    accent: "#f472b6",
+  },
+  crimson_alert: {
+    filter: "contrast(1.14) saturate(1.12)",
+    bg: "radial-gradient(circle at 50% 35%, #3b0a0a 0%, #140507 75%, #060203 100%)",
+    accent: "#ef4444",
+  },
+};
+
+function getCameraMotionTransform(motion: CameraMotion | undefined, progress: number, relFrame: number): string {
+  switch (motion) {
+    case "crash_zoom": {
+      const t = Math.min(1, relFrame / 10);
+      const s = interpolate(t, [0, 1], [1.24, 1.0], { easing: Easing.out(Easing.cubic) });
+      return `scale(${s.toFixed(4)})`;
+    }
+    case "pan_left": {
+      const x = interpolate(progress, [0, 1], [32, -32]);
+      return `scale(1.12) translateX(${x.toFixed(2)}px)`;
+    }
+    case "pan_right": {
+      const x = interpolate(progress, [0, 1], [-32, 32]);
+      return `scale(1.12) translateX(${x.toFixed(2)}px)`;
+    }
+    case "handheld_shake": {
+      const dx = Math.sin(relFrame * 1.15) * 5.5;
+      const dy = Math.cos(relFrame * 0.92) * 4.5;
+      return `scale(1.08) translate(${dx.toFixed(2)}px, ${dy.toFixed(2)}px)`;
+    }
+    case "static":
+    case "static_cut":
+      return "scale(1.0)";
+    case "slow_push":
+    default: {
+      const s = interpolate(progress, [0, 1], [1.0, 1.12]);
+      return `scale(${s.toFixed(4)})`;
+    }
+  }
+}
+
+export type StageRouterProps = {
+  shot: FernShotSpec;
+  manifest: FernEpisodeManifest;
+  resolvedIdx: number;
+  frame: number;
+  relFrame: number;
+  durFrames: number;
+};
+
+export const StageRouter: React.FC<StageRouterProps> = ({
+  shot,
+  manifest,
+  resolvedIdx,
+  relFrame,
+  durFrames,
+}) => {
+  const { fps } = useVideoConfig();
+  const [brokenSceneUrl, setBrokenSceneUrl] = useState<string>("");
+
+  const progress = Math.max(0, Math.min(1, relFrame / Math.max(1, durFrames - 1)));
+  const gradeSpec = MOOD_GRADES[shot.moodGrade || "mythic_gold"] || MOOD_GRADES.noir_cyan;
+  const rawMode = shot.visualMode || "ai_scene";
+  const mode = rawMode === "generated_scene" ? "ai_scene" : rawMode === "3d_stage" ? "legacy_2d" : rawMode;
+  const motionTransform = getCameraMotionTransform(shot.cameraMotion, progress, relFrame);
+  const sceneImgOk = Boolean(shot.sceneAssetUrl && brokenSceneUrl !== shot.sceneAssetUrl);
+
+  const prevShot = resolvedIdx > 0 ? manifest.shots?.[resolvedIdx - 1] : null;
+  const shotGroupChanged = Boolean(prevShot && prevShot.shotGroupId !== shot.shotGroupId);
+  const crossfadeOpacity =
+    shotGroupChanged && relFrame < 6
+      ? interpolate(relFrame, [0, 6], [0.18, 1], { extrapolateRight: "clamp" })
+      : 1;
+
+  const cardPop = spring({
+    frame: Math.max(0, relFrame),
+    fps,
+    config: { damping: 16, stiffness: 210, mass: 0.7 },
+  });
+
+  const overlay = shot.overlayData || {};
+  const artBible = manifest.worldStyleBible;
+
+  return (
+    <AbsoluteFill style={{ filter: gradeSpec.filter, background: gradeSpec.bg }}>
+      {/* STORY-MOULDED AI SCENE */}
+      {mode === "ai_scene" && (
+        <AbsoluteFill style={{ overflow: "hidden", opacity: crossfadeOpacity }}>
+          {sceneImgOk ? (
+            <Img
+              src={resolveFernAsset(shot.sceneAssetUrl!)}
+              onError={() => setBrokenSceneUrl(shot.sceneAssetUrl || "")}
+              style={{
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                transform: motionTransform,
+              }}
+            />
+          ) : (
+            <AbsoluteFill
+              style={{
+                justifyContent: "center",
+                alignItems: "center",
+                padding: "200px 96px 420px",
+                background: "radial-gradient(circle at 50% 40%, #141720 0%, #06070a 86%)",
+              }}
+            >
+              <div
+                style={{
+                  maxWidth: 780,
+                  width: "100%",
+                  border: "1.5px solid rgba(255,255,255,0.14)",
+                  backgroundColor: "rgba(12,15,24,0.86)",
+                  borderRadius: 20,
+                  padding: "38px 36px",
+                  textAlign: "center",
+                  boxShadow: "0 24px 60px rgba(0,0,0,0.65)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 14,
+                }}
+              >
+                <span
+                  style={{
+                    fontFamily: FERN_FONTS.mono,
+                    fontSize: 17,
+                    fontWeight: 700,
+                    letterSpacing: "0.14em",
+                    color: gradeSpec.accent,
+                    textTransform: "uppercase",
+                  }}
+                >
+                  {shot.shotGroupId ? `${shot.shotGroupId.toUpperCase()} · ` : ""}STORY SCENE PENDING
+                </span>
+                <div
+                  style={{
+                    fontFamily: FERN_FONTS.display,
+                    fontSize: 42,
+                    fontWeight: 800,
+                    lineHeight: 1.15,
+                    color: "#f8fafc",
+                  }}
+                >
+                  Approve cast &amp; click Generate Scenes
+                </div>
+                {(shot.sceneDirective || shot.scenePrompt || artBible?.artDirection) && (
+                  <div
+                    style={{
+                      fontFamily: FERN_FONTS.sans,
+                      fontSize: 22,
+                      lineHeight: 1.4,
+                      color: "#94a3b8",
+                    }}
+                  >
+                    {shot.sceneDirective || shot.scenePrompt || artBible?.artDirection}
+                  </div>
+                )}
+              </div>
+            </AbsoluteFill>
+          )}
+
+          {/* Soft cinematic vignette for HUD & caption legibility */}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "linear-gradient(180deg, rgba(4,6,11,0.56) 0%, rgba(4,6,11,0.04) 26%, rgba(4,6,11,0.08) 64%, rgba(4,6,11,0.82) 100%)",
+              pointerEvents: "none",
+            }}
+          />
+        </AbsoluteFill>
+      )}
+
+      {/* NATIVE MOBILE PHONE UI */}
+      {mode === "phone_ui" && (
+        <AbsoluteFill
+          style={{
+            justifyContent: "center",
+            alignItems: "center",
+            padding: "210px 96px 420px",
+            background: "radial-gradient(circle at 50% 42%, #131c2e 0%, #05070c 85%)",
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 820,
+              backgroundColor: "#0e131f",
+              border: "1.5px solid rgba(255,255,255,0.16)",
+              borderRadius: 34,
+              padding: "28px 28px 32px",
+              boxShadow: "0 30px 70px rgba(0,0,0,0.72)",
+              transform: `scale(${(0.94 + cardPop * 0.06).toFixed(4)})`,
+              display: "flex",
+              flexDirection: "column",
+              gap: 16,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.1)", paddingBottom: 14 }}>
+              <span style={{ fontFamily: FERN_FONTS.mono, fontSize: 18, color: gradeSpec.accent, fontWeight: 700 }}>
+                {overlay.topPill || shot.hudHeader || shot.hudLeft || "MESSAGES"}
+              </span>
+              <span style={{ fontFamily: FERN_FONTS.mono, fontSize: 16, color: "#94a3b8" }}>
+                {shot.hudRight || "NOW"}
+              </span>
+            </div>
+
+            {(overlay.phoneMessages || shot.storyInsert?.messages || [{ sender: "Unknown", text: shot.sceneDirective || shot.scenePrompt || "Check your messages.", incoming: true }])
+              .slice(0, 4)
+              .map((m, mi) => {
+                const appear = spring({ frame: Math.max(0, relFrame - mi * 6), fps, config: { damping: 15, stiffness: 220 } });
+                return (
+                  <div
+                    key={mi}
+                    style={{
+                      alignSelf: m.incoming ? "flex-start" : "flex-end",
+                      maxWidth: "84%",
+                      backgroundColor: m.incoming ? "#1e293b" : "#2563eb",
+                      color: "#f8fafc",
+                      borderRadius: 20,
+                      padding: "16px 20px",
+                      opacity: appear,
+                      transform: `translateY(${((1 - appear) * 18).toFixed(1)}px)`,
+                    }}
+                  >
+                    <div style={{ fontFamily: FERN_FONTS.mono, fontSize: 14, color: "rgba(255,255,255,0.65)", marginBottom: 4 }}>
+                      {m.sender}
+                    </div>
+                    <div style={{ fontFamily: FERN_FONTS.sans, fontSize: 28, fontWeight: 600, lineHeight: 1.3 }}>
+                      {m.text}
+                    </div>
+                  </div>
+                );
+              })}
+          </div>
+        </AbsoluteFill>
+      )}
+
+      {/* KINETIC EDITORIAL STAMP / CARD */}
+      {mode === "kinetic_stamp" && (
+        <AbsoluteFill
+          style={{
+            justifyContent: "center",
+            alignItems: "center",
+            padding: "180px 96px 420px",
+            backgroundColor: "#f3efe4",
+          }}
+        >
+          <div
+            style={{
+              maxWidth: 840,
+              textAlign: "center",
+              transform: `scale(${(0.9 + cardPop * 0.1).toFixed(4)})`,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: 18,
+            }}
+          >
+            {(overlay.topPill || shot.hudHeader || shot.hudLeft) && (
+              <span
+                style={{
+                  backgroundColor: "#111827",
+                  color: "#f3efe4",
+                  fontFamily: FERN_FONTS.mono,
+                  fontSize: 20,
+                  fontWeight: 700,
+                  letterSpacing: 2,
+                  padding: "8px 18px",
+                  borderRadius: 8,
+                }}
+              >
+                {overlay.topPill || shot.hudHeader || shot.hudLeft}
+              </span>
+            )}
+            <div
+              style={{
+                fontFamily: FERN_FONTS.display,
+                fontSize: 82,
+                fontWeight: 900,
+                lineHeight: 0.96,
+                color: "#0f172a",
+                letterSpacing: "-0.01em",
+                textTransform: "uppercase",
+              }}
+            >
+              {overlay.headline || shot.evidenceCard?.headline || "KEY MOMENT"}
+            </div>
+            {(overlay.subline || shot.hudRight) && (
+              <div
+                style={{
+                  border: "3px solid #dc2626",
+                  color: "#dc2626",
+                  fontFamily: FERN_FONTS.mono,
+                  fontSize: 24,
+                  fontWeight: 800,
+                  padding: "6px 18px",
+                  borderRadius: 8,
+                  transform: "rotate(-2deg)",
+                }}
+              >
+                {overlay.subline || shot.hudRight}
+              </div>
+            )}
+          </div>
+        </AbsoluteFill>
+      )}
+
+      {/* INTERACTIVE 2-OPTION CHOICE SPLIT */}
+      {mode === "choice_split" && (
+        <AbsoluteFill
+          style={{
+            justifyContent: "center",
+            alignItems: "center",
+            padding: "200px 88px 420px",
+            background: "radial-gradient(circle at 50% 45%, #191c29 0%, #06070b 85%)",
+          }}
+        >
+          <div
+            style={{
+              width: "100%",
+              maxWidth: 860,
+              display: "flex",
+              flexDirection: "column",
+              gap: 20,
+              transform: `scale(${(0.92 + cardPop * 0.08).toFixed(4)})`,
+            }}
+          >
+            <div
+              style={{
+                textAlign: "center",
+                fontFamily: FERN_FONTS.display,
+                fontSize: 52,
+                fontWeight: 900,
+                color: "#ffffff",
+                letterSpacing: "0.03em",
+              }}
+            >
+              {overlay.topPill || shot.cliffhangerPoll?.prompt || "CHOOSE YOUR MOVE"}
+            </div>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 18 }}>
+              {(overlay.voteChoices || [
+                shot.cliffhangerPoll?.optionA || "OPTION A",
+                shot.cliffhangerPoll?.optionB || "OPTION B",
+              ]).map((choice, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    backgroundColor: idx === 0 ? "rgba(56,189,248,0.16)" : "rgba(239,68,68,0.16)",
+                    border: `2px solid ${idx === 0 ? "#38bdf8" : "#ef4444"}`,
+                    borderRadius: 20,
+                    padding: "36px 22px",
+                    textAlign: "center",
+                    boxShadow: "0 20px 50px rgba(0,0,0,0.55)",
+                  }}
+                >
+                  <div style={{ fontFamily: FERN_FONTS.mono, fontSize: 18, color: idx === 0 ? "#7dd3fc" : "#fca5a5", marginBottom: 10 }}>
+                    CHOICE {idx === 0 ? "A" : "B"}
+                  </div>
+                  <div style={{ fontFamily: FERN_FONTS.display, fontSize: 40, fontWeight: 900, color: "#ffffff", lineHeight: 1.05 }}>
+                    {choice}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </AbsoluteFill>
+      )}
+    </AbsoluteFill>
+  );
+};

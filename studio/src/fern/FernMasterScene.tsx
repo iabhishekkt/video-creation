@@ -1,8 +1,9 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
-import { StageRouter } from "../stage/StageRouter";
 import { FERN_FONTS, ensureFernFontsLoaded } from "./fonts";
+import { HudOverlay } from "./HudOverlay";
 import { NoirPuppet2D } from "./puppet2d";
+import { StageRouter } from "./StageRouter";
 import { resolveFernAsset } from "./stageMeta";
 import { CommentSpotlightStage } from "./stages2d/CommentSpotlightStage";
 import { EditorialCardStage } from "./stages2d/EditorialCardStage";
@@ -106,7 +107,10 @@ const getStakesSlots = (shot: FernShotSpec, partBadge: string, skipPartBadge = f
   return raw.slice(0, 3);
 };
 
-export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ manifest }) => {
+export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest; showSafeGuides?: boolean }> = ({
+  manifest,
+  showSafeGuides = false,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
@@ -224,7 +228,8 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
       })
     : 0;
 
-  const useDynamicStage = Boolean(shot.visualMode && shot.visualMode !== "3d_stage");
+  const rawVMode = shot.visualMode || "ai_scene";
+  const useDynamicStage = rawVMode !== "legacy_2d" && rawVMode !== "3d_stage";
 
   return (
     <AbsoluteFill style={{ backgroundColor: "#05070c", fontFamily: FERN_FONTS.sans }}>
@@ -238,15 +243,6 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
             frame={frame}
             relFrame={rel}
             durFrames={dur}
-            heroChar={heroChar}
-            partnerChar={partnerChar}
-            primaryExpr={primaryExpr}
-            secondaryExpr={secondaryExpr}
-            framing={framing}
-            speakerCid={speakerCid}
-            isWordSpokenNow={isWordSpokenNow}
-            speechAmp={speechAmp}
-            locStates={locStates}
           />
         )}
 
@@ -777,8 +773,22 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
         </div>
       )}
 
-      {/* CLEAN KINETIC VIRAL CAPTIONS (No Double-Pill Clutter!) */}
-      {page && (() => {
+      {/* DYNAMIC HUD OVERLAY & CLEAN SAFE-ZONED CAPTIONS */}
+      {useDynamicStage && (
+        <HudOverlay
+          shot={shot}
+          manifest={manifest}
+          resolvedIdx={resolvedIdx}
+          frame={frame}
+          relFrame={rel}
+          page={page}
+          isColdOpenPhase={isColdOpenPhase}
+          accentColor={shot.mood === "crimson_alert" ? "#ef4444" : "#fbbf24"}
+        />
+      )}
+
+      {/* LEGACY 2D CAPTIONS (Only when Legacy 2D Set mode is selected) */}
+      {!useDynamicStage && page && (() => {
         const visibleWords = isColdOpenPhase ? page.words.filter((w) => w.beatId !== "recap") : page.words;
         if (visibleWords.length === 0) return null;
         return (
@@ -855,6 +865,9 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest }> = ({ m
       )}
 
       {manifest.audioMixFile ? <Audio src={resolveFernAsset(manifest.audioMixFile)} /> : null}
+      {showSafeGuides && (
+        <AbsoluteFill style={{ pointerEvents: "none", zIndex: 40, border: "2px dashed rgba(245,158,11,0.55)", inset: "124px 90px 260px" }} />
+      )}
     </AbsoluteFill>
   );
 };

@@ -2467,6 +2467,78 @@ body,
   overflow: hidden;
 }
 
+.studio-3pane {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(270px, 315px) minmax(380px, 1fr) minmax(295px, 345px);
+  overflow: hidden;
+}
+
+.studio-pane-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--bg-canvas);
+  border-right: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.studio-pane-col.inspector {
+  border-right: none;
+  border-left: 1px solid var(--border-subtle);
+}
+
+.filmstrip-rail {
+  width: 100%;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  padding: 10px 14px 12px;
+  overflow-x: auto;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-canvas);
+  flex-shrink: 0;
+}
+
+.filmstrip-card {
+  width: 82px;
+  flex: 0 0 82px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-surface);
+  overflow: hidden;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.filmstrip-card:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.filmstrip-card.active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+}
+
+.cast-approval-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--r-md);
+  padding: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.cast-approval-card.needs-approval {
+  border-color: var(--status-warn-text);
+  box-shadow: 0 0 0 2px rgba(255, 149, 0, 0.16);
+}
+
 .script-pane {
   display: flex;
   flex-direction: column;
@@ -3095,10 +3167,18 @@ body,
 }
 
 @media (max-width: 1120px) {
-  .storyboard-layout {
+  .storyboard-layout,
+  .studio-3pane {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(320px, 1fr) minmax(320px, 1fr);
+    grid-template-rows: auto minmax(380px, auto) auto;
     overflow-y: auto;
+  }
+  .studio-pane-col,
+  .studio-pane-col.inspector {
+    border-right: none;
+    border-left: none;
+    border-bottom: 1px solid var(--border-subtle);
+    max-height: none;
   }
   .script-pane {
     border-right: none;

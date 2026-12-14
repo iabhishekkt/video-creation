@@ -839,6 +839,26 @@ def build_episode_audio(
             "locationStates": copy.deepcopy((ser.get("locationStates") or {}).get(b["set"], {})),
             "screenData": copy.deepcopy(b.get("screenData")),
             "cliffhangerPoll": copy.deepcopy(b.get("cliffhangerPoll")),
+            **{
+                k: copy.deepcopy(b[k])
+                for k in (
+                    "visualMode",
+                    "shotGroupId",
+                    "worldBackdrop",
+                    "sceneDirective",
+                    "scenePrompt",
+                    "sceneAssetUrl",
+                    "presentCastIds",
+                    "castMutations",
+                    "cameraMotion",
+                    "moodGrade",
+                    "hudHeader",
+                    "hudMutations",
+                    "hudUpdates",
+                    "overlayData",
+                )
+                if b.get(k) is not None
+            },
         })
         beat_audio_segments.append((t_cursor, v_st, shots[-1]))
         t_cursor = end_sec
@@ -1028,6 +1048,8 @@ def build_episode_audio(
         "hookHeadline": draft.get("hookHeadline") or "",
         "coverHeadline": draft.get("coverHeadline") or (draft.get("publishKit") or {}).get("coverHeadline") or draft.get("title", "UNTITLED"),
         "coldOpenEndFrame": cold_open_end_frame,
+        "worldStyleBible": copy.deepcopy(draft.get("worldStyleBible") or ser.get("worldStyleBible")),
+        "lastRenderSig": str(draft.get("lastRenderSig") or ""),
         "locationStates": copy.deepcopy(ser.get("locationStates") or {}),
         "fps": fps,
         "totalDurationSec": round(total_dur, 3),

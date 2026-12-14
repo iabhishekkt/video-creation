@@ -70,12 +70,15 @@ export type BeatSpec = {
   visualMode?: VisualMode;
   shotGroupId?: string;
   worldBackdrop?: string;
+  sceneDirective?: string;
   scenePrompt?: string;
   sceneAssetUrl?: string;
   presentCastIds?: string[];
   castMutations?: CastMutation[];
   cameraMotion?: CameraMotion;
   moodGrade?: string;
+  hudHeader?: string;
+  hudMutations?: Record<string, string | number>;
   hudUpdates?: Record<string, string | number>;
   overlayData?: BeatOverlayData;
 };
@@ -130,6 +133,7 @@ export type ActiveDraft = {
   coverImageFile?: string;
   climaxStillFile?: string;
   lastExportMp4?: string;
+  lastMp4Url?: string;
   lastRenderSig?: string;
   worldStyleBible?: WorldStyleBible;
   publishKit?: PublishKit;
