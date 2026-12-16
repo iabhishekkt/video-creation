@@ -1,102 +1,99 @@
-# RinoShek / Fern Studio — Complete Project Architecture & Handoff for Gemini Neon
+# RinoShek / Fern Studio — Updated Project Architecture & Handoff for Gemini Neon
 
-> **Purpose of this document:** Provide Gemini Neon (`gemini-4-neon`) with a complete, accurate technical specification of the **current RinoShek / Fern Studio** codebase—covering both the **Vercel Cloud Serverless mode** (`studio/api/index.mjs`) and the **Local Full-Render FastAPI engine** (`fern_studio/server.py`), data models, API contracts, auth, Google Drive sync, AI story/TTS pipelines, recently completed fixes, and remaining architectural bottlenecks—so Neon can advise on the cleanest next steps to make multi-user cloud collaboration and MP4 rendering production-grade.
+> **Purpose of this document:** Give Gemini Neon (`gemini-4-neon`) a complete, up-to-date technical picture of **RinoShek / Fern Studio** as of commit `d28d5ed` on `main` (`006c4e5` on `feat/apple-ui-and-workflow`). It documents the exact repository structure, recent architectural upgrades (3-pane Studio, domain-isolated visual generation, live 2.5D walking/action character animation, multi-speaker + score-mixed audio, zero-base64 vaults, in-browser video download), and the remaining high-leverage improvements for Neon to advise on.
 
 ---
 
-## 1. Product Overview & Dual Deployment Modes
+## 1. Product Overview & Runtime Modes
 
-**RinoShek** (backed by the **Fern 3D Showrunner Studio** engine) is a serialized vertical-video (`9:16`, `1080x1920`, `30fps`) production studio for **Instagram Reels (`IG`)** and **YouTube Shorts (`YT`)** channels.
+**RinoShek** (powered by **Fern Studio**) is a serialized vertical-video (`9:16`, `1080x1920`, `30fps`) creation platform for **Instagram Reels (`IG`)** and **YouTube Shorts (`YT`)**.
 
 ### Two Live Runtime Modes
 1. **Vercel Cloud Mode (`studio/vercel.json` + `studio/api/index.mjs`):**
-   - Deployed from `main` with Vercel Root Directory set to `studio` (and mirrored at repo root `api/index.mjs` + `vercel.json`).
-   - Runs Auth, Projects/Series CRUD, 4-Direction Pitch, 4-Stage Story Writer, Beat AI (`punch_up`, `extend`), Storyboard editing, live `@remotion/player` 9:16 preview, API key testing, and **Single-Call Gemini Cloud Neural TTS** (`gemini-3.8-flash-lite-tts` → `gemini-3.8-flash-tts` → `gemini-2.5-flash-preview-tts` encoded to pure-JS WAV + 140 waveform peaks).
-   - Optionally proxies to a user-configured **Remote Full-Render Server URL** (e.g., `start_fern_studio.bat` via Cloudflare Tunnel) in **API Keys → Storage & Render Bridge**.
+   - Static React 19 + Vite 8 + Remotion 4 SPA built to `studio/dist-dashboard`.
+   - Zero-dependency Node 20 serverless API (`/api/*`) handling cookie auth, optional Neon/Supabase Postgres (`db.mjs`), optional Cloudflare R2 / `/tmp` media storage (`mediaStore.mjs`), 4-direction Pitch, 4-stage Showrunner Writer + Art Director, Cast Generation/Refinement/Approval (`story_art.mjs`), Shot-Grouped Scene Generation, **Multi-Speaker Gemini Cloud TTS + Procedural Cinema Score/SFX Mixer + Groq Whisper Alignment**, and **Direct In-Browser Video Export** (`browserVideoExporter.ts` using offscreen Canvas + `AudioContext` + `MediaRecorder` → `.mp4`/`.webm` download to laptop).
 2. **Local / Docker Full-Render Mode (`fern_studio/server.py` + `fern_studio/Dockerfile`):**
-   - Runs Python **FastAPI** on `http://127.0.0.1:8765` with `Edge-TTS` ($0 unlimited), Whisper alignment, `ffmpeg` `-14.5 LUFS` audio mastering, `1080x1920` Remotion MP4 rendering, `qa_auditor.py` checks, Video-to-Memory MP4 recovery, and scoped Google Drive sync (`RinoShek_Project`).
+   - Python **FastAPI** on `http://127.0.0.1:8765` (also linkable to Vercel via **API Keys → Remote Full-Render Server URL**).
+   - Provides unlimited free `Edge-TTS`, local FFmpeg `-14.5 LUFS` mastering, full `1080x1920` Remotion MP4 rendering (`renderer.py`), `qa_auditor.py` frame/LUFS gates, Video-to-Memory MP4 recovery, and scoped Google Drive sync (`RinoShek_Project`).
 
 ---
 
-## 2. Repository Layout & Tech Stack
+## 2. Current Repository Structure (Cleaned Single Codebase)
 
-### Backend Modules (`fern_studio/` + `studio/api/`)
+Legacy `viral_studio/` and `viral_director/` directories have been **removed**; everything runs out of `studio/` and `fern_studio/`.
+
+### Backend Modules (`studio/api/` + `fern_studio/`)
 | File | Responsibility |
 | :--- | :--- |
-| `studio/api/index.mjs` | Zero-dependency Node 20 Vercel serverless API covering `/api/health`, stateless HMAC `HttpOnly` cookie auth, vault CRUD (Upstash Redis or `/tmp` + `seriesContext` client hydration), 4-direction Pitch, inline Writer + Beat AI, single-call Gemini TTS WAV synthesis, and key verification. |
-| `api/index.mjs` | Root re-export (`../studio/api/index.mjs`) so Vercel deployments work whether Root Directory is `.` or `studio`. |
-| `fern_studio/server.py` | Full FastAPI app (`127.0.0.1:8765`), CORS (`*.vercel.app` regex + localhost), static/HTML cache headers, SSE `/api/events`, auth, storage sync, writer/audio/render/recovery routes, and SPA fallback. |
-| `fern_studio/auth.py` | PBKDF2-SHA256 user auth + `HttpOnly` `SameSite=Lax` HMAC-signed cookie sessions (`AUTH_REQUIRED` toggle) + collaborator management. |
-| `fern_studio/vault.py` | Atomic JSON persistence (`fern_studio/data/vault.json`), `threading.RLock`, per-series undo/redo stacks (`_SERIES_UNDO` / `_SERIES_REDO`), optimistic version conflict checking (`DraftConflictError` → `409`), `DraftOccupiedError`, manifest compilation (`compile_manifest_from_beats`), and Drive mirror hooks. |
-| `fern_studio/storage.py` | Scoped Google Drive sync (`RINOSHEK_DRIVE_DIR` or `RINOSHEK_DRIVE_FOLDER_ID=1O-fPEapYTX4B7ZrTXv9NvzvBYhMBN94f` via `gdrive` CLI) syncing `vault.json` and rendered `.mp4` exports strictly inside `RinoShek_Project`. |
-| `fern_studio/writer.py` | Strict OpenAPI `PITCH_DIRECTIONS_SCHEMA` (4 directions), `_split_overlong_beats` pacing validator (`<=16` words/beat), 5-metric Critic scoring, `generate_hooks_and_draft`, `beat_ai_action` (`punch_up` / `extend`), and `apply_beats_to_draft`. |
-| `fern_studio/audio.py` | Multi-voice TTS (`Edge-TTS` / Gemini TTS), word-level timing alignment, SFX mixing, waveform peaks, and `-14.5 LUFS` EBU R128 mastering. |
-| `fern_studio/renderer.py` | Remotion/Three.js rendering (stills, 6s hooks, full MP4), `qa_auditor.py` checks, and auto-mirroring MP4 exports to Drive. |
-| `fern_studio/qa_auditor.py` | Self-contained black/white frame, freeze, and LUFS validator (copied from `director/qa_auditor.py`). |
-| `fern_studio/llm_client.py` | Multi-provider JSON client (`gemini-3-flash-preview`, `gemini-4-hydrogen`, `gemini-3.5-flash-lite`, Groq `openai/gpt-oss-120b`). |
-| `fern_studio/video_recovery.py` | Video-to-Memory MP4 reconstruction with non-destructive `DraftOccupiedError` (`409`) protection. |
-| `fern_studio/Dockerfile` | Containerized Python + Node 20 + FFmpeg + Chromium runtime for cloud deployment (Railway / Fly.io / HF Spaces). |
+| `studio/api/index.mjs` | Vercel Node 20 serverless API: `/api/health`, HMAC `HttpOnly` cookie auth, vault CRUD, 4-stage Writer + Art Direction pass, Beat AI (`punch_up`, `extend`), Cast `generate` / `refine` / `approve` / `delete`, Shot-Grouped `/generate-scenes` with `HTTP_429` paced fallback, Multi-Speaker Gemini 3.8 `interactions` TTS + Groq Whisper word alignment + `mixScoreAndSfxIntoPcm` ambient score/SFX mixer. |
+| `studio/api/db.mjs` | Optional Postgres persistence (`POSTGRES_URL` / `DATABASE_URL`) storing workspaces, series, episodes, render queue jobs, and per-series undo/redo history. |
+| `studio/api/mediaStore.mjs` | Media object abstraction supporting Cloudflare R2 (`R2_*` env vars) or ephemeral `/tmp/rinoshek_media` with `/api/media/...` serving. |
+| `studio/api/story_art.mjs` | Domain-isolated (`biblical`, `vedic`, `scifi`, `noir`) portrait & `9:16` keyframe SVG synthesizer + `regenCount` variation engine used when Gemini Image returns `429` or no key is set. |
+| `api/index.mjs` | Root re-export (`../studio/api/index.mjs`) supporting Vercel Root Directory `.` or `studio`. |
+| `fern_studio/server.py` | Local FastAPI app (`127.0.0.1:8765`), SSE `/api/events`, auth, Drive sync, writer, cast/scene generation with `story_art.py` fallback, audio, render, and recovery routes. |
+| `fern_studio/story_art.py` | Python mirror of domain-isolated character/scene SVG fallback synthesis for Local Mode. |
+| `fern_studio/vault.py` | Atomic `vault.json` store, `threading.RLock`, per-series Undo/Redo, optimistic `409 Conflict` locking, `stripLargeDataUris`, `renderSig` tracking, and manifest compilation. |
+| `fern_studio/writer.py` | Strict JSON Pitch + 4-Stage Showrunner Writer + Retention Critic + pacing split (`<=16` words/beat) + Art Director (`worldStyleBible` + `castBlueprints`). |
+| `fern_studio/audio.py` | Multi-voice TTS (`Edge-TTS` / Gemini 3.8 `interactions` / `2.5` fallback), Whisper/boundary word alignment, ambient bed + SFX mixing, and `-14.5 LUFS` FFmpeg mastering. |
+| `fern_studio/renderer.py` | Remotion 1080x1920 MP4 / hook / stills export + `qa_auditor.py` verification + Drive mirroring. |
+| `fern_studio/storage.py` | Scoped Google Drive sync (`RINOSHEK_DRIVE_FOLDER_ID=1O-fPEapYTX4B7ZrTXv9NvzvBYhMBN94f` inside `RinoShek_Project`). |
+| `fern_studio/qa_auditor.py` | Black/white frame, freeze plateau, and EBU R128 loudness checker. |
+| `fern_studio/video_recovery.py` | Uploaded MP4 → Series Memory reconstruction with `409 DraftOccupiedError` protection. |
 
-### Frontend Modules (`studio/src/dashboard/`)
+### Frontend Modules (`studio/src/`)
 | File | Responsibility |
 | :--- | :--- |
-| `studio/vite.config.ts` | Vite 8 config (`root: "src/dashboard"`, `outDir: "dist-dashboard"`, `@tailwindcss/vite`, trailing-slash proxies `/api/`, `/fern_assets/`, `/fonts/`, `/exports/` → `127.0.0.1:8765`). |
-| `studio/vercel.json` | Vercel config (`outputDirectory: "dist-dashboard"`, `maxDuration: 60` on `api/index.mjs`, `/api/:path*` → `/api/index?__path=:path*`, `no-cache` on `/index.html`). |
-| `studio/src/dashboard/App.tsx` | Root shell: cookie auth + session restore, `commitVaultState` local mirror for ephemeral serverless runs, per-series Undo/Redo, `409 Conflict` handling, `Cmd+,` / `Cmd+\` / `Cmd+K` / `Cmd+S` shortcuts, and `Cloud Mode` vs `Synced` indicator. |
-| `studio/src/dashboard/api.ts` | Typed `ApiError` wrapper (`HTML`/502/409/429 detection), `X-Gemini-Api-Key`/`X-Groq-Api-Key` session headers, `seriesContext` hydration, and optional `Remote Full-Render Server URL` routing. |
-| `studio/src/dashboard/studioStore.ts` | Probes `/api/health` (`serverless` vs `full`), manages exponential SSE backoff (`1s → 2s → 4s → 8s → 15s`), toast notifications, and background job progress. |
-| `studio/src/dashboard/pages/LandingPage.tsx` | Minimal pre-login/post-login editorial landing page (`From an idea to a moving picture.`) with macOS ASCII cinema scene (`AsciiCinemaArt.tsx`) and cookie login modal (`ShekRino` / `123456`). |
-| `studio/src/dashboard/pages/ProjectsPage.tsx` | Repository grid with `In Progress` / `Not Posted` / `Posted` filters, JSON backup export/import, and project deletion. |
-| `studio/src/dashboard/pages/HubPage.tsx` | Story Hub: Part cards, 4-direction Pitch picker, duration/ending controls, Writer trigger, `Approve & Render`, and `Make Next Part`. |
-| `studio/src/dashboard/pages/DirectorPage.tsx` | Storyboard & NLE timeline with `@remotion/player` (`studio/src/fern/`), drag-and-drop beats, Split Beat, AI Punch-Up, AI Extend (+2 beats), browser `speechSynthesis` preview fallback, and Sync Audio. |
-| `studio/src/dashboard/pages/SettingsPage.tsx` | API Keys management (`GEMINI_API_KEY`, `GROQ_API_KEY`, etc.), live provider tests, Shared Google Drive sync (`RinoShek_Project`), Collaborator accounts, and optional Remote Render Server URL config. |
+| `studio/src/dashboard/App.tsx` | Root shell + state wiring, `stripLargeDataUris` safety before `localStorage` mirroring, IndexedDB `mediaCache.ts` hydration for WAV/scene/cast URLs, per-series Undo/Redo, and `409 Conflict` handling. |
+| `studio/src/dashboard/hooks/useAuth.ts` | Extracted auth state hook (cookie check, login/logout callbacks). |
+| `studio/src/dashboard/hooks/useNavigation.ts` | Extracted typed macOS-style navigation stack (`historyStack`, `goBack`, `Alt+←` / `Cmd+[` with dirty-draft auto-save). |
+| `studio/src/dashboard/hooks/useStudioShortcuts.ts` | Keyboard shortcuts (`Cmd/Ctrl+K`, `S`, `Z`, `Y`, `Back`). |
+| `studio/src/dashboard/api.ts` | Typed `ApiError` client (`HTML`/502/409/429 detection), `seriesContext` hydration, cast/scene/audio endpoints, and optional Remote Render Server proxying. |
+| `studio/src/dashboard/studioStore.ts` | `/api/health` mode probing (`serverless` vs `full`), SSE exponential backoff, toast queue, and background job tracking. |
+| `studio/src/dashboard/components/CastingApprovalPane.tsx` | Left Studio column: square character portraits, editable `iconicMarkers` trait chips, natural-language prompt refine box, `Refine` / `Gen` / `Regen` / `Approve (Lock)` / Delete actions, collapsible `Art Direction & World Bible`, and `Generate All Story Scenes`. |
+| `studio/src/dashboard/components/AsciiCinemaArt.tsx` | Editorial macOS ASCII artwork on `LandingPage.tsx`. |
+| `studio/src/dashboard/pages/DirectorPage.tsx` | **3-Pane Studio** (`CastingApprovalPane` \| Center `@remotion/player` + dialogue-preview Filmstrip \| Right `[Inspector · B01 | All Dialogues (N)]` + `Download Video` & `Sync Audio`). |
+| `studio/src/dashboard/utils/browserVideoExporter.ts` | Client-side 9:16 Canvas + `AudioContext` + `MediaRecorder` video exporter enabling 1-click `.mp4`/`.webm` downloads straight to laptop in Cloud Mode. |
+| `studio/src/fern/storyArt.ts` | Domain-isolated character/environment visual inference (`biblical`, `vedic`, `scifi`, `noir`) + portrait/keyframe SVG generators. |
+| `studio/src/fern/AnimatedStoryScene.tsx` | Frame-driven 2.5D animated movie stage: full-body articulated walking legs, robe sway, kneeling, raised staff/hand gestures, audio-synced 4-state mouth visemes, blinking, 6 story worlds (`sea_galilee`, `biblical_city`, `desert_sinai`, `vedic_kurukshetra`, `scifi_cosmos`, `noir_city`), parallax clouds/sunbeams, and floating embers/rain particles. |
+| `studio/src/fern/StageRouter.tsx` | Routes beats across `ai_scene` (`AnimatedStoryScene` for vector/pending scenes OR raster `<Img>` + `AnimatedAtmosphereOverlay` for paid Gemini PNGs), `phone_ui`, `kinetic_stamp`, `choice_split`, and `legacy_2d`. |
+| `studio/src/fern/HudOverlay.tsx` | Animated `PART` pill, top HUD stat mutation counters (`TIME: DAWN`, `MORAL WEIGHT`), and safe-zone word-highlighted captions (`bottom: 268`). |
+| `studio/src/fern/FernMasterScene.tsx` | Root Remotion composition feeding `isWordSpokenNow` + `speechAmp` audio envelopes into `StageRouter` & `HudOverlay`. |
+| `studio/src/fern/types.ts` | Shared types (`WorldStyleBible`, `FernCharacterDef`, `VisualMode`, `CameraMotion`, `FernShotSpec`, `FernEpisodeManifest`). |
 
 ---
 
-## 3. API Surface (`fern_studio/server.py` & `studio/api/index.mjs`)
+## 3. Recent Architectural Upgrades Completed
 
-- **Health & Events:** `GET /api/health` (`mode: "full" | "serverless"`), `GET /api/events` (SSE), `GET /api/jobs`
-- **Auth:** `GET /api/auth/me`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET/POST /api/auth/collaborators`
-- **Settings & Drive:** `GET/PUT /api/settings/env`, `POST /api/settings/test-key`, `GET /api/storage/status`, `POST /api/storage/sync-drive`
-- **Vault & Undo:** `GET /api/vault`, `POST /api/vault/import`, `POST /api/undo`, `POST /api/redo`, `GET /api/backups`, `POST /api/backups/create`, `POST /api/backups/restore`
-- **Projects, AI & Drafts:**
-  - `POST /api/accounts`, `POST /api/accounts/{acc}/series`, `DELETE /api/accounts/{acc}/series/{ser}`, `PATCH .../memory`, `PUT/DELETE .../cast`
-  - `POST /api/accounts/{acc}/series/{ser}/pitch-directions` (4 retention-tuned directions)
-  - `POST /api/accounts/{acc}/series/{ser}/tasks/writer` (4-stage writer + Critic + pacing split; synchronous on Vercel)
-  - `POST /api/accounts/{acc}/series/{ser}/beat-ai` (`punch_up` 3 variants / `extend` +2 beats)
-  - `PUT /api/accounts/{acc}/series/{ser}/draft` (`expectedVersion` optimistic locking → `409 Conflict`)
-  - `POST .../commit`, `POST .../next-episode`, `POST .../episodes/{ep}/mark-posted`, `POST .../episodes/{ep}/load-draft`
-- **Audio & Render:**
-  - `POST /api/audio/preview-beat`, `POST /api/accounts/{acc}/series/{ser}/tasks/audio` (Edge-TTS/Gemini locally; single-call `gemini-3.8-flash-lite-tts` WAV in Vercel Cloud Mode)
-  - `POST /api/accounts/{acc}/series/{ser}/render`, `GET /api/render/status/{jobId}`, `POST .../tasks/recover/upload`
-
----
-
-## 4. Fixes Already Applied
-
-1. **Vercel Serverless API & Dual Root Support:** Added `studio/api/index.mjs` + `studio/vercel.json` (`/api/:path*` → `/api/index?__path=:path*`) and root re-export `api/index.mjs` so Vercel no longer returns `NOT_FOUND bom1::...` or `Backend Offline`.
-2. **Single-Call Cloud TTS + Multi-Model Rotation:** Changed Cloud `Sync Audio` from `N` per-beat requests to **1 single TTS call per episode** with automatic fallback (`gemini-3.8-flash-lite-tts` → `gemini-3.8-flash-tts` → `gemini-2.5-flash-preview-tts`), plus `gemini-4-hydrogen` rotation for text writer/pitch.
-3. **Real Cookie Auth & Collaborator Access:** Added HMAC-signed `HttpOnly` cookie auth (`auth.py` + `studio/api/index.mjs`).
-4. **Optimistic Conflict Locking & Per-Series Undo/Redo:** Replaced global undo stack with per-series history and added `409` draft version checks.
-5. **Zero `Series not found` on Cold Starts:** API routes accept `seriesContext` and `App.tsx` mirrors ephemeral serverless vaults to `localStorage`, auto-hydrating cold-started Vercel lambdas.
-6. **Scoped Google Drive Project Folder:** Created dedicated `RinoShek_Project` (`1O-fPEapYTX4B7ZrTXv9NvzvBYhMBN94f`) inside user's shared folder (`1H4allgWeiGahHkZFhgETAIyM4PJuE6sN`) and configured `RINOSHEK_DRIVE_FOLDER_ID`.
-7. **Frontend Cleanup & Typed Errors:** Removed unused `ascii-effect.tsx`, `tilted-grid-hero.tsx`, and `woven-light-hero.tsx`; upgraded `api.ts` with `ApiError` HTML/502/409/429 handling and `studioStore.ts` with SSE exponential backoff.
+1. **Art Direction → Character Approval → Story-Moulded Scenes Pipeline:**
+   - Scripts generate `worldStyleBible` + `castBlueprints` (`physicalTraits`, `signatureAttire`, `iconicMarkers`, `approvalStatus`), gating `POST .../generate-scenes` on character approval (`400 CAST_NOT_APPROVED`).
+2. **Cultural Domain Isolation (Fixed Cross-Story Leakage):**
+   - Split visual inference strictly into `biblical` (Levantine skin, wavy brown hair, beard, linen tunic + cloak, wooden staff, soft halo, Sea of Galilee/Jerusalem/Sinai worlds), `vedic` (cloud-blue/bronze skin, peacock feather crown, flute, Gandiva bow, Kurukshetra chariot), `scifi`, and `noir`. Removed Hindu prompt examples from `tasks/writer`.
+3. **Zero `HTTP_429` Dead-Ends & Working `Regen` / `Refine`:**
+   - Image requests run sequentially with transient `429` retry; on free-tier `429`/`0`-RPM exhaustion, endpoints fall back seamlessly to `story_art` vector portraits/keyframes with incrementing `regenCount` seeds so every `Regen` visibly updates pose, lighting, and framing.
+4. **Live 2.5D Walking, Talking & Action Movie Engine (`AnimatedStoryScene.tsx`):**
+   - Replaced frozen static images with frame-driven articulated characters (walking leg strides, horizontal path traversal, kneeling, hand/staff raising, eye blinks, 4-state mouth lip-sync tied to `speechAmp`) inside 6 animated worlds with turning chariot wheels, rocking boats, lightning, drifting clouds, and embers/rain.
+5. **Restored Multi-Speaker Audio & Cinema Score/SFX Mixing:**
+   - `synthEpisodeMultiSpeakerPcm` uses Gemini 3.8 `interactions` multi-speaker turns + `speech_metadata.style` (never reading stage directions aloud), aligns timing on raw voice via Groq Whisper, and mixes a mood-tuned ambient score drone (ducked beneath speech) + `66ms` pre-lapped transition SFX hits in pure JS (`mixScoreAndSfxIntoPcm`).
+6. **Direct Laptop Video Download in Cloud Mode (`browserVideoExporter.ts`) + Dialogue Visibility:**
+   - Filmstrip cards now display beat dialogues inline, paired with an `All Dialogues (N)` tab in the Inspector. Clicking `Download Video` on Vercel exports & downloads a synced `.mp4`/`.webm` video straight to Downloads.
+7. **Zero-Base64 Vault Hygiene & Legacy Cleanup:**
+   - Deleted legacy `viral_studio/` and `viral_director/`. Large WAV/image blobs are stripped from `vault.json` and `localStorage` and cached via IndexedDB (`mediaCache.ts`) or R2.
 
 ---
 
-## 5. Remaining Architectural Gaps for Gemini Neon to Advise On
+## 4. Open Engineering Questions for Gemini Neon
 
-1. **Shared Cloud Persistence Without Extra Local Setup:**
-   - On Vercel, if `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` are not set in Vercel Env, `studio/api/index.mjs` uses `/tmp` + browser `localStorage` mirroring (`persistence: "ephemeral"`). That keeps one user's projects safe across refreshes/cold starts, **but does not share live edits between two separate browsers (you & your friend)** until a shared cloud DB (Neon Postgres / Upstash Redis) + object store (Cloudflare R2 or Google Drive OAuth/Service Account) is connected.
-2. **Cloud-Hosted FFmpeg + Remotion MP4 Worker:**
-   - Full `1080x1920` MP4 rendering (`renderer.py`) and unlimited `Edge-TTS` require FFmpeg + Chromium (`fern_studio/Dockerfile`), which exceed Vercel's 250MB serverless limit. Currently users either run `start_fern_studio.bat` + Cloudflare Tunnel (`Remote Full-Render Server URL`) or deploy `fern_studio/Dockerfile` externally. What is the lowest-maintenance free-tier deployment topology for the worker + shared queue?
-3. **`App.tsx` Modularization & Payload Splitting:**
-   - `studio/src/dashboard/App.tsx` (~1,700 lines) still orchestrates auth, sync, draft state, shortcuts, and page routing in one component, and `GET /api/vault` returns all series + manifests at once (including base64 `audioMixFile` if synthesized in Cloud Mode). How should we split `GET /api/workspace` vs `GET /api/series/{id}` and extract `useAuth`, `useWorkspaceSync`, and `useDraftEditor` hooks cleanly?
-4. **Legacy Studio Cleanup (`viral_studio/` & `viral_director/`):**
-   - `qa_auditor.py` is now copied inside `fern_studio/qa_auditor.py`. Confirm safe archival/removal of legacy `viral_studio/` and `viral_director/` directories to keep one source of truth.
+1. **Higher-Fidelity Animated Export Parity (`browserVideoExporter.ts` vs Remotion Lambda / Worker):**
+   - Right now `browserVideoExporter.ts` draws a fast real-time `720x1280` Canvas 2D approximation of `AnimatedStoryScene` + `AudioContext` + `MediaRecorder` in Cloud Mode, while Local Mode (`renderer.py`) renders full Chromium Remotion (`1080x1920`). Should we snapshot-render the exact `<AnimatedStoryScene />` SVG per frame into an offscreen Canvas + WebCodecs `VideoEncoder` / `mp4-muxer` (faster-than-realtime 1080p MP4 with zero real-time wait and 100% pixel parity with `<Player>`), OR deploy `fern_studio/Dockerfile` to Railway/Fly as the async render worker?
+2. **Production Activation of Shared Postgres + R2 (`db.mjs` & `mediaStore.mjs`):**
+   - `db.mjs` (Postgres) and `mediaStore.mjs` (R2) are coded and ready, but still fall back to `/tmp` + IndexedDB until `POSTGRES_URL` and `R2_*` env vars are provisioned on Vercel. What clean schema migrations, row-level locking, and R2 signed-upload flows do we need so two editors (`ShekRino` + friend) never lose media URLs or collide?
+3. **LLM Keyless / Quota-Resilient Story Variety & Multi-Provider Image Pipeline:**
+   - On Google AI Studio free keys (`0/0` image quota), both writer and image models frequently throttle. Recommend the cleanest free/low-cost fallback routing across Groq/OpenRouter/HuggingFace Inference/Pollinations so raster keyframes + 4-stage scripts scale smoothly for non-technical creators.
+4. **Richer 2D Character Choreography & Camera Language:**
+   - How should `writer.py` / `index.mjs` emit structured beat choreography metadata (`action: walk | kneel | gesture | point | hug | fight`, `cameraMove`, `shotScale`, `environmentState`) cleanly into `BeatSpec` so `AnimatedStoryScene` and Remotion `StageRouter` perform multi-actor blocking, props interactions, and continuous scene transitions like a true animated film?
 
 ---
 
-## 6. Suggested Prompt When Sharing This File with Gemini Neon
+## 5. Suggested Prompt When Sharing This File with Gemini Neon
 
-> *"Read `NEON_PROJECT_HANDOFF.md`. Act as a principal full-stack architect. Audit our updated dual-mode architecture (`studio/api/index.mjs` on Vercel + `fern_studio/` Python/Remotion engine). Give me: (1) the cleanest $0/free shared cloud persistence setup (Neon Postgres / Upstash + Drive/R2) so two collaborators see identical state on Vercel, (2) how to offload `audioMixFile` base64 payloads so `vault.json` stays tiny, and (3) a step-by-step refactor plan to split `App.tsx` and retire legacy `viral_studio/` without breaking any existing workflows."*
+> *"Read `NEON_PROJECT_HANDOFF.md`. Act as a principal graphics & full-stack systems architect. Audit our updated studio (`studio/src/fern/AnimatedStoryScene.tsx`, `browserVideoExporter.ts`, `storyArt.ts`, `studio/api/index.mjs`, `fern_studio/`). Give us concrete recommendations and code-level specs for: (1) replacing real-time `MediaRecorder` with fast WebCodecs/WebM-or-MP4 pixel-exact SVG frame encoding OR a clean Fly/Railway worker, (2) provisioning Neon Postgres + Cloudflare R2 with `db.mjs`/`mediaStore.mjs` cleanly for 2 collaborators, and (3) extending the Writer JSON schema with structured per-beat `choreography` actions (`walk`, `kneel`, `propUse`, `twoShotBlocking`) so every beat plays like a cohesive animated movie."*
