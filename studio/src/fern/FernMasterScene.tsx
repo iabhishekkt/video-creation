@@ -243,6 +243,8 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest; showSafe
             frame={frame}
             relFrame={rel}
             durFrames={dur}
+            isSpeaking={isWordSpokenNow}
+            speechAmp={speechAmp}
           />
         )}
 

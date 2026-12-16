@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import { AbsoluteFill, Easing, Img, interpolate, spring, useVideoConfig } from "remotion";
+import { AnimatedAtmosphereOverlay, AnimatedStoryScene } from "./AnimatedStoryScene";
 import { FERN_FONTS } from "./fonts";
 import { resolveFernAsset } from "./stageMeta";
-import { renderStorySceneSvg, svgToDataUrl } from "./storyArt";
 import { CameraMotion, FernEpisodeManifest, FernShotSpec } from "./types";
 
 const MOOD_GRADES: Record<string, { filter: string; bg: string; accent: string }> = {
@@ -71,14 +71,19 @@ export type StageRouterProps = {
   frame: number;
   relFrame: number;
   durFrames: number;
+  isSpeaking?: boolean;
+  speechAmp?: number;
 };
 
 export const StageRouter: React.FC<StageRouterProps> = ({
   shot,
   manifest,
   resolvedIdx,
+  frame,
   relFrame,
   durFrames,
+  isSpeaking = false,
+  speechAmp = 0,
 }) => {
   const { fps } = useVideoConfig();
   const [brokenSceneUrl, setBrokenSceneUrl] = useState<string>("");
@@ -88,13 +93,18 @@ export const StageRouter: React.FC<StageRouterProps> = ({
   const rawMode = shot.visualMode || "ai_scene";
   const mode = rawMode === "generated_scene" ? "ai_scene" : rawMode === "3d_stage" ? "legacy_2d" : rawMode;
   const motionTransform = getCameraMotionTransform(shot.cameraMotion, progress, relFrame);
-  const sceneImgOk = Boolean(shot.sceneAssetUrl && brokenSceneUrl !== shot.sceneAssetUrl);
+  const rawUrl = shot.sceneAssetUrl || "";
+  const isSvgVectorAsset =
+    !rawUrl ||
+    /\.svg(\?|$)/i.test(rawUrl) ||
+    rawUrl.startsWith("data:image/svg+xml");
+  const useLiveRasterImg = Boolean(rawUrl && !isSvgVectorAsset && brokenSceneUrl !== rawUrl);
 
   const prevShot = resolvedIdx > 0 ? manifest.shots?.[resolvedIdx - 1] : null;
   const shotGroupChanged = Boolean(prevShot && prevShot.shotGroupId !== shot.shotGroupId);
   const crossfadeOpacity =
-    shotGroupChanged && relFrame < 6
-      ? interpolate(relFrame, [0, 6], [0.18, 1], { extrapolateRight: "clamp" })
+    shotGroupChanged && relFrame < 3
+      ? interpolate(relFrame, [0, 3], [0.9, 1], { extrapolateRight: "clamp" })
       : 1;
 
   const cardPop = spring({
@@ -105,54 +115,41 @@ export const StageRouter: React.FC<StageRouterProps> = ({
 
   const overlay = shot.overlayData || {};
   const artBible = manifest.worldStyleBible;
-
-  const fallbackSceneUrl = useMemo(() => {
-    if (sceneImgOk || mode !== "ai_scene") return "";
-    const castMap = manifest.cast || {};
-    const cids =
-      shot.presentCastIds && shot.presentCastIds.length > 0
-        ? shot.presentCastIds
-        : shot.speakerCastId && castMap[shot.speakerCastId]
-          ? [shot.speakerCastId]
-          : Object.keys(castMap).filter((k) => k !== "subject_01").slice(0, 2);
-    const presentCast = cids.map((id) => castMap[id]).filter(Boolean);
-    const svg = renderStorySceneSvg({
-      directive: shot.sceneDirective || shot.scenePrompt || "",
-      backdrop: shot.worldBackdrop || artBible?.environmentArchetype || "",
-      moodGrade: shot.moodGrade || shot.mood || "mythic_gold",
-      bible: artBible,
-      presentCast,
-      shotIndex: resolvedIdx,
-      framing: shot.framing || "medium",
-    });
-    return svgToDataUrl(svg);
-  }, [sceneImgOk, mode, manifest.cast, shot, artBible, resolvedIdx]);
+  const isGoldMood =
+    (shot.moodGrade || shot.mood || "").includes("gold") ||
+    (shot.moodGrade || "").includes("myth") ||
+    /kurukshetra|vedic|gita|myth|gold|temple/i.test(`${artBible?.artDirection || ""} ${shot.sceneDirective || ""}`);
+  const isCrimsonMood = (shot.moodGrade || shot.mood || "").includes("crimson");
 
   return (
     <AbsoluteFill style={{ filter: gradeSpec.filter, background: gradeSpec.bg }}>
-      {/* STORY-MOULDED AI SCENE */}
+      {/* STORY-MOULDED ANIMATED SCENE */}
       {mode === "ai_scene" && (
         <AbsoluteFill style={{ overflow: "hidden", opacity: crossfadeOpacity }}>
-          {sceneImgOk ? (
-            <Img
-              src={resolveFernAsset(shot.sceneAssetUrl!)}
-              onError={() => setBrokenSceneUrl(shot.sceneAssetUrl || "")}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                transform: motionTransform,
-              }}
-            />
+          {useLiveRasterImg ? (
+            <>
+              <Img
+                src={resolveFernAsset(rawUrl)}
+                onError={() => setBrokenSceneUrl(rawUrl)}
+                style={{
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                  transform: motionTransform,
+                }}
+              />
+              <AnimatedAtmosphereOverlay frame={frame} isGoldMythic={isGoldMood} isCrimson={isCrimsonMood} />
+            </>
           ) : (
-            <Img
-              src={fallbackSceneUrl}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-                transform: motionTransform,
-              }}
+            <AnimatedStoryScene
+              shot={shot}
+              manifest={manifest}
+              resolvedIdx={resolvedIdx}
+              frame={frame}
+              relFrame={relFrame}
+              durFrames={durFrames}
+              isSpeaking={isSpeaking}
+              speechAmp={speechAmp}
             />
           )}
 
