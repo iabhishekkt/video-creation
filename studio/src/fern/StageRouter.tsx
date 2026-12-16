@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { AbsoluteFill, Easing, Img, interpolate, spring, useVideoConfig } from "remotion";
 import { FERN_FONTS } from "./fonts";
 import { resolveFernAsset } from "./stageMeta";
+import { renderStorySceneSvg, svgToDataUrl } from "./storyArt";
 import { CameraMotion, FernEpisodeManifest, FernShotSpec } from "./types";
 
 const MOOD_GRADES: Record<string, { filter: string; bg: string; accent: string }> = {
@@ -105,6 +106,28 @@ export const StageRouter: React.FC<StageRouterProps> = ({
   const overlay = shot.overlayData || {};
   const artBible = manifest.worldStyleBible;
 
+  const fallbackSceneUrl = useMemo(() => {
+    if (sceneImgOk || mode !== "ai_scene") return "";
+    const castMap = manifest.cast || {};
+    const cids =
+      shot.presentCastIds && shot.presentCastIds.length > 0
+        ? shot.presentCastIds
+        : shot.speakerCastId && castMap[shot.speakerCastId]
+          ? [shot.speakerCastId]
+          : Object.keys(castMap).filter((k) => k !== "subject_01").slice(0, 2);
+    const presentCast = cids.map((id) => castMap[id]).filter(Boolean);
+    const svg = renderStorySceneSvg({
+      directive: shot.sceneDirective || shot.scenePrompt || "",
+      backdrop: shot.worldBackdrop || artBible?.environmentArchetype || "",
+      moodGrade: shot.moodGrade || shot.mood || "mythic_gold",
+      bible: artBible,
+      presentCast,
+      shotIndex: resolvedIdx,
+      framing: shot.framing || "medium",
+    });
+    return svgToDataUrl(svg);
+  }, [sceneImgOk, mode, manifest.cast, shot, artBible, resolvedIdx]);
+
   return (
     <AbsoluteFill style={{ filter: gradeSpec.filter, background: gradeSpec.bg }}>
       {/* STORY-MOULDED AI SCENE */}
@@ -122,66 +145,15 @@ export const StageRouter: React.FC<StageRouterProps> = ({
               }}
             />
           ) : (
-            <AbsoluteFill
+            <Img
+              src={fallbackSceneUrl}
               style={{
-                justifyContent: "center",
-                alignItems: "center",
-                padding: "200px 96px 420px",
-                background: "radial-gradient(circle at 50% 40%, #141720 0%, #06070a 86%)",
+                width: "100%",
+                height: "100%",
+                objectFit: "cover",
+                transform: motionTransform,
               }}
-            >
-              <div
-                style={{
-                  maxWidth: 780,
-                  width: "100%",
-                  border: "1.5px solid rgba(255,255,255,0.14)",
-                  backgroundColor: "rgba(12,15,24,0.86)",
-                  borderRadius: 20,
-                  padding: "38px 36px",
-                  textAlign: "center",
-                  boxShadow: "0 24px 60px rgba(0,0,0,0.65)",
-                  display: "flex",
-                  flexDirection: "column",
-                  gap: 14,
-                }}
-              >
-                <span
-                  style={{
-                    fontFamily: FERN_FONTS.mono,
-                    fontSize: 17,
-                    fontWeight: 700,
-                    letterSpacing: "0.14em",
-                    color: gradeSpec.accent,
-                    textTransform: "uppercase",
-                  }}
-                >
-                  {shot.shotGroupId ? `${shot.shotGroupId.toUpperCase()} · ` : ""}STORY SCENE PENDING
-                </span>
-                <div
-                  style={{
-                    fontFamily: FERN_FONTS.display,
-                    fontSize: 42,
-                    fontWeight: 800,
-                    lineHeight: 1.15,
-                    color: "#f8fafc",
-                  }}
-                >
-                  Approve cast &amp; click Generate Scenes
-                </div>
-                {(shot.sceneDirective || shot.scenePrompt || artBible?.artDirection) && (
-                  <div
-                    style={{
-                      fontFamily: FERN_FONTS.sans,
-                      fontSize: 22,
-                      lineHeight: 1.4,
-                      color: "#94a3b8",
-                    }}
-                  >
-                    {shot.sceneDirective || shot.scenePrompt || artBible?.artDirection}
-                  </div>
-                )}
-              </div>
-            </AbsoluteFill>
+            />
           )}
 
           {/* Soft cinematic vignette for HUD & caption legibility */}

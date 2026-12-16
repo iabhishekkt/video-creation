@@ -14,6 +14,11 @@ import {
   dbPushHistory,
   hasDatabase,
 } from "./db.mjs";
+import {
+  buildCharacterPortraitSvgBuffer,
+  buildStorySceneSvgBuffer,
+  inferCharacterVisuals,
+} from "./story_art.mjs";
 
 const SESSION_COOKIE = "rinoshek_session";
 const KEYS_COOKIE = "rinoshek_user_keys";
@@ -1665,9 +1670,18 @@ export default async function handler(req, res) {
       const rawCastList = Array.isArray(gen.castBlueprints) && gen.castBlueprints.length > 0 ? gen.castBlueprints : gen.dynamicCast;
       if (Array.isArray(rawCastList) && rawCastList.length > 0) {
         const prevCast = ser.cast || {};
-        const hasOnlyPlaceholder =
-          Object.keys(prevCast).length <= 1 && Boolean(prevCast.subject_01) && !rawCastList.some((c) => c?.id === "subject_01");
-        ser.cast = hasOnlyPlaceholder ? {} : { ...prevCast };
+        const incomingIds = new Set(rawCastList.map((c) => slugId(c?.id || c?.name, "cast")));
+        const shouldPruneStarter = !incomingIds.has("subject_01") && !rawCastList.some((c) => c?.id === "subject_01");
+        ser.cast = {};
+        if (!shouldPruneStarter) {
+          Object.assign(ser.cast, prevCast);
+        } else {
+          for (const [k, val] of Object.entries(prevCast)) {
+            if (k !== "subject_01" && !/subject\s*01/i.test(val?.name || "")) {
+              ser.cast[k] = val;
+            }
+          }
+        }
         rawCastList.slice(0, 4).forEach((dc, ci) => {
           if (!dc || !dc.name) return;
           const cid = slugId(dc.id || dc.name, "cast");
@@ -1683,6 +1697,15 @@ export default async function handler(req, res) {
               .filter(Boolean)
               .join("; ") ||
             String(dc.baseAppearance || prev.baseAppearance || "").slice(0, 260);
+          const inferred = inferCharacterVisuals({
+            name: dc.name,
+            role: dc.role || prev.role,
+            archetype: dc.archetype || prev.archetype,
+            physicalTraits,
+            signatureAttire,
+            iconicMarkers,
+            baseAppearance: combinedBase,
+          }, ci);
           ser.cast[cid] = {
             id: cid,
             name: String(dc.name).slice(0, 32),
@@ -1695,12 +1718,12 @@ export default async function handler(req, res) {
             customPromptNotes: prev.customPromptNotes || String(dc.customPrompt || "").slice(0, 240),
             approvalStatus: prev.approvalStatus === "approved" || prev.lockedReference ? "approved" : "pending",
             lockedReference: Boolean(prev.lockedReference || prev.approvalStatus === "approved"),
-            coatColor: /^#[0-9a-f]{6}$/i.test(String(dc.coatColor || "")) ? dc.coatColor : prev.coatColor || pal.coat,
+            coatColor: /^#[0-9a-f]{6}$/i.test(String(dc.coatColor || "")) ? dc.coatColor : prev.coatColor || inferred.garmentPrimary || pal.coat,
             trouserColor: prev.trouserColor || pal.trouser,
-            skinTone: prev.skinTone || pal.skin,
-            accentColor: prev.accentColor || pal.accent,
+            skinTone: prev.skinTone && prev.skinTone !== "#e2b698" ? prev.skinTone : inferred.skinBase || pal.skin,
+            accentColor: prev.accentColor || inferred.accentColor || pal.accent,
             hairStyle: prev.hairStyle || dc.hairStyle || pal.hair,
-            eyewear: prev.eyewear || dc.eyewear || pal.eye,
+            eyewear: prev.eyewear || dc.eyewear || inferred.eyewear || pal.eye,
             outfitStyle: prev.outfitStyle || dc.outfitStyle || pal.outfit,
             faceStyle: prev.faceStyle || "minimal_eyes",
             headgear: prev.headgear || "none",
@@ -1973,8 +1996,19 @@ export default async function handler(req, res) {
       sonia: "Kore",
     };
 
-    function getActingStyleForMood(mood) {
+    function getActingStyleForMood(mood, bible = null, roleName = "") {
       const m = String(mood || "").toLowerCase();
+      const art = `${bible?.artDirection || ""} ${bible?.environmentArchetype || ""}`.toLowerCase();
+      const r = String(roleName || "").toLowerCase();
+      if (/krishna/.test(r)) {
+        return "Calm, radiant ancient divine wisdom, warm resonant baritone poise with gentle loving gravity";
+      }
+      if (/arjuna/.test(r)) {
+        return "Earnest emotional royal warrior, conflicted intensity filled with urgent human vulnerability";
+      }
+      if (m.includes("myth") || /kurukshetra|vedic|gita|epic|temple|myth/.test(art)) {
+        return "Rich cinematic epic storyteller, deep warm gravitas, dramatic awe and measured poetic rhythm";
+      }
       if (m.includes("crimson") || m.includes("alert")) {
         return "Deep, gravelly intense late-night thriller storytelling with urgent dramatic tension and crisp pacing";
       }
@@ -2033,7 +2067,6 @@ export default async function handler(req, res) {
       const stylePrompt = actingStyle || getActingStyleForMood("cold_cyan");
       let lastErr = "Gemini TTS failed";
       for (const ttsModel of GEMINI_TTS_MODELS) {
-        // Gemini 3.8 TTS supports controllable speech_metadata.style over /v1beta/interactions without speaking directions aloud
         if (ttsModel.startsWith("gemini-3.8")) {
           try {
             const interResp = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
@@ -2086,7 +2119,7 @@ export default async function handler(req, res) {
           }
         }
 
-        // Standard generateContent fallback (strictly verbatim text — never stage directions)
+        // Standard generateContent fallback (strictly verbatim text — never spoken stage directions)
         try {
           const resp = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(ttsModel)}:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
@@ -2122,6 +2155,176 @@ export default async function handler(req, res) {
         }
       }
       throw new Error(lastErr);
+    }
+
+    async function synthEpisodeMultiSpeakerPcm(beats, castMap, bible) {
+      if (!keys.GEMINI_API_KEY) throw new Error("GEMINI_KEY_MISSING");
+      const contentItems = [];
+      const speakerVoiceMap = new Map();
+
+      for (let i = 0; i < beats.length; i += 1) {
+        const b = beats[i] || {};
+        const txt = sanitizeTtsTranscript(b.narration);
+        if (!txt) continue;
+        const cid = b.speakerCastId || "";
+        const cDef = castMap?.[cid];
+        const rawVoiceKey = String(b.voice || cDef?.voice || "andrew").toLowerCase();
+        const gemVoice = GEMINI_VOICE_MAP[rawVoiceKey] || (speakerVoiceMap.size === 1 ? "Algenib" : "Charon");
+        const spName = String(cDef?.name || (cid && cid !== "narrator" ? cid : "Narrator"))
+          .replace(/[^a-zA-Z0-9_ -]/g, "")
+          .trim() || "Narrator";
+        if (!speakerVoiceMap.has(spName)) {
+          if (speakerVoiceMap.size < 2) {
+            speakerVoiceMap.set(spName, gemVoice);
+          }
+        }
+        const assignedSpeaker = speakerVoiceMap.has(spName)
+          ? spName
+          : Array.from(speakerVoiceMap.keys())[speakerVoiceMap.size - 1] || "Narrator";
+        contentItems.push({
+          type: "text",
+          text: txt,
+          annotations: [
+            {
+              type: "speech_metadata",
+              speaker: assignedSpeaker,
+              style: getActingStyleForMood(b.moodGrade || b.mood || bible?.colorPalette, bible, assignedSpeaker),
+            },
+          ],
+        });
+      }
+
+      if (speakerVoiceMap.size >= 2 && contentItems.length > 0) {
+        const speakersArr = Array.from(speakerVoiceMap.entries()).map(([speaker, voice]) => ({ speaker, voice }));
+        for (const ttsModel of GEMINI_TTS_MODELS.filter((m) => m.startsWith("gemini-3.8"))) {
+          try {
+            const interResp = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": keys.GEMINI_API_KEY,
+              },
+              body: JSON.stringify({
+                model: ttsModel,
+                input: [{ type: "user_input", content: contentItems }],
+                response_format: { type: "audio" },
+                generation_config: { speech_config: { speakers: speakersArr } },
+              }),
+              signal: AbortSignal.timeout(48000),
+            });
+            if (interResp.ok) {
+              const idata = await interResp.json();
+              const stepAudio = (idata?.steps || [])
+                .filter((s) => s?.type === "model_output")
+                .flatMap((s) => s?.content || [])
+                .filter((c) => c?.type === "audio" && c?.data)
+                .pop();
+              const b64 = idata?.output_audio?.data || stepAudio?.data;
+              if (b64) {
+                const rawBuf = Buffer.from(b64, "base64");
+                const decoded = decodeAudioBytesToPcm(rawBuf, stepAudio?.mime_type || "audio/wav");
+                return { ...decoded, model: `${ttsModel}:multi` };
+              }
+            }
+          } catch {
+            // fall through to single-voice expressively styled path
+          }
+        }
+      }
+
+      const leadBeat = beats[0] || {};
+      const fullScript = beats.map((b) => sanitizeTtsTranscript(b.narration)).filter(Boolean).join("\n\n");
+      return synthGeminiBeatPcm(
+        fullScript,
+        leadBeat?.voice || castMap?.[leadBeat?.speakerCastId]?.voice || "andrew",
+        getActingStyleForMood(leadBeat?.moodGrade || leadBeat?.mood || "", bible, castMap?.[leadBeat?.speakerCastId]?.name || "")
+      );
+    }
+
+    function mixScoreAndSfxIntoPcm(voicePcm, sampleRate, shots, beats, bible) {
+      const totalSamples = Math.floor(voicePcm.length / 2);
+      if (totalSamples < 4000) return voicePcm;
+      const out = Buffer.alloc(totalSamples * 2);
+      const artText = `${bible?.artDirection || ""} ${bible?.environmentArchetype || ""} ${shots[0]?.moodGrade || ""}`.toLowerCase();
+      const isMythic = /kurukshetra|vedic|gita|myth|gold|temple|palace|krishna/.test(artText);
+
+      // Compute smooth speech envelope follower for clean musical ducking under dialogue
+      const envArr = new Float32Array(totalSamples);
+      let env = 0;
+      const relCoeff = Math.exp(-1 / (sampleRate * 0.14));
+      for (let i = 0; i < totalSamples; i += 1) {
+        const sAbs = Math.abs(voicePcm.readInt16LE(i * 2)) / 32768;
+        env = sAbs > env ? 0.15 * sAbs + 0.85 * env : env * relCoeff;
+        envArr[i] = env;
+      }
+
+      // Pre-compute beat transition SFX triggers (66ms lead before each cut)
+      const sfxEvents = [];
+      for (let bi = 0; bi < (shots || []).length; bi += 1) {
+        const sh = shots[bi];
+        const b = beats[bi] || {};
+        const trig = String(b.sfxTrigger || sh.sfxTrigger || "shutter").toLowerCase();
+        if (trig === "none") continue;
+        const cutSec = Math.max(0, (sh.startFrame || 0) / 30 - (bi === 0 ? 0 : 0.066));
+        const startIdx = Math.max(0, Math.min(totalSamples - 1, Math.round(cutSec * sampleRate)));
+        const kind =
+          trig.includes("sub") || trig.includes("thud") || trig.includes("whoosh")
+            ? "sub_drop"
+            : trig.includes("chime") || trig.includes("ping") || isMythic
+              ? "chime"
+              : "click";
+        sfxEvents.push({ startIdx, len: Math.round(sampleRate * (kind === "sub_drop" ? 0.28 : 0.16)), kind });
+      }
+
+      // Root drone frequencies tuned to mood (Mythic Vedic C2+G2+G3 tanpura fifths vs Noir A1+E2 bass hum)
+      const fRoot = isMythic ? 65.41 : 55.0;
+      const fFifth = isMythic ? 98.0 : 82.41;
+      const fHigh = isMythic ? 196.0 : 164.81;
+
+      const sfxBuf = new Float32Array(totalSamples);
+      for (const ev of sfxEvents) {
+        for (let k = 0; k < ev.len && ev.startIdx + k < totalSamples; k += 1) {
+          const t = k / sampleRate;
+          const u = k / ev.len;
+          const fadeIn = Math.min(1, k / (sampleRate * 0.008));
+          const decay = Math.pow(1 - u, 2.2);
+          let val = 0;
+          if (ev.kind === "sub_drop") {
+            const freq = 108 - 72 * u;
+            val = Math.sin(2 * Math.PI * freq * t) * 0.16;
+          } else if (ev.kind === "chime") {
+            val = (Math.sin(2 * Math.PI * 523.25 * t) * 0.65 + Math.sin(2 * Math.PI * 783.99 * t) * 0.35) * 0.095;
+          } else {
+            val = Math.sin(2 * Math.PI * 1240 * t) * Math.exp(-t * 48) * 0.11;
+          }
+          sfxBuf[ev.startIdx + k] += val * fadeIn * decay;
+        }
+      }
+
+      const fadeOutLen = Math.min(Math.round(sampleRate * 0.6), totalSamples);
+      for (let i = 0; i < totalSamples; i += 1) {
+        const t = i / sampleRate;
+        const speech = voicePcm.readInt16LE(i * 2) / 32768;
+        const duck = 1.0 - Math.min(0.62, envArr[i] * 4.5);
+        const swell = 0.78 + 0.22 * Math.sin(2 * Math.PI * 0.16 * t);
+        const tailFade = i > totalSamples - fadeOutLen ? (totalSamples - i) / fadeOutLen : 1;
+        const introFade = Math.min(1, i / (sampleRate * 0.25));
+        const drone =
+          (Math.sin(2 * Math.PI * fRoot * t) * 0.52 +
+            Math.sin(2 * Math.PI * fFifth * t) * 0.32 +
+            Math.sin(2 * Math.PI * fHigh * t) * (isMythic ? 0.16 : 0.09)) *
+          0.095 *
+          duck *
+          swell *
+          tailFade *
+          introFade;
+
+        const mixed = speech * 1.12 + drone + sfxBuf[i];
+        // Clean soft-knee limiter so peaks stay warm and broadcast-safe
+        const limited = Math.abs(mixed) > 0.88 ? Math.sign(mixed) * (0.88 + 0.11 * Math.tanh((Math.abs(mixed) - 0.88) / 0.12)) : mixed;
+        out.writeInt16LE(Math.max(-32767, Math.min(32767, Math.round(limited * 32767))), i * 2);
+      }
+      return out;
     }
 
     function encodeWavFromPcm(pcmBuf, sampleRate = 24000) {
@@ -2241,34 +2444,24 @@ export default async function handler(req, res) {
       const beats = draft.beats || [];
       if (beats.length === 0) return sendError(res, 400, "NO_BEATS", "Add at least one beat before syncing audio.");
 
-      // 1-call verbatim TTS across entire episode (1 RPM / 1 RPD), then Groq Whisper word-level alignment.
-      const leadBeat = beats[0];
-      const fullScript = beats
-        .map((b) => sanitizeTtsTranscript(b.narration))
-        .filter(Boolean)
-        .join("\n\n");
-      const { pcm: singlePcm, sampleRate: ttsSampleRate, model: usedTtsModel } = await synthGeminiBeatPcm(
-        fullScript,
-        leadBeat?.voice || ser.cast?.[leadBeat?.speakerCastId]?.voice || "andrew",
-        getActingStyleForMood(leadBeat?.moodGrade || leadBeat?.mood || ser.defaultMood)
+      // Multi-speaker 1-call expressive TTS across episode (1 RPM / 1 RPD), Groq Whisper alignment, then cinema score + SFX mix.
+      const bible = ser.worldStyleBible || draft.worldStyleBible || {};
+      const { pcm: singlePcm, sampleRate: ttsSampleRate, model: usedTtsModel } = await synthEpisodeMultiSpeakerPcm(
+        beats,
+        ser.cast || {},
+        bible
       );
 
-      let combinedPcm = singlePcm;
+      let speechPcm = singlePcm;
       let outRate = ttsSampleRate || 24000;
-      const rawTotalSpeechSec = Math.max(0.8, combinedPcm.length / (outRate * 2));
-      if (combinedPcm.length > 2200000) {
-        combinedPcm = downsamplePcmHalf(combinedPcm);
+      const rawTotalSpeechSec = Math.max(0.8, speechPcm.length / (outRate * 2));
+      if (speechPcm.length > 2200000) {
+        speechPcm = downsamplePcmHalf(speechPcm);
         outRate = Math.max(8000, Math.round(outRate / 2));
       }
-      const wavBuf = encodeWavFromPcm(combinedPcm, outRate);
-      const peaks = computeWaveformPeaks(combinedPcm, 140);
-
-      // Run Groq Whisper word alignment + R2/media upload concurrently
-      const mediaKey = `audio/${draft.episodeId}_${crypto.randomBytes(3).toString("hex")}.wav`;
-      const [whisperRes, uploadedAudioUrl] = await Promise.all([
-        alignWavWithGroqWhisper(wavBuf, keys.GROQ_API_KEY),
-        uploadMediaObject(mediaKey, wavBuf, "audio/wav"),
-      ]);
+      const rawSpeechWav = encodeWavFromPcm(speechPcm, outRate);
+      // Run Groq Whisper word alignment on clean dry speech before mixing score bed & SFX
+      const whisperRes = await alignWavWithGroqWhisper(rawSpeechWav, keys.GROQ_API_KEY);
 
       const fps = 30;
       const totalSpeechSec = rawTotalSpeechSec;
@@ -2404,6 +2597,18 @@ export default async function handler(req, res) {
       const totalFrames = shots.length > 0 ? Math.max(90, Math.round(totalSpeechSec * fps), shots[shots.length - 1].endFrame) : 180;
       if (shots.length > 0) shots[shots.length - 1].endFrame = totalFrames;
 
+      // Mix procedural ambient score bed + beat-cut transition SFX into speech PCM, then upload
+      let finalPcm = speechPcm;
+      try {
+        finalPcm = mixScoreAndSfxIntoPcm(speechPcm, outRate, shots, beats, bible);
+      } catch {
+        finalPcm = speechPcm;
+      }
+      const wavBuf = encodeWavFromPcm(finalPcm, outRate);
+      const peaks = computeWaveformPeaks(finalPcm, 140);
+      const mediaKey = `audio/${draft.episodeId}_${crypto.randomBytes(3).toString("hex")}.wav`;
+      const uploadedAudioUrl = await uploadMediaObject(mediaKey, wavBuf, "audio/wav");
+
       const pages = [];
       let cur = [];
       for (let i = 0; i < words.length; i += 1) {
@@ -2514,8 +2719,9 @@ export default async function handler(req, res) {
         const relKey = decodeURIComponent(raw.slice("/api/media/".length).split("?")[0]);
         const tmpFile = path.join(os.tmpdir(), "rinoshek_media", relKey.replace(/^\/+/, ""));
         if (fs.existsSync(tmpFile)) {
-          const buf = fs.readFileSync(tmpFile);
           const ext = path.extname(tmpFile).toLowerCase();
+          if (ext === ".svg") return null;
+          const buf = fs.readFileSync(tmpFile);
           const mimeType = ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "image/png";
           return { inlineData: { mimeType, data: buf.toString("base64") } };
         }
@@ -2524,8 +2730,9 @@ export default async function handler(req, res) {
         try {
           const r = await fetch(raw, { signal: AbortSignal.timeout(10000) });
           if (r.ok) {
-            const arr = Buffer.from(await r.arrayBuffer());
             const mimeType = (r.headers.get("content-type") || "image/png").split(";")[0];
+            if (mimeType.includes("svg")) return null;
+            const arr = Buffer.from(await r.arrayBuffer());
             return { inlineData: { mimeType, data: arr.toString("base64") } };
           }
         } catch {
@@ -2536,6 +2743,7 @@ export default async function handler(req, res) {
     }
 
     async function callGeminiImageGen(promptText, referenceList = []) {
+      if (!keys.GEMINI_API_KEY) throw new Error("GEMINI_KEY_MISSING");
       let lastErr = "Image generation failed";
       const refs = Array.isArray(referenceList) ? referenceList : [referenceList];
       const parts = [];
@@ -2545,38 +2753,47 @@ export default async function handler(req, res) {
       }
       parts.push({ text: promptText });
       for (const imgModel of GEMINI_IMAGE_MODELS) {
-        try {
-          const resp = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imgModel)}:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts }],
-                generationConfig: { responseModalities: ["IMAGE"] },
-              }),
-              signal: AbortSignal.timeout(35000),
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          try {
+            const resp = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imgModel)}:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  contents: [{ parts }],
+                  generationConfig: { responseModalities: ["IMAGE"] },
+                }),
+                signal: AbortSignal.timeout(28000),
+              }
+            );
+            if (!resp.ok) {
+              const errBody = await resp.text().catch(() => "");
+              lastErr = `${imgModel}:HTTP_${resp.status}`;
+              LAST_MODEL_FALLBACKS.push(lastErr);
+              // Retry once only if transient 429/503 AND quota isn't hardcoded to 0
+              if ((resp.status === 429 || resp.status === 503) && attempt === 0 && !/limit:\s*0\b/i.test(errBody)) {
+                await new Promise((r) => setTimeout(r, 1400));
+                continue;
+              }
+              break;
             }
-          );
-          if (!resp.ok) {
-            lastErr = `${imgModel}:HTTP_${resp.status}`;
-            LAST_MODEL_FALLBACKS.push(lastErr);
-            continue;
+            const d = await resp.json();
+            const outParts = d?.candidates?.[0]?.content?.parts || [];
+            const imgPart = outParts.find((p) => p?.inlineData?.data);
+            if (!imgPart) {
+              lastErr = `${imgModel}:no_image`;
+              break;
+            }
+            return {
+              buf: Buffer.from(imgPart.inlineData.data, "base64"),
+              mime: imgPart.inlineData.mimeType || "image/png",
+              model: imgModel,
+            };
+          } catch (e) {
+            lastErr = `${imgModel}:${e?.message || "err"}`;
+            break;
           }
-          const d = await resp.json();
-          const outParts = d?.candidates?.[0]?.content?.parts || [];
-          const imgPart = outParts.find((p) => p?.inlineData?.data);
-          if (!imgPart) {
-            lastErr = `${imgModel}:no_image`;
-            continue;
-          }
-          return {
-            buf: Buffer.from(imgPart.inlineData.data, "base64"),
-            mime: imgPart.inlineData.mimeType || "image/png",
-            model: imgModel,
-          };
-        } catch (e) {
-          lastErr = `${imgModel}:${e?.message || "err"}`;
         }
       }
       throw new Error(lastErr);
@@ -2607,10 +2824,6 @@ export default async function handler(req, res) {
         return sendJson(res, 200, { ok: true, vault: await loadVault(seriesId), character: cur });
       }
 
-      if (!keys.GEMINI_API_KEY) {
-        return sendError(res, 400, "GEMINI_KEY_MISSING", "Add your Gemini API key in API Keys to generate or refine character sheets.");
-      }
-
       const nextChar = {
         ...cur,
         ...(body.patch && typeof body.patch === "object" ? body.patch : {}),
@@ -2633,8 +2846,16 @@ export default async function handler(req, res) {
           : `Vertical 9:16 stylized character portrait sheet, centered framing, story-authentic atmosphere behind, ZERO embedded text or labels. Art Direction: ${artDir}. ${formatCastVisualAnchor(nextChar)}.${neg}`;
 
       const refInputs = op === "refine" ? [body.referenceDataUrl || nextChar.referenceImageUrl || ""] : [];
-      const out = await callGeminiImageGen(promptText, refInputs);
-      const ext = out.mime.includes("jpeg") ? "jpg" : "png";
+      let out;
+      try {
+        out = await callGeminiImageGen(promptText, refInputs);
+      } catch (imgErr) {
+        LAST_MODEL_FALLBACKS.push(`cast_art_fallback:${imgErr?.message || "429"}`);
+        const svgOut = buildCharacterPortraitSvgBuffer(nextChar, Object.keys(ser.cast).indexOf(castId), bible);
+        out = { ...svgOut, model: "Story Art Vectors (Gemini 429 fallback)" };
+      }
+
+      const ext = out.mime.includes("svg") ? "svg" : out.mime.includes("jpeg") ? "jpg" : "png";
       const url = await uploadMediaObject(`cast/${ser.id}_${castId}_${Date.now()}.${ext}`, out.buf, out.mime);
       nextChar.referenceImageUrl = url;
       nextChar.approvalStatus = "pending";
@@ -2662,9 +2883,6 @@ export default async function handler(req, res) {
       const accountId = decodeURIComponent(genScenesMatch[1]);
       const seriesId = decodeURIComponent(genScenesMatch[2]);
       const body = await readJsonBody(req).catch(() => ({}));
-      if (!keys.GEMINI_API_KEY) {
-        return sendError(res, 400, "GEMINI_KEY_MISSING", "Add your Gemini API key in API Keys to generate 9:16 story scenes.");
-      }
       const v = await loadVault(seriesId);
       const { ser } = await ensureSeriesFromContext(v, accountId, seriesId, body.seriesContext);
       if (!ser || !ser.activeDraft) return sendError(res, 404, "NOT_FOUND", `Series not found: ${seriesId}`);
@@ -2711,16 +2929,22 @@ export default async function handler(req, res) {
         const b = targetBeats[i];
         const sg = b.shotGroupId || `sg_${i + 1}`;
         if (groupMap.has(sg)) continue;
-        const cids = (b.presentCastIds || []).filter((cid) => castMap[cid]);
-        const castDescs = cids.map((cid) => formatCastVisualAnchor(castMap[cid])).filter(Boolean).join("; ");
-        const refs = cids
-          .map((cid) => clientRefMap[cid] || castMap[cid]?.referenceImageUrl || "")
-          .filter(Boolean);
+        const cids = (b.presentCastIds || (b.speakerCastId ? [b.speakerCastId] : [])).filter((cid) => castMap[cid]);
+        const fallbackCids = cids.length > 0 ? cids : Object.keys(castMap).filter((cid) => cid !== "subject_01").slice(0, 2);
+        const presentCast = fallbackCids.map((cid) => castMap[cid]).filter(Boolean);
+        const castDescs = presentCast.map((c) => formatCastVisualAnchor(c)).filter(Boolean).join("; ");
+        const refs = fallbackCids.map((cid) => clientRefMap[cid] || castMap[cid]?.referenceImageUrl || "").filter(Boolean);
         const envText = b.worldBackdrop || envFallback || "story-authentic setting";
         const directive = b.sceneDirective || b.scenePrompt || b.narration;
         groupMap.set(sg, {
           prompt: `Vertical 9:16 story keyframe, ZERO embedded text or captions, leave clean dark uncluttered space in bottom 22% for subtitles. Art Direction: ${artDir}.${paletteLine} Environment: ${envText}. Scene Directive: ${directive}. Characters matching attached reference portraits: ${castDescs || "focused story scene"}. Mood: ${b.moodGrade || "noir_cyan"}.${negLine}`,
           refs,
+          directive,
+          backdrop: envText,
+          moodGrade: b.moodGrade || "mythic_gold",
+          framing: b.framing || "medium",
+          presentCast,
+          shotIndex: i,
         });
       }
 
@@ -2728,28 +2952,48 @@ export default async function handler(req, res) {
       const urlByGroup = new Map();
       const inlineImages = {};
       let usedModel = GEMINI_IMAGE_MODELS[0];
-      const partialErrors = [];
+      let geminiQuotaExhausted = !keys.GEMINI_API_KEY;
+      let fallbackCount = 0;
 
-      for (let i = 0; i < entries.length; i += 3) {
-        const chunk = entries.slice(i, i + 3);
-        const settled = await Promise.allSettled(
-          chunk.map(async ([sg, info]) => {
-            const out = await callGeminiImageGen(info.prompt, info.refs);
+      // Paced sequential Gemini calls when quota is available; seamless Story Art Vectors when 429/0-RPM hits
+      for (let i = 0; i < entries.length; i += 1) {
+        const [sg, info] = entries[i];
+        let out = null;
+        if (!geminiQuotaExhausted) {
+          try {
+            out = await callGeminiImageGen(info.prompt, info.refs);
             usedModel = out.model;
-            const ext = out.mime.includes("jpeg") ? "jpg" : "png";
-            const url = await uploadMediaObject(
-              `scenes/${ser.id}_ep${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`,
-              out.buf,
-              out.mime
-            );
-            if (!hasR2Config()) inlineImages[url] = `data:${out.mime};base64,${out.buf.toString("base64")}`;
-            return [sg, url];
-          })
+            if (i < entries.length - 1) await new Promise((r) => setTimeout(r, 250));
+          } catch (imgErr) {
+            const msg = String(imgErr?.message || "");
+            LAST_MODEL_FALLBACKS.push(`${sg}:${msg}`);
+            if (/HTTP_429|limit:\s*0|GEMINI_KEY_MISSING/i.test(msg)) {
+              geminiQuotaExhausted = true;
+            }
+          }
+        }
+        if (!out) {
+          const svgOut = buildStorySceneSvgBuffer({
+            directive: info.directive,
+            backdrop: info.backdrop,
+            moodGrade: info.moodGrade,
+            bible,
+            presentCast: info.presentCast,
+            shotIndex: info.shotIndex,
+            framing: info.framing,
+          });
+          out = { ...svgOut, model: geminiQuotaExhausted ? "Story Art Vectors (Gemini 429 fallback)" : usedModel };
+          fallbackCount += 1;
+          usedModel = out.model;
+        }
+        const ext = out.mime.includes("svg") ? "svg" : out.mime.includes("jpeg") ? "jpg" : "png";
+        const url = await uploadMediaObject(
+          `scenes/${ser.id}_ep${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`,
+          out.buf,
+          out.mime
         );
-        settled.forEach((r, ri) => {
-          if (r.status === "fulfilled") urlByGroup.set(r.value[0], r.value[1]);
-          else partialErrors.push(`${chunk[ri][0]}:${r.reason?.message || "err"}`);
-        });
+        if (!hasR2Config()) inlineImages[url] = `data:${out.mime};base64,${out.buf.toString("base64")}`;
+        urlByGroup.set(sg, url);
       }
 
       for (let i = 0; i < beats.length; i += 1) {
@@ -2761,16 +3005,13 @@ export default async function handler(req, res) {
       v.vaultRevision = Number(v.vaultRevision || 1) + 1;
       await persistVault(v);
 
-      if (urlByGroup.size === 0 && entries.length > 0 && partialErrors.length > 0) {
-        return sendError(res, 502, "IMAGE_GENERATION_UNAVAILABLE", `Could not generate story scenes (${partialErrors[0]}).`);
-      }
       return sendJson(res, 200, {
         ok: true,
         vault: await loadVault(seriesId),
         generatedCount: urlByGroup.size,
         shotGroups: entries.length,
+        fallbackCount,
         inlineImages: Object.keys(inlineImages).length > 0 ? inlineImages : undefined,
-        partialErrors: partialErrors.length > 0 ? partialErrors : undefined,
         provider: usedModel,
       });
     }

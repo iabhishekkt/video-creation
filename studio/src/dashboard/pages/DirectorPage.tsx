@@ -61,6 +61,7 @@ import {
   VOICE_OPTIONS,
   WorldStyleBible,
 } from "../../fern/types";
+import { renderStorySceneSvg, svgToDataUrl } from "../../fern/storyArt";
 import { api } from "../api";
 import { CastingApprovalPane } from "../components/CastingApprovalPane";
 import { setToast } from "../studioStore";
@@ -101,6 +102,7 @@ export type DirectorPageProps = {
   worldStyleBible?: WorldStyleBible;
   cachedMediaUrls?: Record<string, string>;
   onAddCharacter?: () => Promise<void>;
+  onDeleteCharacter?: (castId: string) => Promise<void>;
   onGenerateCast?: (castId: string, customPrompt?: string) => Promise<void>;
   onRefineCast?: (castId: string, instruction: string, patch?: Partial<FernCharacterDef>) => Promise<void>;
   onApproveCast?: (castId: string, approved: boolean) => Promise<void>;
@@ -285,10 +287,11 @@ const SortableFilmstripThumb: React.FC<{
   beat: BeatSpec;
   idx: number;
   dur: string;
+  speakerLabel?: string;
   thumbUrl: string;
   active: boolean;
   onSelect: () => void;
-}> = ({ beat, idx, dur, thumbUrl, active, onSelect }) => {
+}> = ({ beat, idx, dur, speakerLabel, thumbUrl, active, onSelect }) => {
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id: beat.id });
   const style: React.CSSProperties = {
     transform: transform ? `translate3d(${Math.round(transform.x)}px, 0, 0)` : undefined,
@@ -302,11 +305,11 @@ const SortableFilmstripThumb: React.FC<{
       {...listeners}
       className={`filmstrip-card ${active ? "active" : ""}`}
       onClick={onSelect}
-      title={`Beat ${idx + 1} (${dur}s) — click to seek, drag to reorder`}
+      title={`Beat ${idx + 1} (${dur}s): ${beat.narration || ""}`}
     >
       <div
         style={{
-          height: 54,
+          height: 38,
           background: "var(--bg-well)",
           display: "flex",
           alignItems: "center",
@@ -316,18 +319,64 @@ const SortableFilmstripThumb: React.FC<{
         }}
       >
         {thumbUrl ? (
-          <img src={thumbUrl} alt={`Beat ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          <img src={thumbUrl} alt={`Beat ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 30%" }} />
         ) : (
           <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)", textAlign: "center", padding: "0 4px" }}>
             {(beat.visualMode || "ai_scene").replace("_", " ").toUpperCase()}
           </span>
         )}
-      </div>
-      <div style={{ padding: "3px 6px", display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 9.5 }} className="mono">
-        <span style={{ color: active ? "var(--accent)" : "var(--text-secondary)", fontWeight: 700 }}>
+        <span
+          className="mono"
+          style={{
+            position: "absolute",
+            left: 4,
+            top: 4,
+            fontSize: 9,
+            fontWeight: 700,
+            padding: "1px 5px",
+            borderRadius: 4,
+            background: active ? "var(--accent-brand, #0a84ff)" : "rgba(5,7,12,0.82)",
+            color: "#ffffff",
+          }}
+        >
           B{String(idx + 1).padStart(2, "0")}
         </span>
-        <span style={{ color: "var(--text-muted)" }}>{dur}s</span>
+        <span
+          className="mono"
+          style={{
+            position: "absolute",
+            right: 4,
+            top: 4,
+            fontSize: 9,
+            padding: "1px 5px",
+            borderRadius: 4,
+            background: "rgba(5,7,12,0.80)",
+            color: "#e2e8f0",
+          }}
+        >
+          {dur}s
+        </span>
+      </div>
+      <div style={{ padding: "5px 7px 6px", display: "flex", flexDirection: "column", gap: 2 }}>
+        {speakerLabel && (
+          <span className="mono" style={{ fontSize: 9.5, fontWeight: 700, color: active ? "var(--accent-brand, #38bdf8)" : "var(--text-muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {speakerLabel}
+          </span>
+        )}
+        <div
+          style={{
+            fontSize: 10.5,
+            lineHeight: 1.26,
+            color: "var(--text-primary)",
+            display: "-webkit-box",
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: "vertical",
+            overflow: "hidden",
+            minHeight: 26,
+          }}
+        >
+          {beat.narration || "..."}
+        </div>
       </div>
     </div>
   );
@@ -868,6 +917,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   worldStyleBible,
   cachedMediaUrls = {},
   onAddCharacter,
+  onDeleteCharacter,
   onGenerateCast,
   onRefineCast,
   onApproveCast,
@@ -900,6 +950,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   selectedIdxRef.current = selectedIdx;
 
   const [inspectorTab, setInspectorTab] = useState<"stage" | "cast" | "overlays">("stage");
+  const [rightPaneTab, setRightPaneTab] = useState<"inspector" | "dialogues">("inspector");
   const [renderQuality, setRenderQuality] = useState<"draft" | "cinema">("draft");
   const [hideLeft, setHideLeft] = useState(false);
   const [hideRight, setHideRight] = useState(false);
@@ -1420,6 +1471,13 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
           onAddCharacter={async () => {
             if (onAddCharacter) await onAddCharacter();
           }}
+          onDeleteCharacter={
+            onDeleteCharacter
+              ? async (cid) => {
+                  await onDeleteCharacter(cid);
+                }
+              : undefined
+          }
           onGenerateCast={async (cid, customP) => {
             setBusyCastId(cid);
             try {
@@ -1789,13 +1847,37 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                 {draftBeats.map((b, idx) => {
                   const sh = manifest.shots[idx];
                   const dur = sh ? ((sh.endFrame - sh.startFrame) / fps).toFixed(1) : "3.0";
-                  const thumbUrl = b.sceneAssetUrl ? cachedMediaUrls[b.sceneAssetUrl] || b.sceneAssetUrl : "";
+                  const spName =
+                    (b.speakerCastId && cast[b.speakerCastId]?.name) ||
+                    (b.presentCastIds?.[0] && cast[b.presentCastIds[0]]?.name) ||
+                    "Narrator";
+                  let thumbUrl = b.sceneAssetUrl ? cachedMediaUrls[b.sceneAssetUrl] || b.sceneAssetUrl : "";
+                  if (!thumbUrl && (b.visualMode || "ai_scene") === "ai_scene") {
+                    const cids =
+                      b.presentCastIds && b.presentCastIds.length > 0
+                        ? b.presentCastIds
+                        : b.speakerCastId && cast[b.speakerCastId]
+                          ? [b.speakerCastId]
+                          : Object.keys(cast).filter((k) => k !== "subject_01").slice(0, 2);
+                    thumbUrl = svgToDataUrl(
+                      renderStorySceneSvg({
+                        directive: b.sceneDirective || b.scenePrompt || "",
+                        backdrop: b.worldBackdrop || worldStyleBible?.environmentArchetype || "",
+                        moodGrade: b.moodGrade || b.mood || "mythic_gold",
+                        bible: worldStyleBible,
+                        presentCast: cids.map((id) => cast[id]).filter(Boolean),
+                        shotIndex: idx,
+                        framing: b.framing || "medium",
+                      })
+                    );
+                  }
                   return (
                     <SortableFilmstripThumb
                       key={b.id}
                       beat={b}
                       idx={idx}
                       dur={dur}
+                      speakerLabel={spName}
                       thumbUrl={thumbUrl}
                       active={idx === safeIdx}
                       onSelect={() => seekToBeat(idx)}
@@ -1825,16 +1907,28 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
           </DndContext>
         </div>
 
-        {/* RIGHT PANE: DIRECTOR & TIMELINE INSPECTOR */}
+        {/* RIGHT PANE: DIRECTOR & ALL BEAT DIALOGUES */}
         <div className="studio-pane-col inspector">
-          <div className="section-head" style={{ padding: "10px 14px", borderBottom: "1px solid var(--border-subtle)" }}>
-            <div style={{ minWidth: 0 }}>
-              <div className="section-title" style={{ fontSize: 11.5 }}>Director &amp; Inspector</div>
-              <div className="mono" style={{ fontSize: 10.5, color: "var(--text-muted)" }}>
-                Beat {safeIdx + 1} of {draftBeats.length} · {beatDurLabel}
-              </div>
+          <div className="section-head" style={{ padding: "8px 12px", borderBottom: "1px solid var(--border-subtle)", flexWrap: "wrap", gap: 6 }}>
+            <div className="seg-tabs" style={{ flex: 1 }}>
+              <button
+                type="button"
+                className={`seg-tab ${rightPaneTab === "inspector" ? "active" : ""}`}
+                onClick={() => setRightPaneTab("inspector")}
+                style={{ fontSize: 11 }}
+              >
+                Inspector · B{String(safeIdx + 1).padStart(2, "0")}
+              </button>
+              <button
+                type="button"
+                className={`seg-tab ${rightPaneTab === "dialogues" ? "active" : ""}`}
+                onClick={() => setRightPaneTab("dialogues")}
+                style={{ fontSize: 11 }}
+              >
+                All Dialogues ({draftBeats.length})
+              </button>
             </div>
-            {activeBeatObj && (
+            {rightPaneTab === "inspector" && activeBeatObj && (
               <div className="row" style={{ gap: 4 }}>
                 <button className="hw-btn sm icon" disabled={safeIdx === 0} onClick={() => moveBeat(safeIdx, safeIdx - 1)} title="Move beat earlier">
                   <ArrowUp size={12} />
@@ -1852,7 +1946,65 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
             )}
           </div>
 
-          {activeBeatObj && (
+          {rightPaneTab === "dialogues" ? (
+            <div className="scroll-pane" style={{ padding: 12, display: "flex", flexDirection: "column", gap: 8 }}>
+              {draftBeats.map((b, bi) => {
+                const sh = manifest.shots[bi];
+                const isActive = bi === safeIdx;
+                const spName =
+                  (b.speakerCastId && cast[b.speakerCastId]?.name) ||
+                  (b.presentCastIds?.[0] && cast[b.presentCastIds[0]]?.name) ||
+                  "Narrator";
+                const durSec = sh ? ((sh.endFrame - sh.startFrame) / fps).toFixed(1) : "3.0";
+                return (
+                  <div
+                    key={b.id}
+                    onClick={() => seekToBeat(bi)}
+                    style={{
+                      padding: "9px 10px",
+                      borderRadius: 10,
+                      border: `1.5px solid ${isActive ? "var(--accent)" : "var(--border-subtle)"}`,
+                      background: isActive ? "var(--accent-soft)" : "var(--bg-surface)",
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: 6,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div className="row" style={{ justifyContent: "space-between", fontSize: 10.5 }}>
+                      <div className="row" style={{ gap: 6 }}>
+                        <span className="mono" style={{ fontWeight: 700, color: isActive ? "var(--accent)" : "var(--text-secondary)" }}>
+                          B{String(bi + 1).padStart(2, "0")} · {durSec}s
+                        </span>
+                        <span className="ep-pill" style={{ fontSize: 9.5, padding: "1px 6px" }}>
+                          {spName}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        className="hw-btn sm"
+                        style={{ padding: "2px 7px", fontSize: 10 }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleAuditionBeat(b);
+                        }}
+                      >
+                        <Volume2 size={10} /> Hear
+                      </button>
+                    </div>
+                    <textarea
+                      className="hw-textarea"
+                      style={{ minHeight: 46, fontSize: 12, padding: "6px 8px" }}
+                      value={b.narration}
+                      onClick={(e) => e.stopPropagation()}
+                      onChange={(e) => patchBeat(bi, { narration: e.target.value }, true)}
+                      placeholder="Dialogue for this beat..."
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          ) : activeBeatObj && (
             <div className="scroll-pane" style={{ padding: 14, display: "flex", flexDirection: "column", gap: 12 }}>
               {/* Episode Header + Hook Selector */}
               <div style={{ display: "flex", flexDirection: "column", gap: 6, paddingBottom: 10, borderBottom: "1px solid var(--border-subtle)" }}>

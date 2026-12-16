@@ -88,6 +88,7 @@ from .vault import (
 )
 from .video_recovery import recover_from_script_text, recover_from_video_file
 from .storage import get_storage_status, sync_drive_vault
+from .story_art import build_character_portrait_svg_bytes, build_story_scene_svg_bytes
 from .writer import apply_beats_to_draft, beat_ai_action, generate_hooks_and_draft, pitch_story_directions
 
 ensure_dirs()
@@ -854,6 +855,8 @@ def _gemini_image_gen(prompt_text: str, ref_urls_or_data: Optional[List[str]] = 
         raise HTTPException(status_code=400, detail="GEMINI_API_KEY not configured for AI image generation.")
     parts: List[Dict[str, Any]] = []
     for ref in (ref_urls_or_data or [])[:3]:
+        if str(ref).lower().endswith(".svg"):
+            continue
         p = _load_asset_as_inline_part(ref)
         if p:
             parts.append(p)
@@ -865,7 +868,7 @@ def _gemini_image_gen(prompt_text: str, ref_urls_or_data: Optional[List[str]] = 
                 f"https://generativelanguage.googleapis.com/v1beta/models/{img_model}:generateContent",
                 params={"key": gemini_key},
                 json={"contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["IMAGE"]}},
-                timeout=45,
+                timeout=35,
             )
             if resp.status_code != 200:
                 continue
@@ -878,12 +881,12 @@ def _gemini_image_gen(prompt_text: str, ref_urls_or_data: Optional[List[str]] = 
     raise HTTPException(status_code=502, detail="Could not generate AI image right now.")
 
 
-def _save_cast_png(series_id: str, cast_id: str, img_bytes: bytes) -> str:
+def _save_cast_png(series_id: str, cast_id: str, img_bytes: bytes, ext: str = "png") -> str:
     safe_s = re.sub(r"[^a-zA-Z0-9_-]", "_", series_id)[:24]
     safe_c = re.sub(r"[^a-zA-Z0-9_-]", "_", cast_id)[:32]
     cast_dir = os.path.join(FERN_ASSETS_DIR, "cast")
     os.makedirs(cast_dir, exist_ok=True)
-    fname = f"{safe_s}_{safe_c}_{int(time.time())}.png"
+    fname = f"{safe_s}_{safe_c}_{int(time.time())}.{ext}"
     with open(os.path.join(cast_dir, fname), "wb") as f:
         f.write(img_bytes)
     return f"/fern_assets/cast/{fname}"
@@ -955,8 +958,13 @@ def api_generate_cast_portrait(account_id: str, series_id: str, cast_id: str, re
         f"Vertical 9:16 stylized character portrait sheet, clean centered framing, story-authentic atmosphere behind, ZERO embedded text or typography. "
         f"Art Direction: {art_dir}. Character {clean['name']} ({clean.get('role', 'Lead')}): {_format_cast_anchor(clean)}.{f' Avoid: {neg}.' if neg else ''}"
     )
-    img_bytes, used_model = _gemini_image_gen(prompt_text)
-    clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes)
+    try:
+        img_bytes, used_model = _gemini_image_gen(prompt_text)
+        clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, "png")
+    except HTTPException:
+        img_bytes = build_character_portrait_svg_bytes(clean, 0, bible)
+        used_model = "Story Art Vectors (Gemini 429 fallback)"
+        clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, "svg")
     clean["approvalStatus"] = "pending"
     clean["lockedReference"] = False
     cast_map[cast_id] = clean
@@ -991,8 +999,13 @@ def api_refine_cast_portrait(account_id: str, series_id: str, cast_id: str, req:
         f"Character details: {clean['name']}: {_format_cast_anchor(clean)}. ZERO embedded text.{f' Avoid: {neg}.' if neg else ''}"
     )
     existing_ref = clean.get("referenceImageUrl") or ""
-    img_bytes, used_model = _gemini_image_gen(prompt_text, [existing_ref] if existing_ref else [])
-    clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes)
+    try:
+        img_bytes, used_model = _gemini_image_gen(prompt_text, [existing_ref] if existing_ref else [])
+        clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, "png")
+    except HTTPException:
+        img_bytes = build_character_portrait_svg_bytes(clean, 0, bible)
+        used_model = "Story Art Vectors (Gemini 429 fallback)"
+        clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, "svg")
     clean["approvalStatus"] = "pending"
     clean["lockedReference"] = False
     cast_map[cast_id] = clean
@@ -1062,7 +1075,10 @@ def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScen
         sg = b.get("shotGroupId") or f"sg_{bi + 1}"
         if sg in groups:
             continue
-        cids = [cid for cid in (b.get("presentCastIds") or []) if cid in cast_map]
+        cids = [cid for cid in (b.get("presentCastIds") or ([b.get("speakerCastId")] if b.get("speakerCastId") else [])) if cid in cast_map]
+        if not cids:
+            cids = [cid for cid in cast_map.keys() if cid != "subject_01"][:2]
+        present_cast = [cast_map[cid] for cid in cids if cid in cast_map]
         cast_desc = "; ".join(f"{cast_map[cid]['name']}: {_format_cast_anchor(cast_map[cid])}" for cid in cids)
         refs = [cast_map[cid].get("referenceImageUrl") for cid in cids if cast_map[cid].get("referenceImageUrl")]
         art_dir = bible.get("artDirection") or ser.get("genreTone") or "Cinematic stylized 2D vertical graphic art"
@@ -1075,7 +1091,16 @@ def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScen
             f"Art Direction: {art_dir}.{palette} Environment: {env}. Scene Directive: {directive}. "
             f"Characters matching attached reference portraits: {cast_desc or 'cinematic scene framing'}.{neg}"
         )
-        groups[sg] = {"prompt": prompt, "refs": refs}
+        groups[sg] = {
+            "prompt": prompt,
+            "refs": refs,
+            "directive": directive,
+            "backdrop": env,
+            "moodGrade": b.get("moodGrade") or "mythic_gold",
+            "framing": b.get("framing") or "medium",
+            "present_cast": present_cast,
+            "shot_index": bi,
+        }
 
     scenes_dir = os.path.join(FERN_ASSETS_DIR, "scenes")
     os.makedirs(scenes_dir, exist_ok=True)
@@ -1084,19 +1109,28 @@ def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScen
     ep_num = int(draft.get("episodeNumber") or 1)
     safe_s = re.sub(r"[^a-zA-Z0-9_-]", "_", series_id)[:24]
 
-    def _gen_one(item):
-        sg, info = item
-        img_bytes, mdl = _gemini_image_gen(info["prompt"], info["refs"])
+    for sg, info in groups.items():
         safe_sg = re.sub(r"[^a-zA-Z0-9_-]", "_", sg)[:24]
-        fname = f"{safe_s}_ep{ep_num}_{safe_sg}_{int(time.time())}.png"
+        try:
+            img_bytes, mdl = _gemini_image_gen(info["prompt"], info["refs"])
+            ext = "png"
+            used_model = mdl or used_model
+        except HTTPException:
+            img_bytes = build_story_scene_svg_bytes(
+                info["directive"],
+                info["backdrop"],
+                info["moodGrade"],
+                bible,
+                info["present_cast"],
+                info["shot_index"],
+                info["framing"],
+            )
+            ext = "svg"
+            used_model = used_model or "Story Art Vectors (Gemini 429 fallback)"
+        fname = f"{safe_s}_ep{ep_num}_{safe_sg}_{int(time.time())}.{ext}"
         with open(os.path.join(scenes_dir, fname), "wb") as wf:
             wf.write(img_bytes)
-        return sg, f"/fern_assets/scenes/{fname}", mdl
-
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        for sg, url, mdl in pool.map(_gen_one, groups.items()):
-            url_by_group[sg] = url
-            used_model = mdl or used_model
+        url_by_group[sg] = f"/fern_assets/scenes/{fname}"
 
     for bi, b in enumerate(beats):
         sg = b.get("shotGroupId") or f"sg_{bi + 1}"
