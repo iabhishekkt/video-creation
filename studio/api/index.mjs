@@ -1603,7 +1603,7 @@ export default async function handler(req, res) {
               archetype: "historical_or_mythic|modern|scifi|stylized",
               physicalTraits: "Specific face, skin tone, hair, build, expression fitting this culture & story",
               signatureAttire: "Authentic clothing/garments/armor fitting this character & era",
-              iconicMarkers: ["distinguishing cultural/mythic/plot markers (e.g. peacock feather crown, bamboo flute, glowing scar)"],
+              iconicMarkers: ["distinguishing story/era/cultural markers matching THIS story (never borrow traits from unrelated cultures)"],
               customPrompt: "Concise image-gen prompt anchor",
               approvalStatus: "pending",
               voiceId: "andrew|christopher|aria|guy|ryan",
@@ -1736,15 +1736,65 @@ export default async function handler(req, res) {
           };
         });
       }
-      const fallbackRawBeats = [
-        { narration: String(body.topicHint || ser.premise || "Every Tuesday at 2:14 AM, Platform B2 cameras freeze.").split(/\s+/).slice(0, 12).join(" "), visualType: "scene_2d", set: ser.defaultSet || "subway_corridor", mood: "cold_cyan" },
-        { narration: "Nobody noticed the reflection in the glass until tonight.", visualType: "cctv_freeze", mood: "cold_cyan" },
-        { narration: "Fourteen seconds go missing from the server every single week.", visualType: "editorial_card", mood: "amber_noir" },
-        { narration: "Yesterday an alert hit the operator's personal phone.", visualType: "phone_pov", mood: "cold_cyan" },
-        { narration: "The badge log showed someone already standing behind the desk.", visualType: "scene_2d", set: "office_control", mood: "crimson_alert" },
-        { narration: "The timestamp matched a keycard deactivated two years earlier.", visualType: "evidence_board", mood: "crimson_alert" },
-        { narration: endingMode === "finale" ? "Then the archive light turned green—the owner finally walked in." : "Would you play back the raw tape or wipe the log?", visualType: "scene_2d", mood: "crimson_alert" },
-      ];
+      const topicBlob = `${ser.title || ""} ${ser.premise || ""} ${body.topicHint || ""}`.toLowerCase();
+      const isBiblicalTopic = /\bbible\b|\bjesus\b|\bchrist\b|\bgospel\b|\bmoses\b|\bdavid\b|\bgalilee\b|\bjerusalem\b/.test(topicBlob);
+      if (isBiblicalTopic && (!Array.isArray(rawCastList) || rawCastList.length === 0)) {
+        ser.cast = {
+          char_jesus: {
+            id: "char_jesus",
+            name: "Jesus",
+            role: "Teacher & Messiah",
+            archetype: "historical_or_mythic",
+            physicalTraits: "Warm Levantine complexion, shoulder-length dark brown wavy hair, beard, calm luminous eyes",
+            signatureAttire: "Flowing cream linen tunic with crimson mantle cloak",
+            iconicMarkers: ["soft golden halo", "shepherd wooden staff"],
+            approvalStatus: "pending",
+            lockedReference: false,
+            skinTone: "#d49a6a",
+            coatColor: "#f1ebd8",
+            accentColor: "#fde047",
+            voice: "andrew",
+          },
+          char_peter: {
+            id: "char_peter",
+            name: "Peter",
+            role: "Fisherman Disciple",
+            archetype: "historical_or_mythic",
+            physicalTraits: "Weathered fisherman build, short beard, earnest conflicted expression",
+            signatureAttire: "Simple earth-toned linen tunic and rough wool cloak",
+            iconicMarkers: ["wooden oar", "rough rope belt"],
+            approvalStatus: "pending",
+            lockedReference: false,
+            skinTone: "#c88a5b",
+            coatColor: "#78350f",
+            accentColor: "#f59e0b",
+            voice: "christopher",
+          },
+        };
+        ser.worldStyleBible = {
+          artDirection: "Painterly cinematic 2D historical illustration, warm lantern gold and deep Galilee twilight indigo",
+          environmentArchetype: "Wind-swept Sea of Galilee wooden fishing boat, stone Jerusalem arches, olive trees",
+          colorPalette: "Galilee Indigo #131836 + Warm Lantern Gold #F59E0B + Linen Cream #F1EBD8",
+          negativeRules: ["modern clothing", "neon city", "Hindu tilak or peacock crown"],
+          mouldToStory: true,
+        };
+      }
+      const fallbackRawBeats = isBiblicalTopic
+        ? [
+            { narration: "Midnight waves slam the wooden boat across the Sea of Galilee.", visualMode: "ai_scene", shotGroupId: "sg_1", worldBackdrop: "Stormy Sea of Galilee waves tossing a wooden fishing boat at night", sceneDirective: "Peter braces against the storm while Jesus walks across the water toward the boat.", presentCastIds: ["char_jesus", "char_peter"], speakerCastId: "char_peter", expression: "shocked", cameraMotion: "handheld_shake", moodGrade: "noir_cyan" },
+            { narration: "Water pours over the bow as every disciple cries out in fear.", visualMode: "ai_scene", shotGroupId: "sg_2", worldBackdrop: "Rolling dark sea swells and lightning flashes over Galilee", sceneDirective: "Jesus steps forward calmly across the waves with radiant light around him.", presentCastIds: ["char_jesus"], speakerCastId: "char_jesus", expression: "focused", cameraMotion: "slow_push", moodGrade: "mythic_gold" },
+            { narration: "Peace, be still. Look at me, not at the wind.", visualMode: "ai_scene", shotGroupId: "sg_3", worldBackdrop: "Golden dawn breaking through storm clouds over calm sea", sceneDirective: "Jesus raises his hand in calm authority as the sea flattens to glass.", presentCastIds: ["char_jesus", "char_peter"], speakerCastId: "char_jesus", expression: "serene", cameraMotion: "crash_zoom", moodGrade: "mythic_gold" },
+            { narration: "Instantly the gale stops—and every man kneels in silence.", visualMode: "ai_scene", shotGroupId: "sg_4", worldBackdrop: "Calm golden-lit Sea of Galilee reflecting dawn sky", sceneDirective: "Peter kneels in awe on the boat deck facing Jesus.", presentCastIds: ["char_peter", "char_jesus"], speakerCastId: "char_peter", expression: "shocked", cameraMotion: "slow_push", moodGrade: "mythic_gold" },
+          ]
+        : [
+            { narration: String(body.topicHint || ser.premise || "Every Tuesday at 2:14 AM, Platform B2 cameras freeze.").split(/\s+/).slice(0, 12).join(" "), visualType: "scene_2d", set: ser.defaultSet || "subway_corridor", mood: "cold_cyan" },
+            { narration: "Nobody noticed the reflection in the glass until tonight.", visualType: "cctv_freeze", mood: "cold_cyan" },
+            { narration: "Fourteen seconds go missing from the server every single week.", visualType: "editorial_card", mood: "amber_noir" },
+            { narration: "Yesterday an alert hit the operator's personal phone.", visualType: "phone_pov", mood: "cold_cyan" },
+            { narration: "The badge log showed someone already standing behind the desk.", visualType: "scene_2d", set: "office_control", mood: "crimson_alert" },
+            { narration: "The timestamp matched a keycard deactivated two years earlier.", visualType: "evidence_board", mood: "crimson_alert" },
+            { narration: endingMode === "finale" ? "Then the archive light turned green—the owner finally walked in." : "Would you play back the raw tape or wipe the log?", visualType: "scene_2d", mood: "crimson_alert" },
+          ];
       const rawBeats = Array.isArray(gen.beats) && gen.beats.length >= 3 ? gen.beats : fallbackRawBeats;
       const cleanBeats = normalizeServerlessBeats(rawBeats, ser, acc, endingMode);
       const epId = ser.activeDraft?.episodeId || `ep_${ser.id}_ep${nextNum}`;
@@ -2846,17 +2896,23 @@ export default async function handler(req, res) {
           : `Vertical 9:16 stylized character portrait sheet, centered framing, story-authentic atmosphere behind, ZERO embedded text or labels. Art Direction: ${artDir}. ${formatCastVisualAnchor(nextChar)}.${neg}`;
 
       const refInputs = op === "refine" ? [body.referenceDataUrl || nextChar.referenceImageUrl || ""] : [];
+      const nextRegenSeed = Number(cur.regenCount || 0) + 1;
+      nextChar.regenCount = nextRegenSeed;
       let out;
       try {
         out = await callGeminiImageGen(promptText, refInputs);
       } catch (imgErr) {
         LAST_MODEL_FALLBACKS.push(`cast_art_fallback:${imgErr?.message || "429"}`);
-        const svgOut = buildCharacterPortraitSvgBuffer(nextChar, Object.keys(ser.cast).indexOf(castId), bible);
+        const svgOut = buildCharacterPortraitSvgBuffer(
+          nextChar,
+          Object.keys(ser.cast).indexOf(castId) + nextRegenSeed,
+          bible
+        );
         out = { ...svgOut, model: "Story Art Vectors (Gemini 429 fallback)" };
       }
 
       const ext = out.mime.includes("svg") ? "svg" : out.mime.includes("jpeg") ? "jpg" : "png";
-      const url = await uploadMediaObject(`cast/${ser.id}_${castId}_${Date.now()}.${ext}`, out.buf, out.mime);
+      const url = await uploadMediaObject(`cast/${ser.id}_${castId}_${Date.now()}_${nextRegenSeed}.${ext}`, out.buf, out.mime);
       nextChar.referenceImageUrl = url;
       nextChar.approvalStatus = "pending";
       nextChar.lockedReference = false;

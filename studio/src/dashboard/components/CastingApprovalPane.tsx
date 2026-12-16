@@ -116,7 +116,7 @@ export const CastingApprovalPane: React.FC<Props> = ({
                   {isBusy ? (
                     <span className="mono" style={{ fontSize: 10, color: "var(--accent)" }}>GEN...</span>
                   ) : imgSrc ? (
-                    <img src={imgSrc} alt={ch.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <img key={imgSrc} src={imgSrc} alt={ch.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
                     <CastAvatar character={ch} size={64} worldStyleBible={worldStyleBible} seed={ci} />
                   )}

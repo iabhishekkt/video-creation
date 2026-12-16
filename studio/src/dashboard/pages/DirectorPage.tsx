@@ -66,6 +66,7 @@ import { api } from "../api";
 import { CastingApprovalPane } from "../components/CastingApprovalPane";
 import { setToast } from "../studioStore";
 import { BackgroundTaskItem, BeatSpec, HookCandidate } from "../types";
+import { exportManifestToVideoFile } from "../utils/browserVideoExporter";
 
 export type DirectorPageProps = {
   accountId?: string;
@@ -942,6 +943,8 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   const [busyCastId, setBusyCastId] = useState<string | null>(null);
   const [missingCastIds, setMissingCastIds] = useState<string[]>([]);
   const [generatingScenes, setGeneratingScenes] = useState(false);
+  const [browserExportPct, setBrowserExportPct] = useState<number | null>(null);
+  const browserExportAbortRef = useRef<AbortController | null>(null);
   const [hudKeyInput, setHudKeyInput] = useState("");
   const [hudValInput, setHudValInput] = useState("");
   const [previewAudioOn, setPreviewAudioOn] = useState(true);
@@ -1549,8 +1552,32 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                 {buildingAudio ? "Syncing..." : audioStale || !manifest.audioMixFile ? "Sync Audio" : "Synced"}
               </button>
 
-              {/* 4-STATE IN-EDITOR DOWNLOAD MP4 BUTTON */}
-              {isRenderActive ? (
+              {/* 4-STATE IN-EDITOR DOWNLOAD VIDEO BUTTON */}
+              {browserExportPct !== null ? (
+                <div
+                  className="row"
+                  style={{
+                    gap: 6,
+                    padding: "4px 10px",
+                    borderRadius: 999,
+                    background: "var(--accent-soft)",
+                    border: "1px solid var(--accent)",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    color: "var(--accent)",
+                  }}
+                >
+                  <span>Saving {browserExportPct}%</span>
+                  <button
+                    type="button"
+                    onClick={() => browserExportAbortRef.current?.abort()}
+                    title="Cancel export"
+                    style={{ background: "none", border: "none", color: "inherit", cursor: "pointer", padding: 0, display: "flex" }}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ) : isRenderActive ? (
                 <div
                   className="row"
                   style={{
@@ -1577,17 +1604,48 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                   )}
                 </div>
               ) : studioMode === "serverless" ? (
-                <button
-                  type="button"
-                  className="hw-btn sm"
-                  onClick={() => {
-                    setStudioOptsOpen(false);
-                    setDownloadMenuOpen((o) => !o);
-                  }}
-                  title="Cloud Export options & Local Render Bridge"
-                >
-                  <Download size={12} /> Download Video
-                </button>
+                <div className="row" style={{ gap: 2 }}>
+                  <button
+                    type="button"
+                    className="hw-btn sm primary"
+                    onClick={async () => {
+                      setStudioOptsOpen(false);
+                      setDownloadMenuOpen(false);
+                      const ac = new AbortController();
+                      browserExportAbortRef.current = ac;
+                      setBrowserExportPct(1);
+                      try {
+                        const out = await exportManifestToVideoFile(
+                          stageManifest,
+                          draftTitle,
+                          epNum,
+                          (pct) => setBrowserExportPct(pct),
+                          ac.signal
+                        );
+                        setToast(`Saved ${out.filename} to your laptop Downloads!`);
+                      } catch (err) {
+                        if (!ac.signal.aborted) setToast((err as Error).message || "Could not export video");
+                      } finally {
+                        setBrowserExportPct(null);
+                        browserExportAbortRef.current = null;
+                      }
+                    }}
+                    title="Export & download animated video directly to your laptop"
+                  >
+                    <Download size={12} /> Download Video
+                  </button>
+                  <button
+                    type="button"
+                    className="hw-btn sm icon"
+                    onClick={() => {
+                      setStudioOptsOpen(false);
+                      setDownloadMenuOpen((o) => !o);
+                    }}
+                    title="More export formats (Script JSON, WAV, 1080p Local Bridge)"
+                  >
+                    <ChevronDown size={11} />
+                  </button>
+                </div>
               ) : mp4DownloadUrl && !hasUnrenderedEdits ? (
                 <a className="btn-primary sm" href={mp4DownloadUrl} download title="Fresh MP4 ready — click to download">
                   <Download size={12} /> Download Video

@@ -23,13 +23,24 @@ export function inferCharacterVisuals(ch = {}, fallbackSeed = 0) {
     .toLowerCase();
 
   const isKrishna = /\bkrishna\b|\bgovind\b|\bvasudev\b|\bmadhav\b|\bshyam\b|\bkanha\b|\brama\b|\bshiva\b|\bvishnu\b/.test(name);
-  const isArjuna = /\barjuna\b|\bpartha\b|\bkarna\b|\bbhima\b|\byudhishthir\b|\bwarrior\b|\bprince\b/.test(blob);
-  const isMythic =
+  const isArjuna = /\barjuna\b|\bpartha\b|\bkarna\b|\bbhima\b|\byudhishthir\b/.test(name);
+  const isVedic =
     isKrishna ||
     isArjuna ||
-    arch.includes("myth") ||
-    arch.includes("histor") ||
-    /chariot|kurukshetra|vedic|dhoti|pitambara|peacock|bansuri|flute|gandiva|mukut|crown|tilak|divine/.test(blob);
+    /\bkurukshetra\b|\bvedic\b|\bdhoti\b|\bpitambara\b|\bmorpankh\b|\bbansuri\b|\bgandiva\b|\bmukut\b|\btilak\b|\bmahabharat\b|\bgita\b/.test(blob);
+
+  const isJesus = /\bjesus\b|\bchrist\b|\bmessiah\b|\bnazarene\b/.test(name);
+  const isRoman = !isVedic && /\broman\b|\bcenturion\b|\bpilate\b|\bcaesar\b|\blegion\b/.test(blob);
+  const isBiblical =
+    !isVedic &&
+    (isJesus ||
+      isRoman ||
+      /\bbible\b|\bbiblical\b|\bgospel\b|\bmoses\b|\bdavid\b|\bpaul\b|\bpeter\b|\bjudas\b|\bmary\b|\bjoseph\b|\bapostle\b|\bdisciple\b|\bshepherd\b|\bgalilee\b|\bjerusalem\b|\bnazareth\b|\bbethlehem\b|\bprophet\b|\bangel\b|\bpharisee\b|\bsinai\b/.test(
+        blob
+      ));
+
+  const isScifi = !isVedic && !isBiblical && /\bspace\b|\bcyber\b|\bandroid\b|\bastronaut\b|\bsci-?fi\b|\bfutur|\bneon visor\b/.test(blob);
+  const domain = isVedic ? "vedic" : isBiblical ? "biblical" : isScifi ? "scifi" : "noir";
 
   let skinBase = String(ch?.skinTone || "").trim();
   let skinShadow = "#8d583c";
@@ -39,6 +50,9 @@ export function inferCharacterVisuals(ch = {}, fallbackSeed = 0) {
   } else if (/crimson skin|red skin|demon/.test(blob)) {
     skinBase = "#991b1b";
     skinShadow = "#450a0a";
+  } else if (isBiblical) {
+    skinBase = "#d49a6a";
+    skinShadow = "#8e5534";
   } else if (isArjuna || /bronze|sun-kissed|wheat|olive|warrior|brown skin/.test(blob)) {
     skinBase = "#c88a5b";
     skinShadow = "#7c4a2a";
@@ -52,17 +66,27 @@ export function inferCharacterVisuals(ch = {}, fallbackSeed = 0) {
   let garmentSecondary = "#0f172a";
   let accentColor = ch?.accentColor || "#38bdf8";
 
-  if (isKrishna || /pitambara|dhoti|yellow silk|saffron|golden silk/.test(blob)) {
+  if (isJesus || (isBiblical && !isRoman)) {
+    garmentStyle = "biblical_robe";
+    garmentPrimary = /crimson|red robe/.test(blob) ? "#991b1b" : /blue robe|indigo/.test(blob) ? "#1e3a8a" : "#f1ebd8";
+    garmentSecondary = isJesus ? "#991b1b" : /mary|angel/.test(blob) ? "#2563eb" : "#78350f";
+    accentColor = isJesus ? "#fde047" : "#f59e0b";
+  } else if (isRoman) {
+    garmentStyle = "roman_armor";
+    garmentPrimary = "#94a3b8";
+    garmentSecondary = "#991b1b";
+    accentColor = "#fbbf24";
+  } else if (isKrishna || (isVedic && /pitambara|dhoti|yellow silk|saffron|golden silk/.test(blob))) {
     garmentStyle = "mythic_silk";
     garmentPrimary = "#eab308";
     garmentSecondary = "#b45309";
     accentColor = "#fde047";
-  } else if (isArjuna || /armor|armour|plate|mail|kshatriya|royal cape/.test(blob)) {
+  } else if (isArjuna || (isVedic && /armor|armour|plate|mail|kshatriya|royal cape/.test(blob))) {
     garmentStyle = "warrior_armor";
     garmentPrimary = "#b45309";
     garmentSecondary = "#7f1d1d";
     accentColor = "#fbbf24";
-  } else if (isMythic) {
+  } else if (isVedic) {
     garmentStyle = "mythic_silk";
     garmentPrimary = "#c2410c";
     garmentSecondary = "#7c2d12";
@@ -72,37 +96,44 @@ export function inferCharacterVisuals(ch = {}, fallbackSeed = 0) {
   }
 
   let hairStyle = "messy_crop";
-  if (isMythic || /wavy|curly|long hair|dark locks/.test(blob)) hairStyle = "wavy_long";
+  if (isVedic || isBiblical || /wavy|curly|long hair|dark locks|shoulder-length/.test(blob)) hairStyle = "wavy_long";
   else if (["slick_back", "bob_cut", "messy_crop", "ponytail", "buzz"].includes(ch?.hairStyle)) hairStyle = ch.hairStyle;
-  else if (/sarah|mia|claire|priya|draupadi|radha|sita|queen|princess/.test(blob)) hairStyle = "bob_cut";
+  else if (/sarah|mia|claire|priya|draupadi|radha|sita|mary|queen|princess/.test(blob)) hairStyle = "bob_cut";
   else if (fallbackSeed % 2 === 1) hairStyle = "slick_back";
 
   const hairColor = /silver hair|white hair|grey hair/.test(blob)
     ? "#cbd5e1"
     : /blonde|golden hair/.test(blob)
       ? "#d97706"
-      : "#0c0f17";
+      : isBiblical
+        ? "#3b2314"
+        : "#0c0f17";
 
-  const hasPeacockFeather = isKrishna || /peacock|morpankh/.test(blob);
-  const hasCrown = isKrishna || isArjuna || /crown|mukut|tiara|king|prince|royal/.test(blob);
-  const hasFlute = isKrishna || /flute|bansuri/.test(blob);
+  const hasPeacockFeather = isKrishna || (isVedic && /peacock|morpankh/.test(blob));
+  const hasCrown = isVedic || /\bcrown\b|\bmukut\b|\btiara\b|\bking david\b|\bsolomon\b|\bherod\b/.test(blob);
+  const hasFlute = isKrishna || (isVedic && /flute|bansuri/.test(blob));
   const hasBowQuiver = isArjuna || /bow|gandiva|arrow|quiver|archer/.test(blob);
-  const hasHalo = isKrishna || /halo|aura|divine|celestial|radiant/.test(blob);
-  const hasTilak = isKrishna || isArjuna || /tilak|mark|kumkum/.test(blob);
-  const hasBeard = !isKrishna && /beard|mustache|moustache|stubble|sage/.test(blob);
+  const hasStaff = !isVedic && (isBiblical || /staff|shepherd|rod|wand/.test(blob)) && !isRoman;
+  const hasHalo = isKrishna || isJesus || /\bhalo\b|\baura\b|\bangel\b|\bradiant\b/.test(blob);
+  const hasTilak = isVedic;
+  const hasBeard =
+    !isKrishna &&
+    (isJesus ||
+      /beard|mustache|moustache|stubble|sage|moses|prophet|disciple|apostle|paul|peter/.test(blob));
   const eyewear = /shades|sunglasses/.test(blob)
     ? "noir_shades"
     : /glasses|spectacles/.test(blob)
       ? "wire_glasses"
       : (ch?.eyewear === "wire_glasses" || ch?.eyewear === "noir_shades" ? ch.eyewear : "none");
 
-  const expression = /calm|serene|wise|compassion/.test(blob)
+  const expression = /calm|serene|wise|compassion|mercy|peace/.test(blob)
     ? "serene"
     : /grief|conflict|devastated|sorrow|sad/.test(blob)
       ? "conflicted"
       : "focused";
 
   return {
+    domain,
     skinBase,
     skinShadow,
     hairColor,
@@ -115,6 +146,7 @@ export function inferCharacterVisuals(ch = {}, fallbackSeed = 0) {
     hasPeacockFeather,
     hasFlute,
     hasBowQuiver,
+    hasStaff,
     hasHalo,
     hasTilak,
     hasBeard,
@@ -149,7 +181,17 @@ function renderHeroGroup(ch, seed, { cx, cy, scale, uid }) {
         : "";
 
   let torsoSvg = "";
-  if (v.garmentStyle === "mythic_silk") {
+  if (v.garmentStyle === "biblical_robe") {
+    torsoSvg = `
+      <path d="M -84 145 C -86 64, -70 18, -32 8 L 32 8 C 70 18, 86 64, 84 145 Z" fill="${v.garmentPrimary}" stroke="#1c1917" stroke-width="3.2" />
+      <path d="M -68 12 C -26 48, 22 96, 62 145 L 82 145 C 78 72, 64 24, 34 8 Z" fill="${v.garmentSecondary}" opacity="0.92" stroke="#1c1917" stroke-width="2.5" />
+      <path d="M -26 10 Q 0 28 26 10" fill="none" stroke="#d6d3d1" stroke-width="4" />`;
+  } else if (v.garmentStyle === "roman_armor") {
+    torsoSvg = `
+      <path d="M -86 145 C -88 60, -70 16, -34 6 L 34 6 C 70 16, 88 60, 86 145 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="3.4" />
+      <path d="M -56 14 L 56 138" stroke="#991b1b" stroke-width="22" opacity="0.92" />
+      <circle cx="0" cy="52" r="13" fill="#fbbf24" stroke="#422006" stroke-width="2.4" />`;
+  } else if (v.garmentStyle === "mythic_silk") {
     torsoSvg = `
       <path d="M -82 145 C -86 64, -72 18, -32 8 L 32 8 C 72 18, 86 64, 82 145 Z" fill="${v.garmentPrimary}" stroke="#120d08" stroke-width="3.4" />
       <path d="M -68 12 C -26 48, 22 96, 62 145 L 82 145 C 78 72, 64 24, 34 8 Z" fill="#dc2626" opacity="0.85" stroke="#120d08" stroke-width="2.5" />
@@ -222,9 +264,19 @@ function renderHeroGroup(ch, seed, { cx, cy, scale, uid }) {
       ? `<path d="M -9 -38 Q 0 -33 9 -38" fill="none" stroke="#18120e" stroke-width="2.6" stroke-linecap="round" />`
       : `<path d="M -10 -37 Q 0 -35 10 -37" fill="none" stroke="#18120e" stroke-width="2.6" stroke-linecap="round" />`;
 
-  return `<g transform="translate(${cx}, ${cy}) scale(${scale})">
+  const staffSvg = v.hasStaff
+    ? `<g transform="translate(66, 0) rotate(6)">
+         <rect x="-4" y="-110" width="8" height="255" rx="4" fill="#78350f" stroke="#271406" stroke-width="2.2" />
+         <path d="M -4 -110 Q 12 -128 22 -106" fill="none" stroke="#78350f" stroke-width="7" stroke-linecap="round" />
+       </g>`
+    : "";
+
+  const poseTilt = ((seed % 5) - 2) * 2.5;
+  const poseShiftX = ((seed % 3) - 1) * 8;
+  return `<g transform="translate(${cx + poseShiftX}, ${cy}) rotate(${poseTilt}) scale(${scale})">
     ${haloSvg}
     ${bowSvg}
+    ${staffSvg}
     ${backHairSvg}
     ${torsoSvg}
     <rect x="-15" y="-28" width="30" height="42" rx="10" fill="${v.skinShadow}" stroke="#090b10" stroke-width="2.6" />
@@ -250,16 +302,19 @@ function renderHeroGroup(ch, seed, { cx, cy, scale, uid }) {
 
 export function buildCharacterPortraitSvgBuffer(ch = {}, seed = 0, bible = {}) {
   const v = inferCharacterVisuals(ch, seed);
-  const uid = `p${Math.abs(seed)}${Date.now() % 1000}`;
+  const uid = `p${Math.abs(seed)}${Date.now() % 10000}`;
   const artHint = String(bible?.artDirection || "").toLowerCase();
-  const warmBg = artHint.includes("gold") || artHint.includes("vedic") || artHint.includes("myth") || v.hasCrown;
+  const warmBg = v.domain === "vedic" || v.domain === "biblical" || artHint.includes("gold") || v.hasCrown;
   const glowCol = v.hasHalo ? "#fbbf24" : v.accentColor || "#38bdf8";
+  const topPalette = ["#191c3d", "#1e1b4b", "#14263b", "#2a1810"][Math.abs(seed) % 4];
+  const midPalette = ["#4c2c16", "#6b3719", "#1e3a5f", "#5c2614"][Math.abs(seed) % 4];
+  const scaleVar = 2.28 + (Math.abs(seed) % 3) * 0.14;
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 960" width="540" height="960">
     <defs>
       <linearGradient id="bg_${uid}" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${warmBg ? "#191c3d" : "#0f172a"}" />
-        <stop offset="65%" stop-color="${warmBg ? "#4c2c16" : "#1e293b"}" />
+        <stop offset="0%" stop-color="${warmBg ? topPalette : "#0f172a"}" />
+        <stop offset="65%" stop-color="${warmBg ? midPalette : "#1e293b"}" />
         <stop offset="100%" stop-color="#090b10" />
       </linearGradient>
       <radialGradient id="haloGrad_${uid}" cx="50%" cy="50%" r="50%">
@@ -274,8 +329,8 @@ export function buildCharacterPortraitSvgBuffer(ch = {}, seed = 0, bible = {}) {
       </linearGradient>
     </defs>
     <rect width="540" height="960" fill="url(#bg_${uid})" />
-    <circle cx="270" cy="400" r="220" fill="url(#haloGrad_${uid})" opacity="0.6" />
-    ${renderHeroGroup(ch, seed, { cx: 270, cy: 560, scale: 2.35, uid })}
+    <circle cx="${250 + ((seed % 3) - 1) * 35}" cy="400" r="220" fill="url(#haloGrad_${uid})" opacity="0.6" />
+    ${renderHeroGroup(ch, seed, { cx: 270, cy: 560, scale: scaleVar, uid })}
   </svg>`;
   return { buf: Buffer.from(svg, "utf8"), mime: "image/svg+xml" };
 }
