@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles, Unlock, UserPlus, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, ChevronRight, Lock, RefreshCw, Sparkles, Trash2, Unlock, UserPlus, X } from "lucide-react";
 import { FernCharacterDef, WorldStyleBible } from "../../fern/types";
 import { CastAvatar } from "../CastAvatar";
 
@@ -11,6 +11,7 @@ type Props = {
   busyCastId?: string | null;
   generatingScenes?: boolean;
   onAddCharacter: () => Promise<void>;
+  onDeleteCharacter?: (castId: string) => Promise<void>;
   onGenerateCast: (castId: string, customPrompt?: string) => Promise<void>;
   onRefineCast: (castId: string, instruction: string, patch?: Partial<FernCharacterDef>) => Promise<void>;
   onApproveCast: (castId: string, approved: boolean) => Promise<void>;
@@ -27,6 +28,7 @@ export const CastingApprovalPane: React.FC<Props> = ({
   busyCastId = null,
   generatingScenes = false,
   onAddCharacter,
+  onDeleteCharacter,
   onGenerateCast,
   onRefineCast,
   onApproveCast,
@@ -82,7 +84,7 @@ export const CastingApprovalPane: React.FC<Props> = ({
           </div>
         )}
 
-        {castList.map((ch) => {
+        {castList.map((ch, ci) => {
           const isApproved = ch.approvalStatus === "approved" || Boolean(ch.lockedReference);
           const isBusy = busyCastId === ch.id;
           const imgSrc = ch.referenceImageUrl ? cachedMediaUrls[ch.referenceImageUrl] || ch.referenceImageUrl : "";
@@ -116,27 +118,41 @@ export const CastingApprovalPane: React.FC<Props> = ({
                   ) : imgSrc ? (
                     <img src={imgSrc} alt={ch.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
-                    <CastAvatar character={ch} size={64} />
+                    <CastAvatar character={ch} size={64} worldStyleBible={worldStyleBible} seed={ci} />
                   )}
                 </div>
 
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
                     <strong style={{ fontSize: 13, color: "var(--text-primary)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                       {ch.name}
                     </strong>
-                    <span
-                      className="ep-pill"
-                      style={{
-                        fontSize: 9.5,
-                        padding: "2px 6px",
-                        background: isApproved ? "rgba(40, 205, 65, 0.16)" : "rgba(255, 149, 0, 0.15)",
-                        color: isApproved ? "var(--status-ok-text)" : "var(--status-warn-text)",
-                        flexShrink: 0,
-                      }}
-                    >
-                      {isApproved ? "✓ APPROVED" : "PENDING"}
-                    </span>
+                    <div className="row" style={{ gap: 4, flexShrink: 0 }}>
+                      <span
+                        className="ep-pill"
+                        style={{
+                          fontSize: 9.5,
+                          padding: "2px 6px",
+                          background: isApproved ? "rgba(40, 205, 65, 0.16)" : "rgba(255, 149, 0, 0.15)",
+                          color: isApproved ? "var(--status-ok-text)" : "var(--status-warn-text)",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {isApproved ? "✓ APPROVED" : "PENDING"}
+                      </span>
+                      {castList.length > 1 && onDeleteCharacter && (
+                        <button
+                          type="button"
+                          className="hw-btn sm icon"
+                          style={{ width: 22, height: 22, padding: 0, color: "var(--text-muted)" }}
+                          onClick={() => void onDeleteCharacter(ch.id)}
+                          title={`Remove ${ch.name}`}
+                          aria-label={`Remove ${ch.name}`}
+                        >
+                          <Trash2 size={11} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <div style={{ fontSize: 11, color: "var(--text-muted)" }}>
                     {ch.role || "Story Character"}

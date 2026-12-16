@@ -1748,6 +1748,15 @@ export const App: React.FC = () => {
                     setToast((e as Error).message);
                   }
                 }}
+                onDeleteCharacter={async (cid) => {
+                  try {
+                    const nextV = await api.deleteCast(activeAccount.id, activeSeries.id, cid);
+                    commitVaultState(nextV);
+                    setToast("Removed cast member");
+                  } catch (e) {
+                    setToast((e as Error).message);
+                  }
+                }}
                 onGenerateCast={async (cid, customPrompt) => {
                   try {
                     const res = await api.generateCastPortrait(activeAccount.id, activeSeries.id, cid, {

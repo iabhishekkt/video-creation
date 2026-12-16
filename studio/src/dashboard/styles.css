@@ -2494,7 +2494,7 @@ body,
   display: flex;
   align-items: stretch;
   gap: 8px;
-  padding: 10px 14px 12px;
+  padding: 8px 14px 10px;
   overflow-x: auto;
   border-top: 1px solid var(--border-subtle);
   background: var(--bg-canvas);
@@ -2502,8 +2502,8 @@ body,
 }
 
 .filmstrip-card {
-  width: 82px;
-  flex: 0 0 82px;
+  width: 162px;
+  flex: 0 0 162px;
   border-radius: 10px;
   border: 1.5px solid var(--border-subtle);
   background: var(--bg-surface);

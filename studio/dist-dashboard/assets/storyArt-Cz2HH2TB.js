@@ -1,0 +1,189 @@
+var e=new Set([`#d5dde8`,`#d7dfeb`,`#cbd5e1`,``]);function t(t,n=0){let r=String(t?.name||``).toLowerCase(),i=String(t?.role||``).toLowerCase(),a=String(t?.archetype||``).toLowerCase(),o=Array.isArray(t?.iconicMarkers)?t.iconicMarkers.join(` `).toLowerCase():``,s=[r,i,a,t?.physicalTraits||``,t?.signatureAttire||``,t?.customPrompt||``,t?.customPromptNotes||``,t?.baseAppearance||``,o].join(` `).toLowerCase(),c=/\bkrishna\b|\bgovind\b|\bvasudev\b|\bmadhav\b|\bshyam\b|\bkanha\b|\brama\b|\bshiva\b|\bvishnu\b/.test(r),l=/\barjuna\b|\bpartha\b|\bkarna\b|\bbhima\b|\byudhishthir\b|\bwarrior\b|\bprince\b/.test(s),u=c||l||a.includes(`myth`)||a.includes(`histor`)||/chariot|kurukshetra|vedic|dhoti|pitambara|peacock|bansuri|flute|gandiva|mukut|crown|tilak|divine/.test(s),d=(t?.skinTone||``).trim(),f=`#8d583c`,p=`#f6d4b8`;if(c||/blue skin|dark blue|cloud[- ]blue|sapphire|indigo skin|neela|azure skin|shyam/.test(s))d=`#2e5eb8`,f=`#172f6b`,p=`#60a5fa`;else if(/crimson skin|red skin|demon/.test(s))d=`#991b1b`,f=`#450a0a`,p=`#ef4444`;else if(l||/bronze|sun-kissed|wheat|olive|warrior|brown skin/.test(s))d=`#c88a5b`,f=`#7c4a2a`,p=`#e5b085`;else if(!d||e.has(d.toLowerCase())){let e=[`#e2b698`,`#d29d76`,`#c68b59`,`#f0c8a8`];d=e[Math.abs(n)%e.length],f=`#8e583b`,p=`#fae0c8`}let m=`trench_coat`,h=t?.coatColor&&t.coatColor!==`#222b3a`?t.coatColor:`#1e293b`,g=`#0f172a`,_=t?.accentColor||`#38bdf8`;c||/pitambara|dhoti|yellow silk|saffron|golden silk/.test(s)?(m=`mythic_silk`,h=`#eab308`,g=`#b45309`,_=`#fde047`):l||/armor|armour|plate|mail|kshatriya|royal cape/.test(s)?(m=`warrior_armor`,h=`#b45309`,g=`#7f1d1d`,_=`#fbbf24`):u?(m=`mythic_silk`,h=`#c2410c`,g=`#7c2d12`,_=`#fbbf24`):t?.outfitStyle===`hoodie`||/hoodie|street/.test(s)?m=`hoodie`:(t?.outfitStyle===`blazer_tie`||/suit|blazer|executive|ceo/.test(s))&&(m=`blazer_tie`);let v=`messy_crop`;u||/wavy|curly|long hair|dark locks/.test(s)?v=`wavy_long`:t?.hairStyle&&[`slick_back`,`bob_cut`,`messy_crop`,`ponytail`,`buzz`].includes(t.hairStyle)?v=t.hairStyle:/sarah|mia|claire|priya|draupadi|radha|sita|queen|princess/.test(s)?v=`bob_cut`:n%2==1&&(v=`slick_back`);let y=/silver hair|white hair|grey hair/.test(s)?`#cbd5e1`:/blonde|golden hair/.test(s)?`#d97706`:`#0c0f17`,b=c||/peacock|morpankh/.test(s),x=c||l||/crown|mukut|tiara|king|prince|royal/.test(s),S=c||/flute|bansuri/.test(s),C=l||/bow|gandiva|arrow|quiver|archer/.test(s),w=c||/halo|aura|divine|celestial|radiant/.test(s),T=c||l||/tilak|mark|kumkum/.test(s),E=!c&&/beard|mustache|moustache|stubble|sage/.test(s),D=/shades|sunglasses/.test(s)?`noir_shades`:/glasses|spectacles/.test(s)?`wire_glasses`:t?.eyewear===`wire_glasses`||t?.eyewear===`noir_shades`?t.eyewear:`none`,O=/calm|serene|wise|compassion/.test(s)?`serene`:/grief|conflict|devastated|sorrow|sad/.test(s)?`conflicted`:/fierce|angry|war|determined/.test(s)?`determined`:`focused`;return{skinBase:d,skinShadow:f,skinHighlight:p,hairColor:y,hairStyle:v,garmentStyle:m,garmentPrimary:h,garmentSecondary:g,accentColor:_,hasCrown:x,hasPeacockFeather:b,hasFlute:S,hasBowQuiver:C,hasHalo:w,hasTilak:T,hasBeard:E,eyewear:D,expression:O}}function n(e){return String(e||``).replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`)}function r(e,r,i){let a=t(e,r),{cx:o,cy:s,scale:c,uid:l}=i,u=a.hasHalo?`
+      <circle cx="0" cy="-78" r="108" fill="url(#haloGrad_${l})" opacity="0.92" />
+      <circle cx="0" cy="-78" r="76" fill="none" stroke="#fde68a" stroke-width="2.2" stroke-dasharray="5 7" opacity="0.7" />
+      <circle cx="0" cy="-78" r="92" fill="none" stroke="#fbbf24" stroke-width="1.3" opacity="0.4" />`:``,d=a.hasBowQuiver?`
+      <g transform="translate(38,-40) rotate(14)">
+        <rect x="-8" y="-58" width="18" height="72" rx="5" fill="#78350f" stroke="#18120c" stroke-width="2.6" />
+        <line x1="-2" y1="-74" x2="-4" y2="-56" stroke="#fde68a" stroke-width="2.5" />
+        <polygon points="-2,-78 -6,-70 2,-70" fill="#fef08a" />
+        <line x1="6" y1="-72" x2="4" y2="-56" stroke="#fde68a" stroke-width="2.5" />
+        <polygon points="6,-76 2,-68 10,-68" fill="#fef08a" />
+      </g>
+      <path d="M -68 50 Q -92 -45 -60 -130" fill="none" stroke="#f59e0b" stroke-width="5.5" stroke-linecap="round" />
+      <line x1="-68" y1="50" x2="-60" y2="-130" stroke="#fef3c7" stroke-width="1.4" opacity="0.85" />`:``,f=a.hairStyle===`wavy_long`?`<path d="M -52 -96 C -68 -55, -66 2, -46 30 L 46 30 C 66 2, 68 -55, 52 -96 Z" fill="${a.hairColor}" stroke="#090b10" stroke-width="3.2" />`:a.hairStyle===`bob_cut`?`<path d="M -48 -95 C -60 -50, -56 0, -40 24 L 40 24 C 56 0, 60 -50, 48 -95 Z" fill="${a.hairColor}" stroke="#090b10" stroke-width="3.2" />`:``,p=``;p=a.garmentStyle===`mythic_silk`?`
+      <path d="M -82 145 C -86 64, -72 18, -32 8 L 32 8 C 72 18, 86 64, 82 145 Z" fill="${a.garmentPrimary}" stroke="#120d08" stroke-width="3.4" />
+      <path d="M -68 12 C -26 48, 22 96, 62 145 L 82 145 C 78 72, 64 24, 34 8 Z" fill="#dc2626" opacity="0.85" stroke="#120d08" stroke-width="2.5" />
+      <path d="M -30 8 C -16 32, 16 32, 30 8" fill="none" stroke="#fde047" stroke-width="6.5" stroke-linecap="round" />
+      <path d="M -26 12 C -18 82, 18 82, 26 12" fill="none" stroke="#fef08a" stroke-width="3.6" stroke-dasharray="5 4" />`:a.garmentStyle===`warrior_armor`?`
+      <path d="M -86 145 C -88 60, -70 16, -34 6 L 34 6 C 70 16, 88 60, 86 145 Z" fill="${a.garmentPrimary}" stroke="#120d08" stroke-width="3.4" />
+      <path d="M -82 20 Q -54 -6 -32 18 L -38 48 Q -64 44 -82 20 Z" fill="#fbbf24" stroke="#120d08" stroke-width="2.8" />
+      <path d="M 82 20 Q 54 -6 32 18 L 38 48 Q 64 44 82 20 Z" fill="#fbbf24" stroke="#120d08" stroke-width="2.8" />
+      <path d="M -52 24 L 54 135" stroke="#991b1b" stroke-width="18" opacity="0.88" />
+      <circle cx="0" cy="54" r="14" fill="#fde047" stroke="#120d08" stroke-width="2.5" />`:a.garmentStyle===`hoodie`?`
+      <path d="M -80 145 C -82 66, -68 20, -32 10 L 32 10 C 68 20, 82 66, 80 145 Z" fill="${a.garmentPrimary}" stroke="#090b10" stroke-width="3.4" />
+      <path d="M -42 14 Q 0 38 42 14" fill="none" stroke="${a.accentColor}" stroke-width="3" />`:`
+      <path d="M -84 145 C -86 64, -70 18, -32 8 L 32 8 C 70 18, 86 64, 84 145 Z" fill="${a.garmentPrimary}" stroke="#090b10" stroke-width="3.4" />
+      <polygon points="-24,10 24,10 0,68" fill="#0f172a" stroke="#090b10" stroke-width="2.5" />
+      <path d="M -32 8 L -50 42 L -14 66 L 0 42 Z" fill="${a.garmentSecondary}" stroke="#090b10" stroke-width="2.6" />
+      <path d="M 32 8 L 50 42 L 14 66 L 0 42 Z" fill="${a.garmentSecondary}" stroke="#090b10" stroke-width="2.6" />`;let m=a.hairStyle===`wavy_long`?`<path d="M -46 -88 C -48 -134, 48 -134, 46 -88 C 32 -106, 12 -102, 0 -92 C -14 -104, -32 -104, -46 -88 Z" fill="${a.hairColor}" stroke="#090b10" stroke-width="3" />`:a.hairStyle===`slick_back`?`<path d="M -44 -86 C -42 -136, 44 -136, 44 -86 C 30 -106, -30 -106, -44 -86 Z" fill="${a.hairColor}" stroke="#090b10" stroke-width="3" />`:`<path d="M -45 -88 C -44 -134, 44 -134, 45 -88 L 30 -102 L 16 -88 L 0 -104 L -16 -88 L -32 -102 Z" fill="${a.hairColor}" stroke="#090b10" stroke-width="3" />`,h=a.hasCrown?`
+      <g transform="translate(0, -112)">
+        <path d="M -38 14 L -30 -18 L -14 -6 L 0 -28 L 14 -6 L 30 -18 L 38 14 Z" fill="url(#goldGrad_${l})" stroke="#422006" stroke-width="2.5" stroke-linejoin="round" />
+        <rect x="-40" y="10" width="80" height="12" rx="4" fill="#f59e0b" stroke="#422006" stroke-width="2.4" />
+        <circle cx="0" cy="16" r="4" fill="#ef4444" />
+        <circle cx="-22" cy="16" r="3" fill="#38bdf8" />
+        <circle cx="22" cy="16" r="3" fill="#38bdf8" />
+      </g>`:``,g=a.hasPeacockFeather?`
+      <g transform="translate(8, -142) rotate(18)">
+        <path d="M 0 26 Q -4 -6 2 -32" fill="none" stroke="#fef08a" stroke-width="2.6" stroke-linecap="round" />
+        <ellipse cx="2" cy="-24" rx="14" ry="20" fill="#10b981" stroke="#064e3b" stroke-width="2" />
+        <ellipse cx="2" cy="-24" rx="9" ry="13" fill="#0ea5e9" />
+        <ellipse cx="2" cy="-25" rx="5.5" ry="8" fill="#1e1b4b" />
+        <circle cx="2" cy="-27" r="2.2" fill="#fde047" />
+      </g>`:``,_=a.hasTilak?`<path d="M -5 -96 L -4 -82 L 0 -79 L 4 -82 L 5 -96" fill="none" stroke="#fef08a" stroke-width="2.4" stroke-linecap="round" />
+       <ellipse cx="0" cy="-86" rx="1.6" ry="4" fill="#ef4444" />`:``,v=a.eyewear===`noir_shades`?`<g fill="#090b10" stroke="#94a3b8" stroke-width="2.2">
+           <rect x="-32" y="-82" width="26" height="14" rx="3" />
+           <rect x="6" y="-82" width="26" height="14" rx="3" />
+           <line x1="-6" y1="-76" x2="6" y2="-76" />
+         </g>`:a.eyewear===`wire_glasses`?`<g fill="rgba(255,255,255,0.12)" stroke="#cbd5e1" stroke-width="2">
+             <rect x="-31" y="-83" width="24" height="16" rx="5" />
+             <rect x="7" y="-83" width="24" height="16" rx="5" />
+             <line x1="-7" y1="-75" x2="7" y2="-75" />
+           </g>`:``,y=a.hasBeard?`<path d="M -38 -62 C -38 -26, -16 -14, 0 -14 C 16 -14, 38 -26, 38 -62 C 26 -38, -26 -38, -38 -62 Z" fill="${a.hairColor}" opacity="0.88" />`:``,b=a.expression===`serene`?`<path d="M -9 -38 Q 0 -33 9 -38" fill="none" stroke="#18120e" stroke-width="2.6" stroke-linecap="round" />`:a.expression===`conflicted`?`<path d="M -9 -35 Q 0 -40 9 -35" fill="none" stroke="#18120e" stroke-width="2.6" stroke-linecap="round" />`:`<path d="M -10 -37 Q 0 -35 10 -37" fill="none" stroke="#18120e" stroke-width="2.6" stroke-linecap="round" />`,x=a.hasFlute?`
+      <g transform="translate(6, 22) rotate(-18)">
+        <rect x="-74" y="-5" width="148" height="10" rx="5" fill="#fde047" stroke="#713f12" stroke-width="2.2" />
+        <circle cx="-35" cy="0" r="2" fill="#422006" />
+        <circle cx="-18" cy="0" r="2" fill="#422006" />
+        <circle cx="-1" cy="0" r="2" fill="#422006" />
+        <circle cx="16" cy="0" r="2" fill="#422006" />
+        <circle cx="33" cy="0" r="2" fill="#422006" />
+      </g>`:``;return e.customPrompt&&n(String(e.customPrompt).slice(0,60)),`
+    <g transform="translate(${o}, ${s}) scale(${c})">
+      ${u}
+      ${d}
+      ${f}
+      ${p}
+      <!-- Neck -->
+      <rect x="-15" y="-28" width="30" height="42" rx="10" fill="${a.skinShadow}" stroke="#090b10" stroke-width="2.6" />
+      <!-- Ears & Earrings -->
+      <ellipse cx="-44" cy="-68" rx="7" ry="12" fill="${a.skinBase}" stroke="#090b10" stroke-width="2.6" />
+      <ellipse cx="44" cy="-68" rx="7" ry="12" fill="${a.skinBase}" stroke="#090b10" stroke-width="2.6" />
+      ${a.hasCrown?`<circle cx="-44" cy="-54" r="4.2" fill="#fde047" stroke="#713f12" stroke-width="1.6" /><circle cx="44" cy="-54" r="4.2" fill="#fde047" stroke="#713f12" stroke-width="1.6" />`:``}
+      <!-- Head -->
+      <path d="M -42 -96 C -44 -48, -28 -22, 0 -20 C 28 -22, 44 -48, 42 -96 C 40 -122, -40 -122, -42 -96 Z" fill="${a.skinBase}" stroke="#090b10" stroke-width="3" />
+      <path d="M -40 -90 C -40 -52, -26 -24, -4 -22 L -14 -88 Z" fill="${a.skinShadow}" opacity="0.28" />
+      ${y}
+      ${m}
+      ${_}
+      <!-- Eyes & Brows -->
+      <ellipse cx="-18" cy="-73" rx="6.2" ry="7.4" fill="#0b0f19" />
+      <circle cx="-19.5" cy="-75.5" r="2.1" fill="#ffffff" />
+      <ellipse cx="18" cy="-73" rx="6.2" ry="7.4" fill="#0b0f19" />
+      <circle cx="16.5" cy="-75.5" r="2.1" fill="#ffffff" />
+      <path d="M -28 -86 Q -18 -90 -8 -85" fill="none" stroke="#090b10" stroke-width="3.2" stroke-linecap="round" />
+      <path d="M 8 -85 Q 18 -90 28 -86" fill="none" stroke="#090b10" stroke-width="3.2" stroke-linecap="round" />
+      ${v}
+      ${b}
+      ${h}
+      ${g}
+      ${x}
+    </g>
+  `}function i(e,n=0,i){let a=t(e,n),o=`p${Math.abs(n)}`,s=a.hasHalo?`#1e1b4b`:a.garmentStyle===`warrior_armor`?`#2d160c`:`#0f172a`,c=a.hasHalo?`#312e81`:a.garmentStyle===`warrior_armor`?`#7c2d12`:`#1e293b`,l=a.hasHalo?`#fbbf24`:a.accentColor||`#38bdf8`,u=String(i?.artDirection||``).toLowerCase(),d=u.includes(`gold`)||u.includes(`vedic`)||u.includes(`myth`)||a.hasCrown;return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+    <defs>
+      <linearGradient id="bg_${o}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${d?`#191c3d`:s}" />
+        <stop offset="65%" stop-color="${d?`#4c2c16`:c}" />
+        <stop offset="100%" stop-color="#090b10" />
+      </linearGradient>
+      <radialGradient id="haloGrad_${o}" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="${l}" stop-opacity="0.72" />
+        <stop offset="55%" stop-color="${l}" stop-opacity="0.24" />
+        <stop offset="100%" stop-color="${l}" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="goldGrad_${o}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fef08a" />
+        <stop offset="50%" stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#b45309" />
+      </linearGradient>
+    </defs>
+    <rect width="240" height="240" fill="url(#bg_${o})" />
+    <circle cx="120" cy="96" r="88" fill="url(#haloGrad_${o})" opacity="0.55" />
+    ${r(e,n,{cx:120,cy:170,scale:.94,uid:o})}
+  </svg>`}function a(e){return`data:image/svg+xml;utf8,${encodeURIComponent(e)}`}function o(e){let{directive:t,backdrop:n,moodGrade:i,bible:a,presentCast:o,shotIndex:s,framing:c=`medium`}=e,l=[t,n,a?.artDirection,a?.environmentArchetype,a?.colorPalette,i].filter(Boolean).join(` `).toLowerCase(),u=/kurukshetra|chariot|ratha|battlefield|mahabharat|gita|krishna|arjuna|war|horse|dawn/.test(l),d=/temple|palace|throne|shrine|courtyard|sanctum|flame|diya|hall/.test(l),f=u||d||/myth|gold|amber|vedic|ancient|sunset/.test(l),p=f?`#131836`:/crimson|alert|danger/.test(l)?`#240a10`:`#070b14`,m=f?`#6b3719`:/crimson|alert/.test(l)?`#6b1322`:`#0f223d`,h=f?`#f59e0b`:/crimson/.test(l)?`#ef4444`:`#38bdf8`,g=f?`#3c2415`:`#0b111e`,_=`sc${s}_${Math.abs(l.length)}`,v=s%2==0?860:220,y=f?`
+      <polygon points="${v},-40 ${v-480},1480 ${v-180},1480" fill="#fde68a" opacity="0.14" />
+      <polygon points="${v},-40 ${v-110},1480 ${v+210},1480" fill="#fbbf24" opacity="0.12" />
+      <circle cx="${v-120}" cy="440" r="240" fill="url(#sunGlow_${_})" opacity="0.58" />`:`
+      <polygon points="${v},-40 ${v-420},1480 ${v-140},1480" fill="${h}" opacity="0.10" />
+      <circle cx="540" cy="520" r="320" fill="url(#sunGlow_${_})" opacity="0.32" />`,b=``;b=u?`
+      <g opacity="0.88">
+        <!-- Distant Battlefield Hills & Spear Silhouettes -->
+        <path d="M 0 1180 Q 260 1120 540 1160 T 1080 1140 L 1080 1920 L 0 1920 Z" fill="#1f140d" />
+        <g stroke="#291a10" stroke-width="4" opacity="0.65">
+          <line x1="760" y1="1150" x2="770" y2="960" /><line x1="790" y1="1148" x2="795" y2="980" />
+          <line x1="830" y1="1146" x2="842" y2="950" /><line x1="880" y1="1144" x2="885" y2="990" />
+        </g>
+        <!-- Ornate War Chariot Canopy & Spoked Wheel -->
+        <g transform="translate(80, 740)">
+          <rect x="20" y="210" width="270" height="190" rx="14" fill="#45230e" stroke="#f59e0b" stroke-width="5" />
+          <path d="M 0 215 L 40 90 L 250 90 L 290 215 Z" fill="#7c2d12" stroke="#fbbf24" stroke-width="5" />
+          <path d="M 145 10 L 145 90" stroke="#fbbf24" stroke-width="6" />
+          <polygon points="145,14 235,44 145,74" fill="#ea580c" stroke="#fde047" stroke-width="3" />
+          <circle cx="150" cy="435" r="108" fill="none" stroke="#d97706" stroke-width="14" />
+          <circle cx="150" cy="435" r="24" fill="#fbbf24" />
+          <line x1="42" y1="435" x2="258" y2="435" stroke="#b45309" stroke-width="8" />
+          <line x1="150" y1="327" x2="150" y2="543" stroke="#b45309" stroke-width="8" />
+          <line x1="74" y1="359" x2="226" y2="511" stroke="#b45309" stroke-width="7" />
+          <line x1="226" y1="359" x2="74" y2="511" stroke="#b45309" stroke-width="7" />
+        </g>
+        <!-- White Stallion Silhouettes Right -->
+        <g transform="translate(780, 910)" opacity="0.72" fill="#e2e8f0">
+          <path d="M 40 240 C 30 160, 70 110, 120 110 C 160 60, 185 30, 215 48 C 232 62, 218 92, 188 106 L 195 240 L 164 240 L 160 165 L 92 170 L 82 240 Z" />
+          <path d="M 100 100 Q 75 50 132 32" fill="none" stroke="#94a3b8" stroke-width="10" stroke-linecap="round" />
+        </g>
+      </g>`:d?`
+      <g opacity="0.82">
+        <rect x="70" y="340" width="90" height="920" fill="#2c1c12" stroke="#f59e0b" stroke-width="3" opacity="0.55" />
+        <rect x="920" y="340" width="90" height="920" fill="#2c1c12" stroke="#f59e0b" stroke-width="3" opacity="0.55" />
+        <path d="M 160 440 Q 540 180 920 440" fill="none" stroke="#f59e0b" stroke-width="6" opacity="0.6" />
+        <ellipse cx="230" cy="1180" rx="22" ry="44" fill="#fde047" opacity="0.7" />
+        <ellipse cx="850" cy="1180" rx="22" ry="44" fill="#fde047" opacity="0.7" />
+      </g>`:`
+      <g opacity="0.76">
+        <rect x="40" y="420" width="160" height="840" fill="#090f1d" stroke="${h}" stroke-width="2" opacity="0.55" />
+        <rect x="240" y="540" width="140" height="720" fill="#0d1526" />
+        <rect x="700" y="490" width="170" height="770" fill="#0c1322" />
+        <rect x="890" y="380" width="150" height="880" fill="#090f1d" stroke="${h}" stroke-width="2" opacity="0.45" />
+      </g>`;let x=o.slice(0,2),S=``,C=c===`closeup`?3.55:c===`wide`?2.25:2.9;return x.length===1?S=r(x[0],s,{cx:540,cy:c===`closeup`?1140:1090,scale:C,uid:_}):x.length>=2&&(S=r(x[0],s,{cx:360,cy:1080,scale:2.65,uid:_})+r(x[1],s+1,{cx:740,cy:1135,scale:2.38,uid:_})),`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+    <defs>
+      <linearGradient id="sky_${_}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${p}" />
+        <stop offset="56%" stop-color="${m}" />
+        <stop offset="100%" stop-color="${g}" />
+      </linearGradient>
+      <radialGradient id="sunGlow_${_}" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="${h}" stop-opacity="0.9" />
+        <stop offset="50%" stop-color="${h}" stop-opacity="0.28" />
+        <stop offset="100%" stop-color="${h}" stop-opacity="0" />
+      </radialGradient>
+      <radialGradient id="haloGrad_${_}" cx="50%" cy="50%" r="50%">
+        <stop offset="0%" stop-color="#fde047" stop-opacity="0.72" />
+        <stop offset="60%" stop-color="#f59e0b" stop-opacity="0.22" />
+        <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+      </radialGradient>
+      <linearGradient id="goldGrad_${_}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fef08a" />
+        <stop offset="50%" stop-color="#f59e0b" />
+        <stop offset="100%" stop-color="#b45309" />
+      </linearGradient>
+      <linearGradient id="botFade_${_}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#05070c" stop-opacity="0" />
+        <stop offset="45%" stop-color="#05070c" stop-opacity="0.78" />
+        <stop offset="100%" stop-color="#05070c" stop-opacity="0.96" />
+      </linearGradient>
+    </defs>
+    <rect width="1080" height="1920" fill="url(#sky_${_})" />
+    ${y}
+    ${b}
+    ${S}
+    <!-- Atmospheric mist & bottom caption readability band -->
+    <rect x="0" y="1320" width="1080" height="600" fill="url(#botFade_${_})" />
+  </svg>`}export{a as i,i as n,o as r,t};
