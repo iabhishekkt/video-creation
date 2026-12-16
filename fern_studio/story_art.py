@@ -27,15 +27,24 @@ def infer_character_visuals(ch: Dict[str, Any], fallback_seed: int = 0) -> Dict[
     ).lower()
 
     is_krishna = bool(re.search(r"\bkrishna\b|\bgovind\b|\bvasudev\b|\bmadhav\b|\bshyam\b|\bkanha\b|\brama\b|\bshiva\b|\bvishnu\b", name))
-    is_arjuna = bool(re.search(r"\barjuna\b|\bpartha\b|\bkarna\b|\bbhima\b|\byudhishthir\b|\bwarrior\b|\bprince\b", blob))
-    is_mythic = is_krishna or is_arjuna or "myth" in arch or "histor" in arch or bool(
-        re.search(r"chariot|kurukshetra|vedic|dhoti|pitambara|peacock|bansuri|flute|gandiva|mukut|crown|tilak|divine", blob)
+    is_arjuna = bool(re.search(r"\barjuna\b|\bpartha\b|\bkarna\b|\bbhima\b|\byudhishthir\b", name))
+    is_vedic = is_krishna or is_arjuna or bool(
+        re.search(r"\bkurukshetra\b|\bvedic\b|\bdhoti\b|\bpitambara\b|\bmorpankh\b|\bbansuri\b|\bgandiva\b|\bmukut\b|\btilak\b|\bmahabharat\b|\bgita\b", blob)
+    )
+    is_jesus = bool(re.search(r"\bjesus\b|\bchrist\b|\bmessiah\b|\bnazarene\b", name))
+    is_roman = (not is_vedic) and bool(re.search(r"\broman\b|\bcenturion\b|\bpilate\b|\bcaesar\b|\blegion\b", blob))
+    is_biblical = (not is_vedic) and (
+        is_jesus
+        or is_roman
+        or bool(re.search(r"\bbible\b|\bbiblical\b|\bgospel\b|\bmoses\b|\bdavid\b|\bpaul\b|\bpeter\b|\bjudas\b|\bmary\b|\bjoseph\b|\bapostle\b|\bdisciple\b|\bshepherd\b|\bgalilee\b|\bjerusalem\b|\bnazareth\b|\bbethlehem\b|\bprophet\b|\bangel\b|\bpharisee\b|\bsinai\b", blob))
     )
 
     skin_base = str(ch.get("skinTone") or "").strip()
     skin_shadow = "#8d583c"
     if is_krishna or re.search(r"blue skin|dark blue|cloud[- ]blue|sapphire|indigo skin|neela|azure skin|shyam", blob):
         skin_base, skin_shadow = "#2e5eb8", "#172f6b"
+    elif is_biblical:
+        skin_base, skin_shadow = "#d49a6a", "#8e5534"
     elif is_arjuna or re.search(r"bronze|sun-kissed|wheat|olive|warrior|brown skin", blob):
         skin_base, skin_shadow = "#c88a5b", "#7c4a2a"
     elif not skin_base or skin_base.lower() in LEGACY_GRAY_SKINS:
@@ -47,15 +56,19 @@ def infer_character_visuals(ch: Dict[str, Any], fallback_seed: int = 0) -> Dict[
     garment_secondary = "#0f172a"
     accent_color = ch.get("accentColor") or "#38bdf8"
 
-    if is_krishna or re.search(r"pitambara|dhoti|yellow silk|saffron|golden silk", blob):
+    if is_jesus or (is_biblical and not is_roman):
+        garment_style, garment_primary, garment_secondary, accent_color = "biblical_robe", "#f1ebd8", "#991b1b" if is_jesus else "#78350f", "#fde047" if is_jesus else "#f59e0b"
+    elif is_roman:
+        garment_style, garment_primary, garment_secondary, accent_color = "roman_armor", "#94a3b8", "#991b1b", "#fbbf24"
+    elif is_krishna or (is_vedic and re.search(r"pitambara|dhoti|yellow silk|saffron|golden silk", blob)):
         garment_style, garment_primary, garment_secondary, accent_color = "mythic_silk", "#eab308", "#b45309", "#fde047"
-    elif is_arjuna or re.search(r"armor|armour|plate|mail|kshatriya|royal cape", blob):
+    elif is_arjuna or (is_vedic and re.search(r"armor|armour|plate|mail|kshatriya|royal cape", blob)):
         garment_style, garment_primary, garment_secondary, accent_color = "warrior_armor", "#b45309", "#7f1d1d", "#fbbf24"
-    elif is_mythic:
+    elif is_vedic:
         garment_style, garment_primary, garment_secondary, accent_color = "mythic_silk", "#c2410c", "#7c2d12", "#fbbf24"
 
-    hair_style = "wavy_long" if is_mythic else (ch.get("hairStyle") or ("slick_back" if fallback_seed % 2 == 1 else "messy_crop"))
-    hair_color = "#cbd5e1" if "silver hair" in blob else "#0c0f17"
+    hair_style = "wavy_long" if (is_vedic or is_biblical) else (ch.get("hairStyle") or ("slick_back" if fallback_seed % 2 == 1 else "messy_crop"))
+    hair_color = "#cbd5e1" if "silver hair" in blob else ("#3b2314" if is_biblical else "#0c0f17")
 
     return {
         "skinBase": skin_base,
@@ -66,13 +79,14 @@ def infer_character_visuals(ch: Dict[str, Any], fallback_seed: int = 0) -> Dict[
         "garmentPrimary": garment_primary,
         "garmentSecondary": garment_secondary,
         "accentColor": accent_color,
-        "hasCrown": is_krishna or is_arjuna or bool(re.search(r"crown|mukut|tiara|king|prince|royal", blob)),
-        "hasPeacockFeather": is_krishna or bool(re.search(r"peacock|morpankh", blob)),
-        "hasFlute": is_krishna or bool(re.search(r"flute|bansuri", blob)),
+        "hasCrown": is_vedic or bool(re.search(r"\bcrown\b|\bmukut\b|\btiara\b|\bking david\b|\bsolomon\b", blob)),
+        "hasPeacockFeather": is_krishna or (is_vedic and bool(re.search(r"peacock|morpankh", blob))),
+        "hasFlute": is_krishna or (is_vedic and bool(re.search(r"flute|bansuri", blob))),
         "hasBowQuiver": is_arjuna or bool(re.search(r"bow|gandiva|arrow|quiver|archer", blob)),
-        "hasHalo": is_krishna or bool(re.search(r"halo|aura|divine|celestial|radiant", blob)),
-        "hasTilak": is_krishna or is_arjuna or bool(re.search(r"tilak|mark|kumkum", blob)),
-        "hasBeard": (not is_krishna) and bool(re.search(r"beard|mustache|moustache|stubble|sage", blob)),
+        "hasStaff": (not is_vedic) and (is_biblical or bool(re.search(r"staff|shepherd|rod", blob))) and (not is_roman),
+        "hasHalo": is_krishna or is_jesus or bool(re.search(r"\bhalo\b|\baura\b|\bangel\b|\bradiant\b", blob)),
+        "hasTilak": is_vedic,
+        "hasBeard": (not is_krishna) and (is_jesus or bool(re.search(r"beard|mustache|moustache|stubble|sage|moses|prophet|disciple|apostle", blob))),
     }
 
 
