@@ -2,6 +2,8 @@ import {
   BeatOverlayData,
   CameraMotion,
   CastMutation,
+  ChartDataSpec,
+  DocumentDataSpec,
   FernActorMode,
   FernActorPlacement,
   FernCameraPreset,
@@ -20,7 +22,11 @@ import {
   FernStoryInsert,
   FernTelemetryPin,
   FernVisualType,
+  MediaPlayerDataSpec,
+  PolaroidDataSpec,
+  ShotScale,
   VisualMode,
+  VisualStylePreset,
   WorldStyleBible,
 } from "../fern/types";
 
@@ -81,6 +87,13 @@ export type BeatSpec = {
   hudMutations?: Record<string, string | number>;
   hudUpdates?: Record<string, string | number>;
   overlayData?: BeatOverlayData;
+  shotScale?: ShotScale;
+  labelTape?: string;
+  clipVideoUrl?: string;
+  chartData?: ChartDataSpec | null;
+  documentData?: DocumentDataSpec | null;
+  mediaPlayerData?: MediaPlayerDataSpec | null;
+  polaroidData?: PolaroidDataSpec | null;
 };
 
 export type EndingMode = "cliffhanger" | "twist" | "finale";
@@ -198,8 +211,10 @@ export type VaultSeries = {
   storyStatus?: "ongoing" | "completed";
   projectStatus?: ProjectStatus;
   storyFormat?: FernStoryFormat;
-  defaultSet: FernSetKind;
-  defaultMood: FernMood;
+  visualStyle?: VisualStylePreset;
+  customFormatNote?: string;
+  defaultSet: FernSetKind | string;
+  defaultMood: FernMood | string;
   viewerTopComment: string;
   loreFacts: string[];
   unresolvedThreads: string[];

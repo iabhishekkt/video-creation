@@ -107,6 +107,12 @@ async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
   if (sessionKeys.GROQ_API_KEY && !headers.has("X-Groq-Api-Key")) {
     headers.set("X-Groq-Api-Key", sessionKeys.GROQ_API_KEY);
   }
+  if (sessionKeys.HF_TOKEN && !headers.has("X-Hf-Token")) {
+    headers.set("X-Hf-Token", sessionKeys.HF_TOKEN);
+  }
+  if (sessionKeys.FAL_KEY && !headers.has("X-Fal-Key")) {
+    headers.set("X-Fal-Key", sessionKeys.FAL_KEY);
+  }
   try {
     res = await fetch(resolveApiUrl(url), { credentials: "include", ...init, headers });
   } catch (err) {
@@ -228,6 +234,9 @@ export const api = {
     defaultVoice: string;
     initialSeriesTitle: string;
     initialSeriesPremise: string;
+    storyFormat?: string;
+    visualStyle?: string;
+    customFormatNote?: string;
   }) =>
     jsonReq<VaultState>("/api/accounts", {
       method: "POST",
@@ -246,6 +255,8 @@ export const api = {
       targetDurationSec: number;
       plannedParts?: number | null;
       storyFormat?: string;
+      visualStyle?: string;
+      customFormatNote?: string;
     }
   ) =>
     jsonReq<VaultState>(`/api/accounts/${accountId}/series`, {
@@ -253,6 +264,21 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
     }),
+
+  suggestPremise: (body: {
+    projectName: string;
+    storyFormat: string;
+    visualStyle: string;
+    previousSuggestions: string[];
+  }) =>
+    jsonReq<{ suggestions: Array<{ title: string; premise: string; angle?: string }>; provider?: string }>(
+      "/api/ai/suggest-premise",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      }
+    ),
 
   deleteSeries: (accountId: string, seriesId: string) =>
     jsonReq<VaultState>(`/api/accounts/${accountId}/series/${seriesId}`, {
@@ -454,6 +480,21 @@ export const api = {
       body: JSON.stringify(body || {}),
     }),
 
+  animateBeatShot: (
+    accountId: string,
+    seriesId: string,
+    beatId: string,
+    body?: { motionPrompt?: string; imageUrl?: string; seriesContext?: unknown }
+  ) =>
+    jsonReq<{ ok: boolean; vault: VaultState; videoUrl: string; provider?: string }>(
+      `/api/accounts/${accountId}/series/${seriesId}/beats/${beatId}/animate`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body || {}),
+      }
+    ),
+
   previewBeatAudio: (body: { text: string; voice: string; pronunciationMap?: Record<string, string> }) =>
     jsonReq<{ audioUrl: string; durationSec: number }>("/api/audio/preview-beat", {
       method: "POST",
@@ -638,7 +679,7 @@ export const api = {
       body: JSON.stringify({ updates, clearKeys }),
     }),
 
-  testSettingsKey: (provider: "gemini" | "groq" | "elevenlabs" | "openai", apiKey = "") =>
+  testSettingsKey: (provider: "gemini" | "groq" | "huggingface" | "fal" | "elevenlabs" | "openai", apiKey = "") =>
     jsonReq<{ ok: boolean; provider: string; detail: string }>("/api/settings/test-key", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

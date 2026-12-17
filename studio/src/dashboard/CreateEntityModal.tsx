@@ -1,66 +1,13 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Sparkles } from "lucide-react";
-import { STORY_FORMAT_OPTIONS } from "../fern/types";
+import { Loader2, Sparkles } from "lucide-react";
+import { STORY_FORMAT_OPTIONS, VISUAL_STYLE_OPTIONS, VisualStylePreset } from "../fern/types";
 import { api } from "./api";
 import { VaultAccount, VaultState } from "./types";
 
-const PREMISE_SUGGESTIONS: Record<string, Array<{ title: string; premise: string }>> = {
-  mystery_case: [
-    {
-      title: "Floor 13 Telemetry",
-      premise: "An elevator logs a 19-second stop on a decommissioned floor at 2:14 AM—and the security badge used belongs to an engineer who resigned two years ago.",
-    },
-    {
-      title: "The Redacted Receipt",
-      premise: "A late-night auditor finds a $0.01 wire transfer repeated 400 times to an offline server rack inside a sealed subway vault.",
-    },
-    {
-      title: "Camera 07 Blindspot",
-      premise: "Every Tuesday at 03:00, Platform B2's cameras freeze for 14 seconds—until one night a reflection in the glass shows someone standing behind the operator.",
-    },
-  ],
-  pov_thriller: [
-    {
-      title: "You Woke Up Early",
-      premise: "You wake up inside a locked cryo-pod 40 minutes before arrival—and the ship's intercom announces your own voice requesting manual airlock release.",
-    },
-    {
-      title: "The Second Keycard",
-      premise: "You swipe into your apartment at midnight, only to get a phone alert that your keycard just unlocked the rooftop door three floors above you.",
-    },
-    {
-      title: "Don't Answer at 3 AM",
-      premise: "Your phone rings from your own contact card with a 6-second voice memo recorded inside the room you're currently sitting in.",
-    },
-  ],
-  comment_challenge: [
-    {
-      title: "The Locked Safe",
-      premise: "Viewer comments decide which of the three evidence lockers the detective opens first before the 24-hour warrant expires.",
-    },
-    {
-      title: "Alibi Check",
-      premise: "Three suspects gave identical 2:15 AM alibis—one timestamp doesn't match the rain radar, and viewers vote on who to confront next.",
-    },
-    {
-      title: "Signal 99",
-      premise: "An encrypted dispatch lands in our inbox every night; top comment chooses which coordinate we investigate in the next part.",
-    },
-  ],
-  tactical_scenario: [
-    {
-      title: "90 Seconds to Blackout",
-      premise: "A city grid operator has 90 seconds and two circuit breakers to isolate a rogue substation before cascading failure hits the hospital sector.",
-    },
-    {
-      title: "The $100M Courier Rule",
-      premise: "A midnight courier accepts an armored briefcase with one strict rule: keep the GPS beacon green, or the lock permanently seals in 60 seconds.",
-    },
-    {
-      title: "Protocol Zero",
-      premise: "Submarine sonar detects an unlisted hull 300 meters below; the crew has one ping left to identify friend or decoy before diving.",
-    },
-  ],
+type PremiseChip = {
+  title: string;
+  premise: string;
+  angle?: string;
 };
 
 type Props = {
@@ -88,15 +35,17 @@ export const CreateEntityModal: React.FC<Props> = ({
   const [platform, setPlatform] = useState<"YT" | "IG">("IG");
   const [targetAccountId, setTargetAccountId] = useState(accountId);
   const [displayName, setDisplayName] = useState("");
-  const [niche, setNiche] = useState("2D Noir & Editorial Mystery");
+  const [niche, setNiche] = useState("Visual Storytelling & Explainers");
   const [defaultVoice, setDefaultVoice] = useState("andrew");
   const [seriesTitle, setSeriesTitle] = useState("");
   const [premise, setPremise] = useState("");
-  const [defaultSet, setDefaultSet] = useState("subway_corridor");
-  const [defaultMood, setDefaultMood] = useState("cold_cyan");
+  const [visualStyle, setVisualStyle] = useState<VisualStylePreset>("auto");
   const [plannedParts, setPlannedParts] = useState<number | null>(3);
-  const [storyFormat, setStoryFormat] = useState<string>("mystery_case");
-  const [suggestIdx, setSuggestIdx] = useState(0);
+  const [storyFormat, setStoryFormat] = useState<string>("story_explainer");
+  const [customFormatNote, setCustomFormatNote] = useState("");
+  const [premiseChips, setPremiseChips] = useState<PremiseChip[]>([]);
+  const [previousSuggestions, setPreviousSuggestions] = useState<string[]>([]);
+  const [suggesting, setSuggesting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -110,6 +59,9 @@ export const CreateEntityModal: React.FC<Props> = ({
     setErr("");
     setSeriesTitle("");
     setPremise("");
+    setCustomFormatNote("");
+    setPremiseChips([]);
+    setPreviousSuggestions([]);
     if (mode === "series") {
       const acc = accounts.find((a) => a.id === accountId);
       if (acc) setPlatform(acc.platform);
@@ -133,6 +85,40 @@ export const CreateEntityModal: React.FC<Props> = ({
   if (!mode) return null;
 
   const isCreatingChannel = mode === "account" || (mode === "project" && targetAccountId === "__new__");
+  const selectedFormatObj = STORY_FORMAT_OPTIONS.find((f) => f.value === storyFormat);
+  const derivedGenreTone =
+    storyFormat === "custom" && customFormatNote.trim()
+      ? customFormatNote.trim()
+      : selectedFormatObj
+        ? `${selectedFormatObj.label} — ${selectedFormatObj.desc}`
+        : "Engaging visual storytelling";
+
+  const handleSuggestPremise = async () => {
+    setSuggesting(true);
+    setErr("");
+    try {
+      const res = await api.suggestPremise({
+        projectName: seriesTitle.trim(),
+        storyFormat: storyFormat === "custom" && customFormatNote.trim() ? customFormatNote.trim() : storyFormat,
+        visualStyle,
+        previousSuggestions,
+      });
+      const chips = Array.isArray(res?.suggestions) ? res.suggestions.slice(0, 3) : [];
+      if (chips.length > 0) {
+        setPremiseChips(chips);
+        setPreviousSuggestions((prev) => [...prev, ...chips.map((c) => c.premise)].slice(-24));
+        if (!premise.trim()) {
+          setPremise(chips[0].premise);
+          if (!seriesTitle.trim() && chips[0].title) setSeriesTitle(chips[0].title);
+        }
+      }
+    } catch (e) {
+      const msg = (e as Error).message || "Could not suggest premises right now.";
+      setErr(msg);
+    } finally {
+      setSuggesting(false);
+    }
+  };
 
   const createInLocalVault = (cleanTitle: string, cleanHandle: string): { vault: VaultState; accId: string; serId: string } => {
     const base: VaultState = currentVault
@@ -144,15 +130,18 @@ export const CreateEntityModal: React.FC<Props> = ({
     const newSeries = {
       id: serId,
       title: cleanTitle,
-      premise: premise.trim() || "Serialized mystery story.",
-      genreTone: "Tense investigative 2D noir documentary",
-      defaultSet: defaultSet as any,
-      defaultMood: defaultMood as any,
-      targetDurationSec: 35,
+      premise: premise.trim() || `${cleanTitle} story arc.`,
+      genreTone: derivedGenreTone,
+      defaultSet: "auto" as any,
+      defaultMood: "auto" as any,
+      targetDurationSec: 45,
       plannedParts,
       storyFormat: storyFormat as any,
+      visualStyle,
+      customFormatNote: storyFormat === "custom" ? customFormatNote.trim() : undefined,
       storyStatus: "ongoing" as const,
       cast: {},
+      worldStyleBible: undefined,
       loreFacts: [],
       unresolvedThreads: [],
       viewerTopComment: "",
@@ -177,8 +166,8 @@ export const CreateEntityModal: React.FC<Props> = ({
             actors: [],
             pose: "relaxed" as const,
             prop: "none" as const,
-            set: defaultSet as any,
-            mood: defaultMood as any,
+            set: "auto" as any,
+            mood: "auto" as any,
             highlightWords: [],
           },
         ],
@@ -264,6 +253,9 @@ export const CreateEntityModal: React.FC<Props> = ({
           defaultVoice,
           initialSeriesTitle: cleanTitle,
           initialSeriesPremise: premise.trim(),
+          storyFormat,
+          visualStyle,
+          customFormatNote: storyFormat === "custom" ? customFormatNote.trim() : undefined,
         });
         const newAcc = v.accounts[v.accounts.length - 1];
         const newSer = newAcc?.series[newAcc.series.length - 1];
@@ -278,12 +270,14 @@ export const CreateEntityModal: React.FC<Props> = ({
         const v = await api.addSeries(useAccId, {
           title: cleanTitle,
           premise: premise.trim(),
-          genreTone: "Tense investigative 2D noir documentary",
-          defaultSet,
-          defaultMood,
-          targetDurationSec: 35,
+          genreTone: derivedGenreTone,
+          defaultSet: "auto",
+          defaultMood: "auto",
+          targetDurationSec: 45,
           plannedParts,
           storyFormat,
+          visualStyle,
+          customFormatNote: storyFormat === "custom" ? customFormatNote.trim() : undefined,
         });
         const acc = v.accounts.find((a) => a.id === useAccId);
         const newSer = acc?.series[acc.series.length - 1];
@@ -313,7 +307,7 @@ export const CreateEntityModal: React.FC<Props> = ({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-box" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-box" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
         <div className="modal-header">
           <span className="section-title">
             {mode === "account" ? "Create Channel" : mode === "project" ? "Create New Project" : "New Project"}
@@ -450,7 +444,7 @@ export const CreateEntityModal: React.FC<Props> = ({
               className="hw-input"
               value={seriesTitle}
               onChange={(e) => setSeriesTitle(e.target.value)}
-              placeholder="e.g. Floor 13 Telemetry"
+              placeholder="e.g. Project Hail Mary, Summertime Sadness, Bhagavad Gita..."
               required
             />
           </div>
@@ -461,114 +455,122 @@ export const CreateEntityModal: React.FC<Props> = ({
               <button
                 type="button"
                 className="claude-text-link"
-                style={{ padding: 0, fontSize: 11.5 }}
-                onClick={() => {
-                  const pool = PREMISE_SUGGESTIONS[storyFormat] || PREMISE_SUGGESTIONS.mystery_case;
-                  const pick = pool[suggestIdx % pool.length];
-                  setSuggestIdx((i) => i + 1);
-                  setPremise(pick.premise);
-                  if (!seriesTitle.trim()) setSeriesTitle(pick.title);
-                }}
+                style={{ padding: 0, fontSize: 11.5, display: "inline-flex", alignItems: "center", gap: 4 }}
+                disabled={suggesting}
+                onClick={() => void handleSuggestPremise()}
               >
-                <Sparkles size={12} /> Suggest Premise
+                {suggesting ? <Loader2 size={12} className="spin" /> : <Sparkles size={12} />}
+                {suggesting ? "Thinking..." : "Suggest Premise"}
               </button>
             </div>
             <textarea
               className="hw-textarea"
               rows={2}
-              style={{ minHeight: 46 }}
+              style={{ minHeight: 48 }}
               value={premise}
               onChange={(e) => setPremise(e.target.value)}
-              placeholder="Core story mystery or click Suggest Premise..."
+              placeholder="Describe the story, book, song, or concept—or click Suggest Premise..."
             />
+            {premiseChips.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 5, marginTop: 6 }}>
+                {premiseChips.map((chip, ci) => (
+                  <button
+                    type="button"
+                    key={`${ci}_${chip.title}`}
+                    className={`hw-btn sm format-choice-btn ${premise === chip.premise ? "primary" : ""}`}
+                    style={{ textAlign: "left", padding: "6px 9px" }}
+                    onClick={() => {
+                      setPremise(chip.premise);
+                      if (!seriesTitle.trim() && chip.title) setSeriesTitle(chip.title);
+                    }}
+                  >
+                    <span style={{ fontWeight: 700, fontSize: 11.5 }}>{chip.title}</span>
+                    <span style={{ fontSize: 11, opacity: 0.85, lineHeight: 1.32 }}>{chip.premise}</span>
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
-          {!isCreatingChannel && (
-            <>
-              <div>
-                <label className="hw-label">Video Format</label>
-                <div className="grid-2" style={{ gap: 8 }}>
-                  {STORY_FORMAT_OPTIONS.map((fmt) => (
-                    <button
-                      type="button"
-                      key={fmt.value}
-                      className={`hw-btn sm format-choice-btn ${storyFormat === fmt.value ? "primary" : ""}`}
-                      onClick={() => setStoryFormat(fmt.value)}
-                    >
-                      <span style={{ fontWeight: 600, fontSize: 12 }}>{fmt.label}</span>
-                      <span style={{ fontSize: 11, opacity: 0.78, lineHeight: 1.3 }}>{fmt.desc}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
+          <div>
+            <label className="hw-label">Video Format</label>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 6 }}>
+              {STORY_FORMAT_OPTIONS.map((fmt) => (
+                <button
+                  type="button"
+                  key={fmt.value}
+                  className={`hw-btn sm format-choice-btn ${storyFormat === fmt.value ? "primary" : ""}`}
+                  style={{ padding: "6px 8px" }}
+                  onClick={() => setStoryFormat(fmt.value)}
+                >
+                  <span style={{ fontWeight: 600, fontSize: 11.5 }}>{fmt.label}</span>
+                  <span style={{ fontSize: 10.2, opacity: 0.78, lineHeight: 1.28 }}>{fmt.desc}</span>
+                </button>
+              ))}
+            </div>
+            {storyFormat === "custom" && (
+              <input
+                className="hw-input"
+                style={{ marginTop: 7, fontSize: 12 }}
+                value={customFormatNote}
+                onChange={(e) => setCustomFormatNote(e.target.value)}
+                placeholder="Describe your custom format (e.g. Philosophical dialogue, anime roast, sci-fi lore breakdown)..."
+              />
+            )}
+          </div>
 
-              <div className="grid-2">
-                <div>
-                  <label className="hw-label">Number of Videos</label>
-                  <div className="row" style={{ gap: 5, flexWrap: "wrap" }}>
-                    {[1, 2, 3, 5, 7, 10].map((num) => (
-                      <button
-                        type="button"
-                        key={num}
-                        className={`hw-btn sm ${plannedParts === num ? "primary" : ""}`}
-                        style={{ minWidth: 32, padding: "4px 8px" }}
-                        onClick={() => setPlannedParts(num)}
-                      >
-                        {num}
-                      </button>
-                    ))}
-                    <input
-                      type="number"
-                      min={1}
-                      max={50}
-                      className="hw-input mono"
-                      style={{ width: 58, padding: "4px 7px", fontSize: 12 }}
-                      value={plannedParts ?? ""}
-                      placeholder="∞"
-                      onChange={(e) => {
-                        const raw = e.target.value.trim();
-                        if (!raw) {
-                          setPlannedParts(null);
-                          return;
-                        }
-                        const n = Math.max(1, Math.min(50, Number(raw) || 1));
-                        setPlannedParts(n);
-                      }}
-                      title="Custom number of videos"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid-2" style={{ gap: 8 }}>
-                  <div>
-                    <label className="hw-label">Primary Set</label>
-                    <select className="hw-select" value={defaultSet} onChange={(e) => setDefaultSet(e.target.value)}>
-                      <option value="subway_corridor">Subway Corridor</option>
-                      <option value="office_control">Office Control</option>
-                      <option value="alley_street">Alley Street</option>
-                      <option value="isometric_cutaway">Isometric Cutaway</option>
-                      <option value="interrogation_dossier">Interrogation Table</option>
-                      <option value="city_block_map">City Block Map</option>
-                      <option value="apartment_night">Apartment Night</option>
-                      <option value="car_interior_rain">Car Interior Rain</option>
-                      <option value="evidence_room">Evidence Room</option>
-                      <option value="rooftop_night">Rooftop Overlook</option>
-                      <option value="parking_garage">Parking Garage</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="hw-label">Color Grade</label>
-                    <select className="hw-select" value={defaultMood} onChange={(e) => setDefaultMood(e.target.value)}>
-                      <option value="cold_cyan">Cold Cyan</option>
-                      <option value="amber_street">Amber Street</option>
-                      <option value="crimson_alert">Crimson Alert</option>
-                      <option value="noir_void">Noir Void</option>
-                    </select>
-                  </div>
-                </div>
+          <div className="grid-2">
+            <div>
+              <label className="hw-label">Number of Videos</label>
+              <div className="row" style={{ gap: 5, flexWrap: "wrap" }}>
+                {[1, 2, 3, 5, 7, 10].map((num) => (
+                  <button
+                    type="button"
+                    key={num}
+                    className={`hw-btn sm ${plannedParts === num ? "primary" : ""}`}
+                    style={{ minWidth: 32, padding: "4px 8px" }}
+                    onClick={() => setPlannedParts(num)}
+                  >
+                    {num}
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  className="hw-input mono"
+                  style={{ width: 58, padding: "4px 7px", fontSize: 12 }}
+                  value={plannedParts ?? ""}
+                  placeholder="∞"
+                  onChange={(e) => {
+                    const raw = e.target.value.trim();
+                    if (!raw) {
+                      setPlannedParts(null);
+                      return;
+                    }
+                    const n = Math.max(1, Math.min(50, Number(raw) || 1));
+                    setPlannedParts(n);
+                  }}
+                  title="Custom number of videos"
+                />
               </div>
-            </>
-          )}
+            </div>
+
+            <div>
+              <label className="hw-label">Visual Aesthetic Style</label>
+              <select
+                className="hw-select"
+                value={visualStyle}
+                onChange={(e) => setVisualStyle(e.target.value as VisualStylePreset)}
+              >
+                {VISUAL_STYLE_OPTIONS.map((vs) => (
+                  <option key={vs.value} value={vs.value}>
+                    {vs.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
 
           {err && <div style={{ color: "var(--status-bad)", fontSize: 12 }}>{err}</div>}
           <div className="row" style={{ justifyContent: "flex-end" }}>

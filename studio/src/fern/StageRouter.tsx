@@ -1,6 +1,10 @@
 import React, { useState } from "react";
-import { AbsoluteFill, Easing, Img, interpolate, spring, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Img, Video, interpolate, spring, useVideoConfig } from "remotion";
 import { AnimatedAtmosphereOverlay, AnimatedStoryScene } from "./AnimatedStoryScene";
+import { AnimatedChartCard } from "./cutaways/AnimatedChartCard";
+import { DocumentCard } from "./cutaways/DocumentCard";
+import { MediaPlayerCard } from "./cutaways/MediaPlayerCard";
+import { PolaroidOutroCard } from "./cutaways/PolaroidOutroCard";
 import { FERN_FONTS } from "./fonts";
 import { resolveFernAsset } from "./stageMeta";
 import { CameraMotion, FernEpisodeManifest, FernShotSpec } from "./types";
@@ -123,10 +127,27 @@ export const StageRouter: React.FC<StageRouterProps> = ({
 
   return (
     <AbsoluteFill style={{ filter: gradeSpec.filter, background: gradeSpec.bg }}>
-      {/* STORY-MOULDED ANIMATED SCENE */}
-      {mode === "ai_scene" && (
+      {/* STORY-MOULDED ANIMATED SCENE & I2V VIDEO CLIP */}
+      {(mode === "ai_scene" || mode === "video_clip" || mode === "legacy_2d") && (
         <AbsoluteFill style={{ overflow: "hidden", opacity: crossfadeOpacity }}>
-          {useLiveRasterImg ? (
+          {mode === "video_clip" && shot.clipVideoUrl ? (
+            <Video
+              src={resolveFernAsset(shot.clipVideoUrl)}
+              muted
+              style={{ width: "100%", height: "100%", objectFit: "cover" }}
+            />
+          ) : mode === "legacy_2d" ? (
+            <AnimatedStoryScene
+              shot={shot}
+              manifest={manifest}
+              resolvedIdx={resolvedIdx}
+              frame={frame}
+              relFrame={relFrame}
+              durFrames={durFrames}
+              isSpeaking={isSpeaking}
+              speechAmp={speechAmp}
+            />
+          ) : useLiveRasterImg ? (
             <>
               <Img
                 src={resolveFernAsset(rawUrl)}
@@ -141,16 +162,61 @@ export const StageRouter: React.FC<StageRouterProps> = ({
               <AnimatedAtmosphereOverlay frame={frame} isGoldMythic={isGoldMood} isCrimson={isCrimsonMood} />
             </>
           ) : (
-            <AnimatedStoryScene
-              shot={shot}
-              manifest={manifest}
-              resolvedIdx={resolvedIdx}
-              frame={frame}
-              relFrame={relFrame}
-              durFrames={durFrames}
-              isSpeaking={isSpeaking}
-              speechAmp={speechAmp}
-            />
+            <AbsoluteFill
+              style={{
+                background: gradeSpec.bg,
+                justifyContent: "center",
+                alignItems: "center",
+                padding: "160px 88px 360px",
+              }}
+            >
+              <div
+                style={{
+                  maxWidth: 760,
+                  borderRadius: 22,
+                  border: "1.5px solid rgba(255,255,255,0.14)",
+                  backgroundColor: "rgba(9,13,22,0.78)",
+                  backdropFilter: "blur(12px)",
+                  padding: "32px 36px",
+                  textAlign: "center",
+                }}
+              >
+                <div
+                  style={{
+                    fontFamily: FERN_FONTS.mono,
+                    fontSize: 18,
+                    fontWeight: 700,
+                    letterSpacing: "0.14em",
+                    color: gradeSpec.accent,
+                    marginBottom: 12,
+                  }}
+                >
+                  {(shot.shotGroupId || `SG_${resolvedIdx + 1}`).toUpperCase()} · {shot.shotScale?.replace(/_/g, " ").toUpperCase() || "STORY SCENE"}
+                </div>
+                <div
+                  style={{
+                    fontFamily: FERN_FONTS.sans,
+                    fontSize: 32,
+                    fontWeight: 700,
+                    color: "#f8fafc",
+                    lineHeight: 1.32,
+                  }}
+                >
+                  Approve Cast &amp; Click Generate All Story Scenes
+                </div>
+                <div
+                  style={{
+                    fontFamily: FERN_FONTS.sans,
+                    fontSize: 22,
+                    color: "#94a3b8",
+                    marginTop: 12,
+                    lineHeight: 1.38,
+                  }}
+                >
+                  {shot.sceneDirective || shot.scenePrompt || "Waiting for real 9:16 keyframe render"}
+                </div>
+              </div>
+            </AbsoluteFill>
           )}
 
           {/* Soft cinematic vignette for HUD & caption legibility */}
@@ -159,11 +225,54 @@ export const StageRouter: React.FC<StageRouterProps> = ({
               position: "absolute",
               inset: 0,
               background:
-                "linear-gradient(180deg, rgba(4,6,11,0.56) 0%, rgba(4,6,11,0.04) 26%, rgba(4,6,11,0.08) 64%, rgba(4,6,11,0.82) 100%)",
+                "linear-gradient(180deg, rgba(4,6,11,0.52) 0%, rgba(4,6,11,0.03) 26%, rgba(4,6,11,0.06) 64%, rgba(4,6,11,0.8) 100%)",
               pointerEvents: "none",
             }}
           />
         </AbsoluteFill>
+      )}
+
+      {/* MEDIA PLAYER CUTAWAY */}
+      {mode === "media_player" && (
+        <MediaPlayerCard
+          data={shot.mediaPlayerData}
+          backdropUrl={rawUrl}
+          frame={frame}
+          relFrame={relFrame}
+          durFrames={durFrames}
+          fallbackTitle={manifest.title}
+        />
+      )}
+
+      {/* ANIMATED STAT / RANK CHART CUTAWAY */}
+      {mode === "stat_chart" && (
+        <AnimatedChartCard
+          data={shot.chartData}
+          relFrame={relFrame}
+          durFrames={durFrames}
+          fallbackTitle={manifest.title}
+        />
+      )}
+
+      {/* EDITORIAL DOCUMENT / EMAIL CUTAWAY */}
+      {mode === "document_card" && (
+        <DocumentCard
+          data={shot.documentData}
+          relFrame={relFrame}
+          fallbackText={shot.sceneDirective || shot.scenePrompt}
+          fallbackHeader={shot.hudHeader || manifest.title}
+        />
+      )}
+
+      {/* POLAROID ENGAGEMENT OUTRO */}
+      {mode === "polaroid_outro" && (
+        <PolaroidOutroCard
+          data={shot.polaroidData}
+          imageUrl={rawUrl}
+          relFrame={relFrame}
+          fallbackQuestion={shot.sceneDirective || shot.scenePrompt}
+          fallbackCaption={manifest.title}
+        />
       )}
 
       {/* NATIVE MOBILE PHONE UI */}
@@ -360,6 +469,33 @@ export const StageRouter: React.FC<StageRouterProps> = ({
             </div>
           </div>
         </AbsoluteFill>
+      )}
+
+      {/* ANIMATED SLANTED EDITORIAL LABEL TAPE */}
+      {shot.labelTape && shot.labelTape.trim() && (
+        <div
+          style={{
+            position: "absolute",
+            top: 230,
+            left: 72,
+            zIndex: 26,
+            backgroundColor: "#fde047",
+            color: "#090d16",
+            fontFamily: FERN_FONTS.display,
+            fontSize: 32,
+            fontWeight: 900,
+            letterSpacing: "0.06em",
+            textTransform: "uppercase",
+            padding: "8px 22px",
+            borderRadius: 6,
+            boxShadow: "0 12px 30px rgba(0,0,0,0.45)",
+            transform: `rotate(-2.5deg) scale(${(0.86 + cardPop * 0.14).toFixed(4)})`,
+            opacity: cardPop,
+            pointerEvents: "none",
+          }}
+        >
+          {shot.labelTape}
+        </div>
       )}
     </AbsoluteFill>
   );

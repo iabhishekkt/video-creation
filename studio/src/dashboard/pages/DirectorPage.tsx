@@ -56,12 +56,14 @@ import {
   MOOD_SWATCHES,
   POSE_GESTURE_OPTIONS,
   SERIES_SETS,
+  SHOT_SCALE_OPTIONS,
+  ShotScale,
+  VISUAL_MODE_OPTIONS,
   VISUAL_TYPE_OPTIONS,
   VisualMode,
   VOICE_OPTIONS,
   WorldStyleBible,
 } from "../../fern/types";
-import { renderStorySceneSvg, svgToDataUrl } from "../../fern/storyArt";
 import { api } from "../api";
 import { CastingApprovalPane } from "../components/CastingApprovalPane";
 import { setToast } from "../studioStore";
@@ -214,7 +216,7 @@ const buildVisualTypePatch = (beat: BeatSpec, vType: FernVisualType, castIds: st
     const curComment: FernCommentCard = beat.commentCard || {
       username: "@top_comment",
       likes: "42.8K",
-      text: beat.narration || "Wait — check the timestamp on Door B2.",
+      text: beat.narration || "Wait — what happens in the next beat?",
       avatarBg: "#ff5722",
     };
     return { visualType: vType, commentCard: curComment };
@@ -962,6 +964,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
 
   const [voiceEngine, setVoiceEngine] = useState<"edge" | "gemini">("edge");
   const [buildingAudio, setBuildingAudio] = useState(false);
+  const [animatingBeatId, setAnimatingBeatId] = useState<string | null>(null);
   const [auditioningId, setAuditioningId] = useState<string | null>(null);
   const [beatAiBusyId, setBeatAiBusyId] = useState<string | null>(null);
   const [punchVariantsById, setPunchVariantsById] = useState<
@@ -1014,6 +1017,13 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
         sceneDirective: b.sceneDirective ?? sh.sceneDirective,
         scenePrompt: b.sceneDirective || b.scenePrompt || sh.scenePrompt,
         sceneAssetUrl: b.sceneAssetUrl ? cachedMediaUrls[b.sceneAssetUrl] || b.sceneAssetUrl : sh.sceneAssetUrl,
+        clipVideoUrl: b.clipVideoUrl || sh.clipVideoUrl,
+        shotScale: b.shotScale || sh.shotScale,
+        labelTape: b.labelTape ?? sh.labelTape,
+        chartData: b.chartData ?? sh.chartData,
+        documentData: b.documentData ?? sh.documentData,
+        mediaPlayerData: b.mediaPlayerData ?? sh.mediaPlayerData,
+        polaroidData: b.polaroidData ?? sh.polaroidData,
         presentCastIds: b.presentCastIds || sh.presentCastIds,
         cameraMotion: b.cameraMotion || sh.cameraMotion,
         moodGrade: b.moodGrade || sh.moodGrade,
@@ -1221,23 +1231,32 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
 
   const addBeat = () => {
     const template = activeBeat || draftBeats[0];
-    const firstCast = castList[0]?.id || "subject_01";
-    const slot = resolveAnchorSlot(template?.set || "subway_corridor", "Primary");
+    const firstCast = castList[0]?.id || "narrator";
+    const slot = resolveAnchorSlot(template?.set || "apartment_night", "Primary");
+    const nextIdx = draftBeats.length + 1;
     const newB: BeatSpec = {
       id: `b_${Date.now().toString(36).slice(-4)}`,
-      narration: "A second timestamp surfaced three blocks away.",
+      narration: "Right then, everything changed completely.",
       speakerCastId: firstCast,
-      set: template?.set || "subway_corridor",
-      mood: template?.mood || "cold_cyan",
+      presentCastIds: firstCast !== "narrator" ? [firstCast] : [],
+      set: template?.set || "apartment_night",
+      mood: template?.mood || "amber_street",
       cameraPreset: "dolly_push",
       visualType: "scene_2d",
-      expression: "suspicious",
+      visualMode: "ai_scene",
+      shotGroupId: `sg_${nextIdx}`,
+      shotScale: "medium_action",
+      cameraMotion: "slow_push",
+      sceneDirective: "Continuation beat matching the active story aesthetic",
+      expression: "focused",
       framing: "medium",
       sfxTrigger: "radar_ping",
       roomTone: template?.roomTone || "subway_hum",
       pauseAfterMs: 240,
-      highlightWords: ["SECOND", "TIMESTAMP"],
-      actors: [{ castId: firstCast, startPos: slot.pos, facingDeg: slot.facingDeg, mode: "stand", anchorSlot: "Primary", expression: "suspicious" }],
+      highlightWords: ["EVERYTHING", "CHANGED"],
+      actors: firstCast !== "narrator"
+        ? [{ castId: firstCast, startPos: slot.pos, facingDeg: slot.facingDeg, mode: "stand", anchorSlot: "Primary", expression: "focused" }]
+        : [],
     };
     const next = [...draftBeats, newB];
     onChangeBeats(next, true);
@@ -1445,6 +1464,29 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
       }
     } finally {
       setGeneratingScenes(false);
+    }
+  };
+
+  const triggerAnimateShot = async (beat: BeatSpec, idx: number) => {
+    if (!propAccountId || !propSeriesId) return;
+    if (!beat.sceneAssetUrl) {
+      setToast("Generate the scene image first before animating it to video.");
+      return;
+    }
+    setAnimatingBeatId(beat.id);
+    try {
+      const res = await api.animateBeatShot(propAccountId, propSeriesId, beat.id, {
+        motionPrompt: beat.sceneDirective || beat.scenePrompt || beat.narration,
+        imageUrl: cachedMediaUrls[beat.sceneAssetUrl] || beat.sceneAssetUrl,
+      });
+      if (res.videoUrl) {
+        patchBeat(idx, { clipVideoUrl: res.videoUrl, visualMode: "video_clip" });
+        setToast(`Animated Beat ${idx + 1} (${res.provider || "I2V"})`);
+      }
+    } catch (e) {
+      setToast((e as Error).message || "I2V animation unavailable");
+    } finally {
+      setAnimatingBeatId(null);
     }
   };
 
@@ -1909,26 +1951,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                     (b.speakerCastId && cast[b.speakerCastId]?.name) ||
                     (b.presentCastIds?.[0] && cast[b.presentCastIds[0]]?.name) ||
                     "Narrator";
-                  let thumbUrl = b.sceneAssetUrl ? cachedMediaUrls[b.sceneAssetUrl] || b.sceneAssetUrl : "";
-                  if (!thumbUrl && (b.visualMode || "ai_scene") === "ai_scene") {
-                    const cids =
-                      b.presentCastIds && b.presentCastIds.length > 0
-                        ? b.presentCastIds
-                        : b.speakerCastId && cast[b.speakerCastId]
-                          ? [b.speakerCastId]
-                          : Object.keys(cast).filter((k) => k !== "subject_01").slice(0, 2);
-                    thumbUrl = svgToDataUrl(
-                      renderStorySceneSvg({
-                        directive: b.sceneDirective || b.scenePrompt || "",
-                        backdrop: b.worldBackdrop || worldStyleBible?.environmentArchetype || "",
-                        moodGrade: b.moodGrade || b.mood || "mythic_gold",
-                        bible: worldStyleBible,
-                        presentCast: cids.map((id) => cast[id]).filter(Boolean),
-                        shotIndex: idx,
-                        framing: b.framing || "medium",
-                      })
-                    );
-                  }
+                  const thumbUrl = b.sceneAssetUrl ? cachedMediaUrls[b.sceneAssetUrl] || b.sceneAssetUrl : "";
                   return (
                     <SortableFilmstripThumb
                       key={b.id}
@@ -2126,28 +2149,209 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                   value={beatVMode}
                   onChange={(e) => patchBeat(safeIdx, { visualMode: e.target.value as VisualMode })}
                 >
-                  <option value="ai_scene">AI Scene (Story-Moulded)</option>
-                  <option value="phone_ui">Phone UI Overlay</option>
-                  <option value="kinetic_stamp">Kinetic Stamp Card</option>
-                  <option value="choice_split">Choice Split Poll</option>
+                  {VISUAL_MODE_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                   <option value="legacy_2d">Legacy 2D Set</option>
                 </select>
               </div>
 
-              {/* Shot Group + Regenerate This Shot */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
+              {/* Shot Group + Regenerate + Optional Animate I2V */}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
                 <span className="mono" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
                   SHOT GROUP: <strong>{(activeBeatObj.shotGroupId || `sg_${safeIdx + 1}`).toUpperCase()}</strong>
                 </span>
-                <button
-                  type="button"
-                  className="hw-btn sm"
-                  disabled={generatingScenes}
-                  onClick={() => void triggerGenerateScenes({ shotGroupId: activeBeatObj.shotGroupId || `sg_${safeIdx + 1}` })}
-                >
-                  <Sparkles size={11} /> {generatingScenes ? "Regen..." : "Regen Shot"}
-                </button>
+                <div className="row" style={{ gap: 6 }}>
+                  <button
+                    type="button"
+                    className="hw-btn sm"
+                    disabled={generatingScenes}
+                    onClick={() => void triggerGenerateScenes({ shotGroupId: activeBeatObj.shotGroupId || `sg_${safeIdx + 1}` })}
+                  >
+                    <Sparkles size={11} /> {generatingScenes ? "Regen..." : "Regen Shot"}
+                  </button>
+                  <button
+                    type="button"
+                    className="hw-btn sm"
+                    disabled={animatingBeatId === activeBeatObj.id}
+                    onClick={() => void triggerAnimateShot(activeBeatObj, safeIdx)}
+                    title="Convert scene image to 5s AI video clip (requires FAL_KEY)"
+                  >
+                    <Film size={11} /> {animatingBeatId === activeBeatObj.id ? "Animating..." : "Animate I2V"}
+                  </button>
+                </div>
               </div>
+
+              {/* Shot Scale & Tilted Label Tape */}
+              <div className="grid-2" style={{ gap: 8 }}>
+                <div>
+                  <label className="hw-label">Shot Scale / Framing</label>
+                  <select
+                    className="hw-select"
+                    value={activeBeatObj.shotScale || "medium_action"}
+                    onChange={(e) => patchBeat(safeIdx, { shotScale: e.target.value as ShotScale })}
+                  >
+                    {SHOT_SCALE_OPTIONS.map((sc) => (
+                      <option key={sc.value} value={sc.value}>{sc.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="hw-label">Editorial Tape Label</label>
+                  <input
+                    className="hw-input"
+                    style={{ fontSize: 11.5 }}
+                    placeholder="e.g. SANTA MONICA"
+                    value={activeBeatObj.labelTape || ""}
+                    onChange={(e) => patchBeat(safeIdx, { labelTape: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              {/* Cutaway Payload Quick Editor */}
+              {beatVMode === "stat_chart" && (
+                <div className="stack" style={{ gap: 6, padding: 10, borderRadius: 10, background: "var(--bg-well)", border: "1px solid var(--border-subtle)" }}>
+                  <label className="hw-label">Chart Headline &amp; Rank Badge</label>
+                  <div className="grid-2" style={{ gap: 6 }}>
+                    <input
+                      className="hw-input"
+                      placeholder="SINGLES CHART"
+                      value={activeBeatObj.chartData?.title || ""}
+                      onChange={(e) =>
+                        patchBeat(safeIdx, {
+                          chartData: {
+                            title: e.target.value,
+                            subtitle: activeBeatObj.chartData?.subtitle || "TRAJECTORY",
+                            highlightLabel: activeBeatObj.chartData?.highlightLabel || "PEAK",
+                            highlightRank: activeBeatObj.chartData?.highlightRank || "#1",
+                            points: activeBeatObj.chartData?.points || [
+                              { label: "START", value: 18 },
+                              { label: "DIP", value: 12 },
+                              { label: "TURN", value: 52 },
+                              { label: "PEAK", value: 94 },
+                            ],
+                          },
+                        })
+                      }
+                    />
+                    <input
+                      className="hw-input"
+                      placeholder="#1 / +400%"
+                      value={activeBeatObj.chartData?.highlightRank || ""}
+                      onChange={(e) =>
+                        patchBeat(safeIdx, {
+                          chartData: {
+                            title: activeBeatObj.chartData?.title || "CHART",
+                            subtitle: activeBeatObj.chartData?.subtitle || "TRAJECTORY",
+                            highlightLabel: activeBeatObj.chartData?.highlightLabel || "PEAK",
+                            highlightRank: e.target.value,
+                            points: activeBeatObj.chartData?.points || [
+                              { label: "START", value: 18 },
+                              { label: "DIP", value: 12 },
+                              { label: "TURN", value: 52 },
+                              { label: "PEAK", value: 94 },
+                            ],
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {beatVMode === "document_card" && (
+                <div className="stack" style={{ gap: 6, padding: 10, borderRadius: 10, background: "var(--bg-well)", border: "1px solid var(--border-subtle)" }}>
+                  <label className="hw-label">Document Subject &amp; Stamp</label>
+                  <div className="grid-2" style={{ gap: 6 }}>
+                    <input
+                      className="hw-input"
+                      placeholder="Subject line..."
+                      value={activeBeatObj.documentData?.subject || ""}
+                      onChange={(e) =>
+                        patchBeat(safeIdx, {
+                          documentData: {
+                            kind: activeBeatObj.documentData?.kind || "note",
+                            subject: e.target.value,
+                            body: activeBeatObj.documentData?.body || activeBeatObj.narration,
+                            stampText: activeBeatObj.documentData?.stampText || "",
+                          },
+                        })
+                      }
+                    />
+                    <input
+                      className="hw-input"
+                      placeholder="Stamp (e.g. REJECTED)"
+                      value={activeBeatObj.documentData?.stampText || ""}
+                      onChange={(e) =>
+                        patchBeat(safeIdx, {
+                          documentData: {
+                            kind: activeBeatObj.documentData?.kind || "note",
+                            subject: activeBeatObj.documentData?.subject || "NOTE",
+                            body: activeBeatObj.documentData?.body || activeBeatObj.narration,
+                            stampText: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {beatVMode === "media_player" && (
+                <div className="stack" style={{ gap: 6, padding: 10, borderRadius: 10, background: "var(--bg-well)", border: "1px solid var(--border-subtle)" }}>
+                  <label className="hw-label">Media Track Title &amp; Artist</label>
+                  <div className="grid-2" style={{ gap: 6 }}>
+                    <input
+                      className="hw-input"
+                      placeholder="Track / Title"
+                      value={activeBeatObj.mediaPlayerData?.title || ""}
+                      onChange={(e) =>
+                        patchBeat(safeIdx, {
+                          mediaPlayerData: {
+                            title: e.target.value,
+                            artist: activeBeatObj.mediaPlayerData?.artist || "",
+                          },
+                        })
+                      }
+                    />
+                    <input
+                      className="hw-input"
+                      placeholder="Artist / Creator"
+                      value={activeBeatObj.mediaPlayerData?.artist || ""}
+                      onChange={(e) =>
+                        patchBeat(safeIdx, {
+                          mediaPlayerData: {
+                            title: activeBeatObj.mediaPlayerData?.title || draftTitle,
+                            artist: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                  </div>
+                </div>
+              )}
+
+              {beatVMode === "polaroid_outro" && (
+                <div className="stack" style={{ gap: 6, padding: 10, borderRadius: 10, background: "var(--bg-well)", border: "1px solid var(--border-subtle)" }}>
+                  <label className="hw-label">Polaroid Outro Question</label>
+                  <input
+                    className="hw-input"
+                    placeholder="What would you have done?"
+                    value={activeBeatObj.polaroidData?.question || ""}
+                    onChange={(e) =>
+                      patchBeat(safeIdx, {
+                        polaroidData: {
+                          caption: activeBeatObj.polaroidData?.caption || draftTitle,
+                          question: e.target.value,
+                          dateLabel: activeBeatObj.polaroidData?.dateLabel || "COMMENT BELOW",
+                        },
+                      })
+                    }
+                  />
+                </div>
+              )}
 
               {/* Story-Moulded Scene Directive + Camera Motion */}
               {!isLegacy2D && (

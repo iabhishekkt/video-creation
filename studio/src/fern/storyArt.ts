@@ -44,101 +44,46 @@ export function inferCharacterVisuals(ch: Partial<FernCharacterDef> | undefined,
     .join(" ")
     .toLowerCase();
 
-  const isKrishna = /\bkrishna\b|\bgovind\b|\bvasudev\b|\bmadhav\b|\bshyam\b|\bkanha\b|\brama\b|\bshiva\b|\bvishnu\b/.test(name);
-  const isArjuna = /\barjuna\b|\bpartha\b|\bkarna\b|\bbhima\b|\byudhishthir\b/.test(name);
-  const isVedic =
-    isKrishna ||
-    isArjuna ||
-    /\bkurukshetra\b|\bvedic\b|\bdhoti\b|\bpitambara\b|\bmorpankh\b|\bbansuri\b|\bgandiva\b|\bmukut\b|\btilak\b|\bmahabharat\b|\bgita\b/.test(blob);
+  const domain: VisualTraitsResolved["domain"] = /\bspace\b|\bscifi\b|\balien\b/.test(blob) ? "scifi" : "noir";
 
-  const isJesus = /\bjesus\b|\bchrist\b|\bmessiah\b|\bnazarene\b/.test(name);
-  const isRoman = !isVedic && /\broman\b|\bcenturion\b|\bpilate\b|\bcaesar\b|\blegion\b/.test(blob);
-  const isBiblical =
-    !isVedic &&
-    (isJesus ||
-      isRoman ||
-      /\bbible\b|\bbiblical\b|\bgospel\b|\bmoses\b|\bdavid\b|\bpaul\b|\bpeter\b|\bjudas\b|\bmary\b|\bjoseph\b|\bapostle\b|\bdisciple\b|\bshepherd\b|\bgalilee\b|\bjerusalem\b|\bnazareth\b|\bbethlehem\b|\bprophet\b|\bangel\b|\bpharisee\b|\bsinai\b/.test(
-        blob
-      ));
-
-  const isScifi = !isVedic && !isBiblical && /\bspace\b|\bcyber\b|\bandroid\b|\bastronaut\b|\bsci-?fi\b|\bfutur|\bneon visor\b/.test(blob);
-  const domain: VisualTraitsResolved["domain"] = isVedic ? "vedic" : isBiblical ? "biblical" : isScifi ? "scifi" : "noir";
-
-  // Skin palette inference
   let skinBase = (ch?.skinTone || "").trim();
-  let skinShadow = "#8d583c";
-  let skinHighlight = "#f6d4b8";
-  if (isKrishna || /blue skin|dark blue|cloud[- ]blue|sapphire|indigo skin|neela|azure skin|shyam/.test(blob)) {
-    skinBase = "#2e5eb8";
-    skinShadow = "#172f6b";
-    skinHighlight = "#60a5fa";
-  } else if (/crimson skin|red skin|demon/.test(blob)) {
-    skinBase = "#991b1b";
-    skinShadow = "#450a0a";
-    skinHighlight = "#ef4444";
-  } else if (isBiblical) {
-    skinBase = "#d49a6a";
-    skinShadow = "#8e5534";
-    skinHighlight = "#f0c6a2";
-  } else if (isArjuna || /bronze|sun-kissed|wheat|olive|warrior|brown skin/.test(blob)) {
-    skinBase = "#c88a5b";
-    skinShadow = "#7c4a2a";
-    skinHighlight = "#e5b085";
-  } else if (!skinBase || LEGACY_GRAY_SKINS.has(skinBase.toLowerCase())) {
+  const skinShadow = "#8e583b";
+  const skinHighlight = "#fae0c8";
+  if (!skinBase || LEGACY_GRAY_SKINS.has(skinBase.toLowerCase())) {
     const skins = ["#e2b698", "#d29d76", "#c68b59", "#f0c8a8"];
     skinBase = skins[Math.abs(fallbackSeed) % skins.length];
-    skinShadow = "#8e583b";
-    skinHighlight = "#fae0c8";
   }
 
-  // Garment & colors
   let garmentStyle: VisualTraitsResolved["garmentStyle"] = "trench_coat";
-  let garmentPrimary = ch?.coatColor && ch.coatColor !== "#222b3a" ? ch.coatColor : "#1e293b";
-  let garmentSecondary = "#0f172a";
-  let accentColor = ch?.accentColor || "#38bdf8";
+  const garmentPrimary = ch?.coatColor && ch.coatColor !== "#222b3a" ? ch.coatColor : "#1e293b";
+  const garmentSecondary = "#0f172a";
+  const accentColor = ch?.accentColor || "#38bdf8";
 
-  if (isJesus || (isBiblical && !isRoman)) {
-    garmentStyle = "biblical_robe";
-    garmentPrimary = /crimson|red robe/.test(blob) ? "#991b1b" : /blue robe|indigo/.test(blob) ? "#1e3a8a" : "#f1ebd8";
-    garmentSecondary = isJesus ? "#991b1b" : /mary|angel/.test(blob) ? "#2563eb" : "#78350f";
-    accentColor = isJesus ? "#fde047" : "#f59e0b";
-  } else if (isRoman) {
-    garmentStyle = "roman_armor";
-    garmentPrimary = "#94a3b8";
-    garmentSecondary = "#991b1b";
-    accentColor = "#fbbf24";
-  } else if (isKrishna || (isVedic && /pitambara|dhoti|yellow silk|saffron|golden silk/.test(blob))) {
-    garmentStyle = "mythic_silk";
-    garmentPrimary = "#eab308";
-    garmentSecondary = "#b45309";
-    accentColor = "#fde047";
-  } else if (isArjuna || (isVedic && /armor|armour|plate|mail|kshatriya|royal cape/.test(blob))) {
-    garmentStyle = "warrior_armor";
-    garmentPrimary = "#b45309";
-    garmentSecondary = "#7f1d1d";
-    accentColor = "#fbbf24";
-  } else if (isVedic) {
-    garmentStyle = "mythic_silk";
-    garmentPrimary = "#c2410c";
-    garmentSecondary = "#7c2d12";
-    accentColor = "#fbbf24";
-  } else if (ch?.outfitStyle === "hoodie" || /hoodie|street/.test(blob)) {
+  if (ch?.outfitStyle === "hoodie" || /hoodie|street/.test(blob)) {
     garmentStyle = "hoodie";
   } else if (ch?.outfitStyle === "blazer_tie" || /suit|blazer|executive|ceo/.test(blob)) {
     garmentStyle = "blazer_tie";
   }
 
-  // Hair
   let hairStyle: VisualTraitsResolved["hairStyle"] = "messy_crop";
-  if (isVedic || isBiblical || /wavy|curly|long hair|dark locks|shoulder-length/.test(blob)) {
-    hairStyle = "wavy_long";
-  } else if (ch?.hairStyle && ["slick_back", "bob_cut", "messy_crop", "ponytail", "buzz"].includes(ch.hairStyle)) {
+  if (ch?.hairStyle && ["slick_back", "bob_cut", "messy_crop", "ponytail", "buzz"].includes(ch.hairStyle)) {
     hairStyle = ch.hairStyle as VisualTraitsResolved["hairStyle"];
-  } else if (/sarah|mia|claire|priya|draupadi|radha|sita|mary|queen|princess/.test(blob)) {
-    hairStyle = "bob_cut";
   } else if (fallbackSeed % 2 === 1) {
     hairStyle = "slick_back";
   }
+
+  const isVedic = false;
+  const isBiblical = false;
+  const isKrishna = false;
+  const isJesus = false;
+  const isArjuna = false;
+  const isRoman = false;
+  void isVedic;
+  void isBiblical;
+  void isKrishna;
+  void isJesus;
+  void isArjuna;
+  void isRoman;
 
   const hairColor = /silver hair|white hair|grey hair/.test(blob)
     ? "#cbd5e1"

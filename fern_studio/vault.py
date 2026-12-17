@@ -136,7 +136,19 @@ ALLOWED_EXPRESSIONS = {
 }
 ALLOWED_FRAMING = {"closeup", "medium", "over_shoulder", "two_shot"}
 ALLOWED_POSE_GESTURES = {"relaxed", "arms_crossed", "hand_on_chin", "pointing", "hands_raised_shock", "desk_lean"}
-ALLOWED_STORY_FORMATS = {"pov_thriller", "mystery_case", "comment_challenge", "tactical_scenario"}
+ALLOWED_STORY_FORMATS = {
+    "story_explainer",
+    "cinematic_story",
+    "myth_history",
+    "true_story",
+    "pov_thriller",
+    "comment_saga",
+    "comment_challenge",
+    "tactical_dilemma",
+    "tactical_scenario",
+    "mystery_case",
+    "custom",
+}
 
 
 def clamp_noir_hex(hex_str: str, fallback: str = "#1e293b", max_sat: float = 0.62, max_val: float = 0.66) -> str:
@@ -257,6 +269,13 @@ def _default_word_timings(beat_specs: List[Dict[str, Any]], fps: int = 30) -> Di
                     "hudMutations",
                     "hudUpdates",
                     "overlayData",
+                    "shotScale",
+                    "labelTape",
+                    "clipVideoUrl",
+                    "chartData",
+                    "documentData",
+                    "mediaPlayerData",
+                    "polaroidData",
                 )
                 if b.get(k) is not None
             },
@@ -1053,12 +1072,15 @@ def compile_manifest_from_beats(
 
 def add_account(
     handle: str,
-    platform: str,
-    display_name: str,
-    niche: str,
+    platform: str = "YT",
+    display_name: str = "",
+    niche: str = "Viral Visual Storytelling",
     default_voice: str = "andrew",
-    initial_series_title: str = "Case 01",
+    initial_series_title: str = "Untitled Story",
     initial_series_premise: str = "",
+    story_format: str = "story_explainer",
+    visual_style: str = "auto",
+    custom_format_note: str = "",
 ) -> Dict[str, Any]:
     with _LOCK:
         vault = load_vault()
@@ -1066,37 +1088,30 @@ def add_account(
         while any(a["id"] == acc_id for a in vault["accounts"]):
             acc_id = f"{acc_id}_{uuid.uuid4().hex[:4]}"
         ser_id = slug_id(initial_series_title, "ser")
-        hero_char = {
-            "id": "investigator_01",
-            "name": "Investigator 01",
-            "role": "Lead Subject",
-            "coatColor": "#273347",
-            "trouserColor": "#141923",
-            "skinTone": "#e2b698",
-            "heightScale": 1.0,
-            "headgear": "none",
-            "accessory": "flashlight",
-            "voice": default_voice if default_voice in ALLOWED_VOICES else "andrew",
-        }
         starter_beats = [
             {
                 "id": "b1",
-                "narration": f"Case zero one begins inside the archive for {initial_series_title}.",
-                "speakerCastId": "investigator_01",
+                "narration": initial_series_premise or f"{initial_series_title} opens on the moment everything shifted.",
+                "speakerCastId": "narrator",
                 "voice": default_voice if default_voice in ALLOWED_VOICES else "andrew",
-                "set": "office_control",
-                "mood": "cold_cyan",
+                "set": "apartment_night",
+                "mood": "amber_street",
                 "cameraPreset": "dolly_push",
+                "visualType": "scene_2d",
+                "visualMode": "ai_scene",
+                "shotGroupId": "sg_1",
+                "sceneDirective": initial_series_premise or f"{initial_series_title} opening establishing frame",
+                "presentCastIds": [],
                 "sfxTrigger": "shutter",
                 "roomTone": "office_ac",
                 "pauseAfterMs": 90,
-                "hudLeft": "ARCHIVE INIT",
-                "hudRight": "CASE 01",
-                "highlightWords": ["CASE", "ARCHIVE"],
-                "actors": [{"castId": "investigator_01", "startPos": [0.7, 0, -4.4], "facingDeg": -25, "mode": "stand"}],
-                "telemetryPin": {"targetType": "actor", "castId": "investigator_01", "label": "INVESTIGATOR 01", "subLabel": "ACTIVE FILE", "appearFrameOffset": 8},
+                "hudLeft": initial_series_title[:20].upper(),
+                "hudRight": "PART 01",
+                "highlightWords": [],
+                "actors": [],
+                "telemetryPin": None,
                 "evidenceCard": None,
-                "screenData": {"title": initial_series_title[:24].upper(), "value": "EPISODE 01", "sub": "READY TO WRITE", "accent": "#38bdf8"},
+                "screenData": None,
                 "cliffhangerPoll": None,
             }
         ]
@@ -1104,18 +1119,22 @@ def add_account(
         new_ser = {
             "id": ser_id,
             "title": initial_series_title,
-            "premise": initial_series_premise or f"Serialized vertical 3D mystery series for {handle}.",
-            "genreTone": "Tense investigative 3D documentary",
-            "targetDurationSec": 35,
-            "plannedParts": None,
+            "premise": initial_series_premise or f"Vertical short-form story series for {handle}.",
+            "genreTone": custom_format_note or "Viral visual storytelling",
+            "targetDurationSec": 45,
+            "plannedParts": 3,
             "storyStatus": "ongoing",
-            "defaultSet": "office_control",
-            "defaultMood": "cold_cyan",
+            "storyFormat": story_format if story_format in ALLOWED_STORY_FORMATS else "story_explainer",
+            "visualStyle": visual_style or "auto",
+            "customFormatNote": custom_format_note or "",
+            "defaultSet": "auto",
+            "defaultMood": "auto",
+            "worldStyleBible": None,
             "viewerTopComment": "",
             "loreFacts": [],
             "unresolvedThreads": [],
-            "locationsSeen": ["office_control"],
-            "cast": {"investigator_01": hero_char},
+            "locationsSeen": [],
+            "cast": {},
             "episodes": [],
             "activeDraft": {
                 "episodeId": f"{ser_id}_ep1",
@@ -1136,7 +1155,7 @@ def add_account(
             "handle": handle if handle.startswith("@") else f"@{handle}",
             "platform": "IG" if str(platform).upper() == "IG" else "YT",
             "displayName": display_name or handle,
-            "niche": niche or "Documentary Mystery",
+            "niche": niche or "Viral Visual Storytelling",
             "defaultVoice": default_voice if default_voice in ALLOWED_VOICES else "andrew",
             "createdAt": now,
             "series": [new_ser],
@@ -1149,12 +1168,14 @@ def add_series(
     account_id: str,
     title: str,
     premise: str,
-    genre_tone: str = "Tense investigative 2D noir documentary",
-    default_set: str = "subway_corridor",
-    default_mood: str = "cold_cyan",
-    target_duration_sec: int = 35,
+    genre_tone: str = "Viral visual storytelling",
+    default_set: str = "auto",
+    default_mood: str = "auto",
+    target_duration_sec: int = 45,
     planned_parts: Optional[int] = None,
-    story_format: str = "mystery_case",
+    story_format: str = "story_explainer",
+    visual_style: str = "auto",
+    custom_format_note: str = "",
 ) -> Dict[str, Any]:
     with _LOCK:
         vault = load_vault()
@@ -1162,40 +1183,33 @@ def add_series(
         ser_id = slug_id(title, "ser")
         while any(s["id"] == ser_id for s in acc["series"]):
             ser_id = f"{ser_id}_{uuid.uuid4().hex[:4]}"
-        cast = {
-            "lead_01": {
-                "id": "lead_01",
-                "name": "Lead Subject",
-                "role": "Primary Character",
-                "coatColor": "#273347",
-                "trouserColor": "#141923",
-                "skinTone": "#e2b698",
-                "heightScale": 1.0,
-                "headgear": "none",
-                "accessory": "briefcase",
-                "voice": acc.get("defaultVoice", "andrew"),
-            }
-        }
+        cast: Dict[str, Any] = {}
+        starter_set = default_set if default_set in ALLOWED_SETS else "apartment_night"
+        starter_mood = default_mood if default_mood in ALLOWED_MOODS else "amber_street"
         starter_beats = [
             {
                 "id": "b1",
-                "narration": f"Episode one of {title} opens under cold fluorescent light.",
-                "speakerCastId": "lead_01",
+                "narration": premise or f"{title} opens on an unexpected turning point.",
+                "speakerCastId": "narrator",
                 "voice": acc.get("defaultVoice", "andrew"),
-                "set": default_set if default_set in ALLOWED_SETS else "subway_corridor",
-                "mood": default_mood if default_mood in ALLOWED_MOODS else "cold_cyan",
+                "set": starter_set,
+                "mood": starter_mood,
                 "cameraPreset": "dolly_push",
                 "visualType": "scene_2d",
-                "expression": "suspicious",
+                "visualMode": "ai_scene",
+                "shotGroupId": "sg_1",
+                "sceneDirective": premise or f"{title} opening establishing scene",
+                "presentCastIds": [],
+                "expression": "focused",
                 "framing": "medium",
                 "sfxTrigger": "shutter",
                 "roomTone": "subway_hum",
                 "pauseAfterMs": 90,
                 "hudLeft": title[:20].upper(),
-                "hudRight": "EPISODE 01",
-                "highlightWords": ["EPISODE", "ONE"],
-                "actors": [{"castId": "lead_01", "startPos": [0.1, 0, -6.2], "endPos": [0.1, 0, -4.4], "facingDeg": 5, "mode": "walk", "expression": "suspicious"}],
-                "telemetryPin": {"targetType": "actor", "castId": "lead_01", "label": "LEAD SUBJECT", "subLabel": "EPISODE 01", "appearFrameOffset": 8},
+                "hudRight": "PART 01",
+                "highlightWords": [],
+                "actors": [],
+                "telemetryPin": None,
                 "editorialCard": None,
                 "stakesHud": None,
                 "commentCard": None,
@@ -1207,18 +1221,21 @@ def add_series(
         new_ser = {
             "id": ser_id,
             "title": title,
-            "premise": premise or "Serialized vertical 2D noir mystery story.",
-            "genreTone": genre_tone,
-            "targetDurationSec": max(15, min(58, int(target_duration_sec or 35))),
+            "premise": premise or f"{title} short-form story.",
+            "genreTone": custom_format_note or genre_tone,
+            "targetDurationSec": max(15, min(58, int(target_duration_sec or 45))),
             "plannedParts": int(planned_parts) if planned_parts in (3, 5) else None,
             "storyStatus": "ongoing",
-            "storyFormat": story_format if story_format in ALLOWED_STORY_FORMATS else "mystery_case",
-            "defaultSet": default_set if default_set in ALLOWED_SETS else "subway_corridor",
-            "defaultMood": default_mood if default_mood in ALLOWED_MOODS else "cold_cyan",
+            "storyFormat": story_format if story_format in ALLOWED_STORY_FORMATS else "story_explainer",
+            "visualStyle": visual_style or "auto",
+            "customFormatNote": custom_format_note or "",
+            "defaultSet": default_set if (default_set == "auto" or default_set in ALLOWED_SETS) else "auto",
+            "defaultMood": default_mood if (default_mood == "auto" or default_mood in ALLOWED_MOODS) else "auto",
+            "worldStyleBible": None,
             "viewerTopComment": "",
             "loreFacts": [],
             "unresolvedThreads": [],
-            "locationsSeen": [default_set if default_set in ALLOWED_SETS else "subway_corridor"],
+            "locationsSeen": [],
             "cast": cast,
             "episodes": [],
             "activeDraft": {
@@ -1281,6 +1298,8 @@ def sanitize_character(raw: Dict[str, Any]) -> Dict[str, Any]:
         "physicalTraits": physical,
         "signatureAttire": attire,
         "iconicMarkers": markers,
+        "visualPrompt": str(raw.get("visualPrompt") or custom_prompt or combined_base)[:360],
+        "regenCount": int(raw.get("regenCount") or 0),
         "customPrompt": custom_prompt,
         "customPromptNotes": custom_prompt,
         "lockedReference": bool(raw.get("lockedReference", approval == "approved")),
@@ -1308,8 +1327,8 @@ def delete_character(account_id: str, series_id: str, cast_id: str) -> Dict[str,
     with _LOCK:
         vault = load_vault()
         _, ser = find_account_series(vault, account_id, series_id)
-        if len(ser.get("cast", {})) <= 1:
-            raise ValueError("Cannot delete the last character in a series cast locker")
+        if len(ser.get("cast", {})) <= 0:
+            raise ValueError("No characters left to delete")
         ser["cast"].pop(cast_id, None)
         draft = ser.get("activeDraft")
         if draft and isinstance(draft.get("manifest"), dict) and isinstance(draft["manifest"].get("cast"), dict):
@@ -1331,7 +1350,7 @@ def update_series_memory(account_id: str, series_id: str, updates: Dict[str, Any
     with _LOCK:
         vault = load_vault()
         _, ser = find_account_series(vault, account_id, series_id)
-        for key in ("title", "premise", "genreTone", "viewerTopComment", "defaultSet", "defaultMood"):
+        for key in ("title", "premise", "genreTone", "viewerTopComment", "defaultSet", "defaultMood", "visualStyle", "customFormatNote"):
             if key in updates and updates[key] is not None:
                 ser[key] = str(updates[key])
         if "targetDurationSec" in updates and updates["targetDurationSec"] is not None:
@@ -1623,34 +1642,36 @@ def start_next_episode_draft(
             resolved_ending = "cliffhanger"
 
         cast_dict = ser.get("cast") or {}
-        lead_id = next(iter(cast_dict.keys()), "lead_01")
+        lead_id = next(iter(cast_dict.keys()), "narrator")
         voice_def = cast_dict.get(lead_id, {}).get("voice") or acc.get("defaultVoice", "andrew")
         open_thread = (ser.get("unresolvedThreads") or [""])[0]
-        set_def = ser.get("defaultSet", "subway_corridor")
+        set_def = ser.get("defaultSet", "apartment_night")
         if set_def not in ALLOWED_SETS:
-            set_def = "subway_corridor"
-        mood_def = ser.get("defaultMood", "cold_cyan")
+            set_def = "apartment_night"
+        mood_def = ser.get("defaultMood", "amber_street")
         if mood_def not in ALLOWED_MOODS:
-            mood_def = "cold_cyan"
+            mood_def = "amber_street"
 
         ep_title = f"{ser['title'].upper()[:24]} · PART {next_num}"
         ep_id = slug_id(f"{ser['id']}_ep{next_num}", "ep")
-        recap = f"Previously on Part {max(1, next_num - 1)}: {prev_ep.get('title', 'the file locked shut')}"[:72] if next_num >= 2 else ""
+        recap = f"Previously on Part {max(1, next_num - 1)}: {prev_ep.get('title', 'the story so far')}"[:72] if next_num >= 2 else ""
         starter_beat = {
             "id": f"b_{uuid.uuid4().hex[:6]}",
-            "narration": open_thread or f"Part {next_num} opens right where the final frame cut to black.",
+            "narration": open_thread or f"Part {next_num} picks up immediately after the previous turning point.",
             "speakerCastId": lead_id,
             "voice": voice_def,
             "set": set_def,
             "mood": mood_def,
             "cameraPreset": "dolly_push",
+            "visualMode": "ai_scene",
+            "shotGroupId": "sg_1",
             "sfxTrigger": "sub_drop",
             "roomTone": "subway_hum",
-            "hudLeft": "CASE CONTINUATION",
+            "hudLeft": ser["title"][:20].upper(),
             "hudRight": f"PART 0{next_num}" if next_num < 10 else f"PART {next_num}",
             "pauseAfterMs": 220,
             "highlightWords": ["PART", str(next_num)],
-            "actors": [{"castId": lead_id, "anchorSlot": "Primary", "mode": "stand", "lookAt": "camera"}],
+            "actors": [{"castId": lead_id, "anchorSlot": "Primary", "mode": "stand", "lookAt": "camera"}] if lead_id in cast_dict else [],
             "telemetryPin": None,
             "evidenceCard": None,
             "storyInsert": {"kind": "none", "title": "", "subtitle": "", "stamp": "", "messages": [], "clueLabel": ""},
@@ -1666,14 +1687,18 @@ def start_next_episode_draft(
             "logline": open_thread or f"Part {next_num} continuation of {ser['title']}.",
             "recapLine": recap,
             "prevClimaxStillUrl": prev_still,
-            "hookHeadline": f"PART {next_num} · UNSEALED",
+            "hookHeadline": f"PART {next_num}",
             "coverHeadline": f"PART {next_num}",
             "coldOpenEndFrame": 0,
             "publishKit": {
                 "ytTitle": f"{ser['title'].upper()[:30]} (Part {next_num}) #Shorts",
-                "igCaption": f"Part {next_num}: {open_thread or ser['premise']}\n\nWould you have missed that detail?",
-                "hashtags": ["#storytime", "#mystery", "#shorts", f"#part{next_num}"],
-                "pinnedComment": "Was this the real culprit? Follow for the next case!" if resolved_ending == "finale" else f"What should happen in Part {next_num + 1}? Vote below 👇",
+                "igCaption": f"Part {next_num}: {open_thread or ser['premise']}\n\nWhat do you think happens next?",
+                "hashtags": ["#storytime", "#reels", "#shorts", f"#part{next_num}"],
+                "pinnedComment": (
+                    "Did you predict that ending? Follow for the next story!"
+                    if resolved_ending == "finale"
+                    else f"What should happen in Part {next_num + 1}? Vote below 👇"
+                ),
                 "coverHeadline": f"PART {next_num}",
             },
             "hooks": [],
