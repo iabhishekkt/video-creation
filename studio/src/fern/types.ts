@@ -69,7 +69,25 @@ export type FernExpression =
   | "determined";
 
 export type FernFraming = "closeup" | "medium" | "over_shoulder" | "two_shot";
-export type FernStoryFormat = "pov_thriller" | "mystery_case" | "comment_challenge" | "tactical_scenario";
+export type FernStoryFormat =
+  | "story_explainer"
+  | "cinematic_story"
+  | "myth_history"
+  | "true_story"
+  | "pov_thriller"
+  | "comment_saga"
+  | "tactical_dilemma"
+  | "mystery_case"
+  | "custom"
+  | "comment_challenge"
+  | "tactical_scenario";
+export type VisualStylePreset =
+  | "auto"
+  | "stylized_3d_miniature"
+  | "painterly_2d"
+  | "cinematic_anime"
+  | "graphic_novel"
+  | "photoreal_cinematic";
 export type AnchorSlotName = "Primary" | "Doorway" | "Desk" | "Confrontation";
 
 export type FernSfxTrigger =
@@ -142,6 +160,7 @@ export type FernCommentCard = {
 };
 
 export type WorldStyleBible = {
+  visualStyle?: VisualStylePreset;
   artDirection: string;
   environmentArchetype?: string;
   colorPalette?: string;
@@ -154,6 +173,7 @@ export type FernCharacterDef = {
   id: string;
   name: string;
   role?: string;
+  visualPrompt?: string;
   coatColor: string;
   trouserColor: string;
   skinTone: string;
@@ -180,16 +200,63 @@ export type FernCharacterDef = {
   baseAppearance?: string;
   referenceImageUrl?: string;
   activeVisualTraits?: string[];
+  regenCount?: number;
 };
 
 export type VisualMode =
   | "ai_scene"
-  | "generated_scene"
+  | "video_clip"
+  | "media_player"
+  | "stat_chart"
+  | "document_card"
   | "phone_ui"
-  | "kinetic_stamp"
   | "choice_split"
+  | "polaroid_outro"
+  | "generated_scene"
+  | "kinetic_stamp"
   | "legacy_2d"
   | "3d_stage";
+
+export type ShotScale =
+  | "wide_establishing"
+  | "medium_action"
+  | "closeup_emotion"
+  | "over_the_shoulder"
+  | "object_macro"
+  | "two_shot";
+
+export type ChartDataSpec = {
+  title: string;
+  subtitle?: string;
+  highlightLabel?: string;
+  highlightRank?: string;
+  points: Array<{ label: string; value: number }>;
+};
+
+export type DocumentDataSpec = {
+  kind?: "email" | "news" | "receipt" | "dossier" | "note";
+  from?: string;
+  to?: string;
+  subject: string;
+  body: string;
+  highlightQuote?: string;
+  stampText?: string;
+};
+
+export type MediaPlayerDataSpec = {
+  title: string;
+  artist: string;
+  subtitle?: string;
+  progressPct?: number;
+  durationLabel?: string;
+  accentColor?: string;
+};
+
+export type PolaroidDataSpec = {
+  caption: string;
+  question: string;
+  dateLabel?: string;
+};
 
 export type CameraMotion =
   | "slow_push"
@@ -295,6 +362,13 @@ export type FernShotSpec = {
   hudMutations?: Record<string, string | number>;
   hudUpdates?: Record<string, string | number>;
   overlayData?: BeatOverlayData;
+  shotScale?: ShotScale;
+  labelTape?: string;
+  clipVideoUrl?: string;
+  chartData?: ChartDataSpec | null;
+  documentData?: DocumentDataSpec | null;
+  mediaPlayerData?: MediaPlayerDataSpec | null;
+  polaroidData?: PolaroidDataSpec | null;
 };
 
 export type WordTiming = {
@@ -430,10 +504,43 @@ export const FRAMING_OPTIONS: Array<{ value: FernFraming; label: string }> = [
   { value: "two_shot", label: "Two-Shot" },
 ];
 export const STORY_FORMAT_OPTIONS: Array<{ value: FernStoryFormat; label: string; desc: string }> = [
-  { value: "mystery_case", label: "Mystery Case", desc: "Serialized noir investigation with maps, texts & betrayal twists" },
-  { value: "pov_thriller", label: "POV Thriller", desc: "Second-person ('You') high-concept paradox & escalating stakes" },
-  { value: "comment_challenge", label: "Comment Challenge", desc: "Multi-part saga driven directly by Top Viewer Comments" },
-  { value: "tactical_scenario", label: "Tactical Scenario", desc: "High-stakes countdown dilemma ($100M, one rule, ticking HUD)" },
+  { value: "story_explainer", label: "Story / Pop-Culture Explainer", desc: "Viral breakdown of songs, books, or movies" },
+  { value: "cinematic_story", label: "Serialized Character Story", desc: "Sci-fi, drama, or fantasy multi-part arc" },
+  { value: "myth_history", label: "Mythology & History Lore", desc: "Epic untold stories & ancient turning points" },
+  { value: "true_story", label: "Biography & Untold Facts", desc: "Real people, breakthroughs & ironic twists" },
+  { value: "pov_thriller", label: "POV Thriller", desc: "2nd-person escalating tension & choices" },
+  { value: "comment_saga", label: "Comment-Driven Saga", desc: "Episodes steered by Top Viewer Comments" },
+  { value: "tactical_dilemma", label: "High-Stakes Hypothetical", desc: "$100M / countdown / one-rule dilemma" },
+  { value: "mystery_case", label: "Mystery Investigation", desc: "Crime clues, evidence cards & twist reveals" },
+  { value: "custom", label: "Custom Format", desc: "Describe any style, tone, or structure freely" },
+];
+export const VISUAL_STYLE_OPTIONS: Array<{ value: VisualStylePreset; label: string; promptHint: string }> = [
+  { value: "auto", label: "Auto-Match Story", promptHint: "Matched organically to the story world and mood" },
+  { value: "stylized_3d_miniature", label: "Stylized 3D Toy / Clay Cinema", promptHint: "Charming stylized 3D miniature character render, smooth matte clay/vinyl texture, soft cinematic rim lighting, expressive glossy eyes, Pixar-indie short film aesthetic" },
+  { value: "painterly_2d", label: "Painterly 2D Epic Illustration", promptHint: "Rich painterly 2D storybook & mythic brushwork, atmospheric depth, dramatic rim lighting" },
+  { value: "cinematic_anime", label: "Cinematic Anime", promptHint: "Makoto Shinkai inspired cinematic anime cel-shading, luminous skies, emotional lighting" },
+  { value: "graphic_novel", label: "Bold Graphic Novel", promptHint: "Crisp ink linework, stylized editorial color palette, graphic comic contrast" },
+  { value: "photoreal_cinematic", label: "Cinematic Film Stills", promptHint: "35mm anamorphic movie still photography, shallow depth of field, moody film grain" },
+];
+
+export const VISUAL_MODE_OPTIONS: Array<{ value: VisualMode; label: string; group: "scene" | "cutaway" }> = [
+  { value: "ai_scene", label: "AI Story Scene (9:16)", group: "scene" },
+  { value: "video_clip", label: "AI Video Clip (I2V)", group: "scene" },
+  { value: "media_player", label: "Media / Audio Card", group: "cutaway" },
+  { value: "stat_chart", label: "Animated Stat / Rank Chart", group: "cutaway" },
+  { value: "document_card", label: "Email / Document Cutaway", group: "cutaway" },
+  { value: "phone_ui", label: "Phone / Chat UI", group: "cutaway" },
+  { value: "choice_split", label: "Split Choice Vote", group: "cutaway" },
+  { value: "polaroid_outro", label: "Polaroid Outro Card", group: "cutaway" },
+];
+
+export const SHOT_SCALE_OPTIONS: Array<{ value: ShotScale; label: string }> = [
+  { value: "wide_establishing", label: "Wide Establishing" },
+  { value: "medium_action", label: "Medium Action" },
+  { value: "closeup_emotion", label: "Close-Up Emotion" },
+  { value: "over_the_shoulder", label: "Over-the-Shoulder" },
+  { value: "object_macro", label: "Object / Detail Macro" },
+  { value: "two_shot", label: "Two-Shot Dialogue" },
 ];
 export const INSERT_KIND_OPTIONS: Array<{ value: FernStoryInsertKind; label: string }> = [
   { value: "none", label: "None" },

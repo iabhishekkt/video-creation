@@ -139,22 +139,54 @@ BANNED_JARGON = (
 )
 
 STORY_FORMAT_DIRECTIVES = {
-    "mystery_case": (
-        "SERIALIZED MODERN MYSTERY: Tell a gripping real-life mystery in plain everyday English (missing money, caught lies, secret rooms). "
-        "Cut every 2.5-3.3s between expressive 2D characters, cream editorial stat cards, real text/bank alert screens, maps, and confrontation."
+    "story_explainer": (
+        "STORY / POP-CULTURE EXPLAINER: Tell the fascinating behind-the-scenes story of a song, book, movie, artist, or cultural moment. "
+        "Use punchy documentary pacing, dates/charts/milestones, and rich visual variety — NEVER invent detective, crime, or evidence-vault jargon."
+    ),
+    "cinematic_story": (
+        "SERIALIZED CHARACTER STORY: Tell an emotional, gripping sci-fi, drama, survival, or fantasy narrative with vivid characters, evolving environments, "
+        "and genuine human/character stakes — ZERO detective or CSI framing."
+    ),
+    "myth_history": (
+        "MYTHOLOGY & HISTORY LORE: Tell timeless epics, ancient texts, or historical turning points with period-authentic imagery, cultural reverence, "
+        "and vivid storytelling — NEVER modernize into offices, phones, or police jargon."
+    ),
+    "true_story": (
+        "BIOGRAPHY & UNTOLD FACTS: Reveal surprising real-life turning points, creative breakthroughs, or ironies with crisp specific details and atmospheric scenes."
     ),
     "pov_thriller": (
-        "SECOND-PERSON POV THRILLER ('YOU'): Hook Beat 1 in 2 seconds with an impossible rule or shocking alert ('You wake up with $100 extra in your bank...'). "
-        "Cut rapidly every 6-11 words between banking/text POV screens, cream rule cards, expressive character reactions, and a brutal final choice."
+        "SECOND-PERSON POV THRILLER ('YOU'): Hook Beat 1 in 2 seconds with an impossible rule or shocking alert. "
+        "Cut rapidly every 6-11 words between POV scenes, screens, reactions, and a brutal final choice."
+    ),
+    "comment_saga": (
+        "COMMENT-DRIVEN SAGA: Open on a sharp hook, spotlight a realistic viewer theory on Beat 2, "
+        "test that theory visually, and throw a sharper dilemma back to commenters."
     ),
     "comment_challenge": (
-        "COMMENT-DRIVEN CHALLENGE: Open Beat 1 with an urgent hook, spotlight a realistic viewer theory on Beat 2 (visualType='comment_spotlight'), "
-        "test that exact theory through texts/maps/cards, and throw a sharper dilemma back to commenters."
+        "COMMENT-DRIVEN SAGA: Open on an urgent hook, spotlight a realistic viewer theory on Beat 2 (visualType='comment_spotlight'), "
+        "test that theory visually, and throw a sharper dilemma back to commenters."
+    ),
+    "tactical_dilemma": (
+        "HIGH-STAKES HYPOTHETICAL: Hook immediately with concrete rules & stakes and trace unexpected consequences step by step across tight beats."
     ),
     "tactical_scenario": (
-        "HIGH-STAKES SCENARIO COUNTDOWN: Hook immediately with concrete rules & money ($100,000, one phone call, zero mistakes). "
-        "Update top stakesHud pills dynamically as balances, time, or odds shift across 11-14 tight beats."
+        "HIGH-STAKES SCENARIO COUNTDOWN: Hook immediately with concrete rules & stakes. Update top HUD pills dynamically across 10-14 tight beats."
     ),
+    "mystery_case": (
+        "MYSTERY INVESTIGATION: Classic forensic/investigative mystery with timestamps, clues, contradictions, and suspect reveals."
+    ),
+    "custom": (
+        "CUSTOM FORMAT: Follow the creator's exact custom genre, tone, and premise with zero boilerplate tropes."
+    ),
+}
+
+VISUAL_STYLE_DESCRIPTORS = {
+    "auto": "Auto-match the authentic visual medium, era, lighting, and color palette of the story.",
+    "stylized_3d_miniature": "Stylized 3D Toy / Clay Cinema — tactile smooth 3D character lighting, expressive proportions, soft depth of field.",
+    "painterly_2d": "Painterly 2D Epic Illustration — rich expressive brushstrokes, atmospheric volumetric lighting, storybook composition.",
+    "cinematic_anime": "Cinematic Anime — Makoto Shinkai inspired cel shading, dramatic skies, luminous rim light.",
+    "graphic_novel": "Bold Graphic Novel — crisp ink linework, stylized editorial color blocking, dramatic shadows.",
+    "photoreal_cinematic": "Cinematic Film Stills — 35mm anamorphic photography, shallow depth of field, moody natural grain.",
 }
 
 
@@ -506,19 +538,28 @@ def normalize_beat(
     raw_pause = int(raw.get("pauseAfterMs") if raw.get("pauseAfterMs") is not None else default_pause)
     clean_pause = max(180, min(260, raw_pause)) if (total_beats >= 3 and idx == total_beats - 2) else max(60, min(140, raw_pause))
 
-    valid_vmodes = ("ai_scene", "generated_scene", "phone_ui", "kinetic_stamp", "choice_split", "legacy_2d", "3d_stage")
+    valid_vmodes = (
+        "ai_scene", "video_clip", "media_player", "stat_chart", "document_card",
+        "phone_ui", "choice_split", "polaroid_outro",
+        "generated_scene", "kinetic_stamp", "legacy_2d", "3d_stage",
+    )
+    valid_scales = (
+        "wide_establishing", "medium_action", "closeup_emotion",
+        "over_the_shoulder", "object_macro", "two_shot",
+    )
     raw_vmode = raw.get("visualMode")
     if raw_vmode in valid_vmodes:
         resolved_vmode = "ai_scene" if raw_vmode == "generated_scene" else ("legacy_2d" if raw_vmode == "3d_stage" else raw_vmode)
     elif visual_type == "phone_pov":
         resolved_vmode = "phone_ui"
     elif visual_type == "editorial_card":
-        resolved_vmode = "kinetic_stamp"
+        resolved_vmode = "document_card"
     elif poll and idx == total_beats - 1:
         resolved_vmode = "choice_split"
     else:
         resolved_vmode = "ai_scene"
 
+    shot_scale = raw.get("shotScale") if raw.get("shotScale") in valid_scales else valid_scales[idx % len(valid_scales)]
     valid_cams = ("slow_push", "crash_zoom", "pan_left", "pan_right", "handheld_shake", "static", "static_cut")
     raw_cam_motion = raw.get("cameraMotion")
     cam_motion = raw_cam_motion if raw_cam_motion in valid_cams else ("crash_zoom" if idx == 0 else ("slow_push" if idx % 2 == 0 else "pan_left"))
@@ -539,8 +580,8 @@ def normalize_beat(
         "sfxTrigger": sfx,
         "roomTone": room_tone,
         "pauseAfterMs": clean_pause,
-        "hudLeft": str(raw.get("hudLeft") or s_kind.replace("_", " ").upper())[:24],
-        "hudRight": str(raw.get("hudRight") or "LIVE")[:16],
+        "hudLeft": str(raw.get("hudLeft") or "")[:24],
+        "hudRight": str(raw.get("hudRight") or "")[:16],
         "highlightWords": hl_clean,
         "actors": clean_actors,
         "telemetryPin": pin,
@@ -552,6 +593,13 @@ def normalize_beat(
         "screenData": screen_data,
         "cliffhangerPoll": poll,
         "visualMode": resolved_vmode,
+        "shotScale": shot_scale,
+        "labelTape": str(raw.get("labelTape") or "")[:32] if raw.get("labelTape") else None,
+        "clipVideoUrl": str(raw.get("clipVideoUrl") or "") if raw.get("clipVideoUrl") else None,
+        "chartData": copy.deepcopy(raw["chartData"]) if isinstance(raw.get("chartData"), dict) else None,
+        "documentData": copy.deepcopy(raw["documentData"]) if isinstance(raw.get("documentData"), dict) else None,
+        "mediaPlayerData": copy.deepcopy(raw["mediaPlayerData"]) if isinstance(raw.get("mediaPlayerData"), dict) else None,
+        "polaroidData": copy.deepcopy(raw["polaroidData"]) if isinstance(raw.get("polaroidData"), dict) else None,
         "shotGroupId": str(raw.get("shotGroupId") or f"sg_{(idx // 2) + 1}"),
         "worldBackdrop": str(raw.get("worldBackdrop") or "")[:260],
         "sceneDirective": scene_dir,
@@ -594,9 +642,50 @@ def _enforce_visual_pattern_interrupt(
     elif story_format == "pov_thriller":
         interrupt_cycle = ["phone_pov", "editorial_card", "cctv_freeze", "tactical_map", "evidence_board"]
 
+    scales = ("wide_establishing", "medium_action", "closeup_emotion", "over_the_shoulder", "object_macro", "two_shot")
+    cutaway_modes = {"media_player", "stat_chart", "document_card", "phone_ui", "choice_split", "polaroid_outro", "kinetic_stamp"}
+    prev_scale = ""
+    cutaway_count = sum(1 for x in beats if x.get("visualMode") in cutaway_modes)
+
     consec_scene = 0
     cyc_idx = 0
     for idx, b in enumerate(beats):
+        if b.get("visualMode") == "ai_scene":
+            cur_scale = b.get("shotScale") or scales[idx % len(scales)]
+            if cur_scale == prev_scale:
+                cur_scale = scales[(scales.index(cur_scale) + 1) % len(scales)] if cur_scale in scales else scales[(idx + 1) % len(scales)]
+            b["shotScale"] = cur_scale
+            prev_scale = cur_scale
+
+        # Ensure 8+ beat scripts include at least 2 dynamic motion-graphic cutaways
+        if len(beats) >= 8 and cutaway_count < 2 and 0 < idx < len(beats) - 1:
+            low = (b.get("narration") or "").lower()
+            if cutaway_count == 0 and (idx == 3 or re.search(r"\d+%|\$|#\d+|million|billion|record|chart|years?|days?", low)):
+                b["visualMode"] = "stat_chart"
+                b["chartData"] = b.get("chartData") or {
+                    "title": "TURNING POINT",
+                    "subtitle": "KEY TRAJECTORY",
+                    "highlightLabel": "PEAK",
+                    "highlightRank": "#1",
+                    "points": [{"label": "START", "value": 18}, {"label": "DIP", "value": 12}, {"label": "PIVOT", "value": 48}, {"label": "PEAK", "value": 94}],
+                }
+                cutaway_count += 1
+                consec_scene = 0
+                continue
+            elif idx == int(len(beats) * 0.6):
+                b["visualMode"] = "document_card"
+                b["documentData"] = b.get("documentData") or {
+                    "kind": "note",
+                    "from": "Field Record",
+                    "subject": " ".join((b.get("narration") or "").split()[:6]).upper(),
+                    "body": b.get("narration") or "",
+                    "highlightQuote": " ".join((b.get("narration") or "").split()[:5]),
+                    "stampText": "KEY MOMENT",
+                }
+                cutaway_count += 1
+                consec_scene = 0
+                continue
+
         if b.get("visualMode") == "ai_scene":
             consec_scene = 0
             continue
@@ -983,6 +1072,94 @@ def _split_overlong_beats(beats: List[Dict[str, Any]], max_words: int = 16) -> L
     return out
 
 
+def suggest_premises(
+    project_name: str = "",
+    story_format: str = "story_explainer",
+    visual_style: str = "auto",
+    previous_suggestions: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """Generate 3 fresh, topic-aware, non-repeating viral story premises."""
+    prev_list = [str(x).strip() for x in (previous_suggestions or []) if str(x).strip()][-12:]
+    prev_lower = {x.lower() for x in prev_list}
+    fmt_dir = STORY_FORMAT_DIRECTIVES.get(story_format, STORY_FORMAT_DIRECTIVES["story_explainer"])
+    style_desc = VISUAL_STYLE_DESCRIPTORS.get(visual_style, VISUAL_STYLE_DESCRIPTORS["auto"])
+
+    prompt = json.dumps({
+        "task": "Generate 3 genuinely distinct, high-retention 1-2 sentence vertical video premises.",
+        "projectName": project_name.strip() or "(open topic — propose 3 surprising, contrasting concepts)",
+        "storyFormat": story_format,
+        "formatDirective": fmt_dir,
+        "visualStyle": style_desc,
+        "previousSuggestions": prev_list,
+        "nonce": uuid.uuid4().hex[:6],
+        "outputJson": {"suggestions": [{"title": "3-5 word title", "premise": "1-2 punchy sentences", "angle": "1-2 word hook type"}]},
+    }, ensure_ascii=False)
+    sys_p = (
+        "You are an elite viral short-form story producer. Output strict JSON: {\"suggestions\": [{\"title\": \"...\", \"premise\": \"...\", \"angle\": \"...\"}]}. "
+        "Tailor all 3 ideas directly to projectName (if provided) and storyFormat. "
+        "NEVER use detective/crime/evidence clichés unless storyFormat is 'mystery_case'. "
+        "NEVER repeat or slightly rephrase any item in previousSuggestions."
+    )
+    meta_out: Dict[str, str] = {}
+    raw, src = call_best_text_json(prompt, sys_p, prefer="gemini", temperature=1.0, meta_out=meta_out)
+    suggestions: List[Dict[str, str]] = []
+    raw_items = (raw.get("suggestions") if isinstance(raw, dict) and isinstance(raw.get("suggestions"), list)
+                 else (raw.get("premises") if isinstance(raw, dict) and isinstance(raw.get("premises"), list) else []))
+    for item in raw_items:
+        if isinstance(item, str) and len(item.strip()) > 10:
+            p_txt = item.strip()
+            if p_txt.lower() not in prev_lower:
+                suggestions.append({"title": project_name.strip() or "Story Angle", "premise": p_txt, "angle": "Fresh Hook"})
+        elif isinstance(item, dict) and len(str(item.get("premise") or "").strip()) > 10:
+            p_txt = str(item.get("premise") or "").strip()
+            if p_txt.lower() not in prev_lower:
+                suggestions.append({
+                    "title": str(item.get("title") or project_name.strip() or "Story Angle")[:48],
+                    "premise": p_txt,
+                    "angle": str(item.get("angle") or "Fresh Angle")[:24],
+                })
+        if len(suggestions) >= 3:
+            break
+
+    if len(suggestions) < 3:
+        topic = project_name.strip() or "an overlooked turning point"
+        if story_format == "mystery_case":
+            pool = [
+                {"title": f"{topic} · Missing Seconds", "premise": f"Reviewing timestamps tied to {topic} reveals two events three seconds apart that shatter the main alibi.", "angle": "Timeline Conflict"},
+                {"title": f"{topic} · The Receipt", "premise": f"One overlooked receipt inside {topic} points straight to someone claiming they were never there.", "angle": "Hidden Detail"},
+                {"title": f"{topic} · Unseen Frame", "premise": f"Sorting every photo from {topic} in chronological order exposes a detail edited out of the final frame.", "angle": "Visual Clue"},
+            ]
+        elif story_format == "myth_history":
+            pool = [
+                {"title": f"{topic} · Before Dawn", "premise": f"Moments before destiny turns in {topic}, a single agonizing hesitation transforms ancient wisdom into urgent drama.", "angle": "Moral Crisis"},
+                {"title": f"{topic} · The Human Cost", "premise": f"The forgotten human doubt inside {topic}—where duty, loyalty, and conscience collide in sixty seconds.", "angle": "Inner Conflict"},
+                {"title": f"{topic} · Sacred Symbol", "premise": f"One sacred symbol inside {topic} reveals the real reason this moment echoed across millennia.", "angle": "Hidden Symbol"},
+            ]
+        elif story_format == "cinematic_story":
+            pool = [
+                {"title": f"{topic} · First Signal", "premise": f"Inside {topic}, an isolated survivor makes first contact with an unlikely alien/stranger who only speaks through math and sound.", "angle": "First Contact"},
+                {"title": f"{topic} · 48-Hour Window", "premise": f"With only 48 hours left inside {topic}, two reluctant allies discover their memories contradict each other.", "angle": "Countdown"},
+                {"title": f"{topic} · Impossible Rescue", "premise": f"One quiet sacrifice inside {topic} forces a lone hero to improvise an impossible escape before signal loss.", "angle": "High Stakes"},
+            ]
+        else:
+            pool = [
+                {"title": f"{topic} · The Accidental Hit", "premise": f"Why almost everyone remembers {topic} backwards—and the obscure decision that changed everything overnight.", "angle": "Origin Twist"},
+                {"title": f"{topic} · Against All Odds", "premise": f"After three silent rejections, one bold gamble inside {topic} turned an underdog idea into a phenomenon.", "angle": "Comeback Arc"},
+                {"title": f"{topic} · What Really Happened", "premise": f"The untold 48-hour turning point behind {topic} that nobody saw coming from the outside.", "angle": "Untold Story"},
+            ]
+        for cand in pool:
+            if cand["premise"].lower() not in prev_lower and all(s["premise"] != cand["premise"] for s in suggestions):
+                suggestions.append(cand)
+            if len(suggestions) >= 3:
+                break
+
+    return {
+        "suggestions": suggestions[:3],
+        "premises": [s["premise"] for s in suggestions[:3]],
+        "provider": human_model_name(src or "offline_fallback"),
+    }
+
+
 def pitch_story_directions(
     account_id: str,
     series_id: str,
@@ -998,11 +1175,14 @@ def pitch_story_directions(
     threads = ser.get("unresolvedThreads") or []
     lore = ser.get("loreFacts") or []
 
+    s_fmt = ser.get("storyFormat") or "story_explainer"
+    is_mystery = s_fmt == "mystery_case"
     prompt = json.dumps({
         "task": "Pitch 4 distinct short-form story directions for the next episode part.",
         "seriesTitle": ser.get("title"),
         "premise": ser.get("premise"),
-        "storyFormat": ser.get("storyFormat", "mystery_case"),
+        "storyFormat": s_fmt,
+        "formatDirective": STORY_FORMAT_DIRECTIVES.get(s_fmt, STORY_FORMAT_DIRECTIVES["story_explainer"]),
         "nextPartNumber": next_num,
         "plannedParts": ser.get("plannedParts"),
         "lastEpisodeSummary": last_ep.get("summary") or last_ep.get("logline") or "",
@@ -1014,61 +1194,66 @@ def pitch_story_directions(
         "viewerComment": viewer_comment or ser.get("viewerTopComment", ""),
         "directionsRequested": [
             {"id": "escalate", "label": "Direct Escalation", "endingMode": "cliffhanger"},
-            {"id": "twist", "label": "POV Flip / Betrayal", "endingMode": "twist"},
+            {"id": "twist", "label": "Perspective Flip", "endingMode": "twist"},
             {"id": "callback", "label": "Comment / Callback Detour", "endingMode": "cliffhanger"},
             {"id": "finale", "label": "Payoff / Series Finale", "endingMode": "finale"},
         ],
     }, ensure_ascii=False)
 
     sys_p = (
-        "You are an elite viral short-form story producer. Respond strictly with valid JSON matching the schema. "
-        "Use specific concrete stakes (times, money, objects, viewer comments). Zero vague cliché filler."
+        f"You are an elite viral short-form story producer. Stay strictly faithful to storyFormat='{s_fmt}' "
+        "(NEVER force detective/police/evidence jargon unless storyFormat='mystery_case'). "
+        "Respond strictly with valid JSON matching the schema. Use concrete stakes. Zero vague cliché filler."
     )
     meta_out: Dict[str, str] = {}
     raw, src = call_best_text_json(
         prompt,
         sys_p,
         prefer="gemini",
-        temperature=0.55,
+        temperature=0.62,
         meta_out=meta_out,
         response_schema=PITCH_DIRECTIONS_SCHEMA,
     )
     dirs = raw.get("directions") if isinstance(raw, dict) and isinstance(raw.get("directions"), list) else []
 
-    lead_thread = threads[0] if threads else "the missing cash"
-    fact_snippet = lore[-1] if lore else ser.get("premise", "a locked apartment message")
-    comment_ref = (viewer_comment or ser.get("viewerTopComment") or "what was hidden behind the mirror").strip()
+    lead_thread = threads[0] if threads else f"the turning point in {ser.get('title', 'the story')}"
+    fact_snippet = lore[-1] if lore else ser.get("premise", "the opening conflict")
+    comment_ref = (viewer_comment or ser.get("viewerTopComment") or "what happened just off-screen").strip()
     fallbacks = {
         "escalate": {
             "id": "escalate",
             "label": "Direct Escalation",
             "endingMode": "cliffhanger",
-            "headline": f"ONE MORE CATCH IN {ser.get('title', 'CASE').upper()[:12]}",
-            "pitch": f"One second after {fact_snippet[:65].rstrip('.')}, a second text doubles the price. Ignoring it locks the door from the outside.",
-            "whyItWorks": "Picks up immediately on active tension and forces a crisp 2-choice cliffhanger.",
+            "headline": f"HIGHER STAKES · {ser.get('title', 'PART').upper()[:12]}",
+            "pitch": f"One second after {fact_snippet[:65].rstrip('.')}, an unexpected obstacle raises the cost of turning back.",
+            "whyItWorks": "Picks up immediately on active tension and forces a crisp turning point.",
         },
         "twist": {
             "id": "twist",
-            "label": "POV Flip / Betrayal",
+            "label": "POV Flip / Betrayal" if is_mystery else "Perspective Flip",
             "endingMode": "twist",
-            "headline": "WRONG PERSON AT 3:14 AM",
-            "pitch": f"Rewinding the last 10 seconds flips {lead_thread[:60].rstrip('?')}: the sender wasn't trying to trap you—they were warning you.",
-            "whyItWorks": "Triggers immediate rewatches of earlier clues and heated comment debates.",
+            "headline": "WRONG SUSPECT AT 3:14 AM" if is_mystery else "UNEXPECTED REVERSAL",
+            "pitch": (
+                f"Rewinding flips {lead_thread[:60].rstrip('?')}: the apparent adversary was actually warning them."
+                if is_mystery
+                else f"Flipping perspective in {ser.get('title', 'the story')} reveals why the quietest choice changed everything."
+            ),
+            "whyItWorks": "Triggers immediate rewatches and debate in the comments.",
         },
         "callback": {
             "id": "callback",
             "label": "Comment / Callback Detour",
             "endingMode": "cliffhanger",
             "headline": "VIEWERS CALLED IT EARLY",
-            "pitch": f"Testing the top viewer clue ('{comment_ref[:55]}') reveals an overlooked detail from Part 1 that changes who gets blamed next.",
-            "whyItWorks": "Rewards loyal commenters and turns viewer theories into canon callbacks.",
+            "pitch": f"Following the viewer observation ('{comment_ref[:55]}') uncovers an overlooked detail from Part 1.",
+            "whyItWorks": "Rewards attentive commenters and deepens continuity.",
         },
         "finale": {
             "id": "finale",
             "label": "Payoff / Series Finale",
             "endingMode": "finale",
-            "headline": "CASE CLOSED · FINAL LOG",
-            "pitch": f"Putting every receipt together solves {lead_thread[:60].rstrip('?')} and forces one final irrevocable payoff. Follow for the next case.",
+            "headline": "CASE CLOSED · FINAL LOG" if is_mystery else f"{str(ser.get('title') or 'FINALE')[:16].upper()} · PAYOFF",
+            "pitch": f"Bringing every thread together resolves {lead_thread[:60].rstrip('?')} with an unforgettable closing beat.",
             "whyItWorks": "Delivers full closure on open threads and converts viewers into followers.",
         },
     }
@@ -1131,15 +1316,16 @@ def generate_hooks_and_draft(
     dur = max(18, min(58, int(target_duration_sec or ser.get("targetDurationSec", 35))))
     beat_count = max(11, min(14, int(round(dur / 3.0))))
     approx_words = int(dur * 2.75)
-    story_format = ser.get("storyFormat") if ser.get("storyFormat") in ALLOWED_STORY_FORMATS else "mystery_case"
-    format_directive = STORY_FORMAT_DIRECTIVES.get(story_format, STORY_FORMAT_DIRECTIVES["mystery_case"])
+    story_format = ser.get("storyFormat") if ser.get("storyFormat") in ALLOWED_STORY_FORMATS else "story_explainer"
+    format_directive = STORY_FORMAT_DIRECTIVES.get(story_format, STORY_FORMAT_DIRECTIVES["story_explainer"])
+    visual_style_pref = VISUAL_STYLE_DESCRIPTORS.get(ser.get("visualStyle") or "auto", VISUAL_STYLE_DESCRIPTORS["auto"])
 
     cast_summary = [
         {
             "id": c["id"],
             "name": c["name"],
             "role": c.get("role", ""),
-            "appearance": f"{c.get('outfitStyle', 'trench_coat')}, {c['coatColor']}, skin={c.get('skinTone', '#e2b698')}, hair={c.get('hairStyle', 'none')}, eyewear={c.get('eyewear', 'none')}, headgear={c.get('headgear')}, voice={c.get('voice')}",
+            "appearance": f"{c.get('outfitStyle', '')}, {c.get('coatColor', '')}, physical={c.get('physicalTraits', '')}, attire={c.get('signatureAttire', '')}, voice={c.get('voice')}",
         }
         for c in ser.get("cast", {}).values()
     ]
@@ -1148,13 +1334,20 @@ def generate_hooks_and_draft(
         for e in ser.get("episodes", [])[-3:]
     ]
 
+    isolation_rule = (
+        "Classic investigative framing is allowed ONLY because storyFormat=='mystery_case'."
+        if story_format == "mystery_case"
+        else f"STRICT FORMAT ISOLATION: storyFormat is '{story_format}'. NEVER invent detective, police, forensics, Case #007, evidence vault, or suspect tropes unless the user's premise explicitly asks for them!"
+    )
+
     system_prompt = (
-        "You are an elite viral short-form story Showrunner directing a fast-cut 2D Illustrated Story & Motion-Graphics Engine (1080x1920). "
-        "Cut fast: 11-14 tight beats per Short (6-11 plain spoken words per beat, 2.2-3.5s per visual cut, zero static holds). "
-        "USE 5TH-GRADE PLAIN SPOKEN ENGLISH with high human stakes (bank balances, roommates, rent, secret rules, caught lies, impossible choices). "
+        "You are an elite viral short-form story Showrunner & Visual Director directing a fast-cut Illustrated Story & Motion-Graphics Engine (1080x1920). "
+        f"{isolation_rule} "
+        f"Style & Format: {format_directive} Visual Aesthetic: {visual_style_pref}. "
+        "Cut fast: 10-14 tight beats per Short (6-13 plain spoken words per beat, 2.0-3.8s per cut, zero static holds). "
+        "Design authentic story-born characters in newCharactersSuggested (including non-humans/aliens/mythic figures if the story requires them!) and period/genre-accurate worldStyleBible. "
         "STRICTLY BAN sterile CSI/sci-fi jargon: NEVER say telemetry, firewall, Sector, Door B2, badge override, tamper log, optical drop, encrypted destination, credential, mimicking, or chasing shadows! "
-        "Beat 1 (0.0s-2.5s) MUST open cold with an irresistible standalone hook so viewers who skipped Part 1 get hooked instantly (NEVER open with 'Previously...' throat-clearing!). "
-        "Vary acting gestures naturally (relaxed, arms_crossed, hand_on_chin, pointing, hands_raised_shock, desk_lean) and ONLY hold props (phone_glow/cash_stack/folder) when that specific beat requires one!"
+        "Beat 1 (0.0s-2.5s) MUST open cold with an irresistible standalone hook (NEVER open with 'Previously...' throat-clearing!)."
     )
 
     pass1_prompt = json.dumps({
@@ -1163,8 +1356,10 @@ def generate_hooks_and_draft(
         "series": {
             "title": ser["title"],
             "premise": ser["premise"],
-            "genreTone": ser.get("genreTone", "Gripping modern story thriller"),
+            "genreTone": ser.get("customFormatNote") or ser.get("genreTone", "Cinematic viral storytelling"),
             "storyFormat": story_format,
+            "visualStyle": ser.get("visualStyle") or "auto",
+            "visualStyleGuidance": visual_style_pref,
             "episodeNumber": next_num,
             "loreFacts": ser.get("loreFacts", [])[-10:],
             "unresolvedThreads": ser.get("unresolvedThreads", [])[:6],
@@ -1233,10 +1428,11 @@ def generate_hooks_and_draft(
                     "id": "snake_case_id",
                     "name": "Character Name",
                     "role": "Role",
-                    "archetype": "historical_or_mythic|modern|scifi|stylized",
-                    "physicalTraits": "Specific face, complexion, age, hair fitting this culture & story",
-                    "signatureAttire": "Story-authentic robes/armor/attire fitting this character & era",
-                    "iconicMarkers": ["specific recognizable cultural/mythic markers (e.g. peacock feather crown, bamboo flute, glowing golden aura)"],
+                    "archetype": "historical_or_mythic|modern|scifi|stylized|alien_or_creature",
+                    "physicalTraits": "Specific species/anatomy/face/complexion/age/hair fitting this exact story (supports humans, aliens, creatures, mythic figures)",
+                    "signatureAttire": "Story-authentic robes/spacesuit/armor/shell/attire fitting this character & universe",
+                    "iconicMarkers": ["specific recognizable markers matching THIS character"],
+                    "visualPrompt": "Self-contained rich image-generation prompt describing this exact character clearly for FLUX/Gemini (no story title jargon, concrete visual details)",
                     "customPrompt": "Compact image-generation visual portrait anchor",
                     "approvalStatus": "pending",
                     "coatColor": "#hex",
@@ -1258,7 +1454,7 @@ def generate_hooks_and_draft(
             "locationStateChanges": {"apartment_night": {"lightsDim": False}},
             "beats": [
                 {
-                    "narration": "6-11 crisp spoken words, 5th-grade plain English",
+                    "narration": "6-15 crisp spoken words (~2.0-4.0s cut)",
                     "speakerCastId": "existing_or_new_cast_id",
                     "visualType": "scene_2d|editorial_card|phone_pov|tactical_map|evidence_board|cctv_freeze|comment_spotlight",
                     "expression": "neutral|suspicious|shocked|angry|smirk|panicked|focused|guilty|deadpan|determined",
@@ -1266,12 +1462,18 @@ def generate_hooks_and_draft(
                     "set": "MUST match narration setting",
                     "mood": "one of allowedMoods",
                     "cameraPreset": "one of allowedCameras",
-                    "visualMode": "ai_scene|phone_ui|kinetic_stamp|choice_split",
-                    "shotGroupId": "sg_1 (group 2-3 consecutive beats sharing same camera setup -> 6-8 unique scenes)",
+                    "visualMode": "ai_scene|video_clip|media_player|stat_chart|document_card|phone_ui|choice_split|polaroid_outro",
+                    "shotScale": "wide_establishing|medium_action|closeup_emotion|over_the_shoulder|object_macro|two_shot (NEVER repeat across consecutive ai_scene beats)",
+                    "labelTape": "optional 1-3 word tilted location/name stamp",
+                    "shotGroupId": "sg_1 (unique id per camera framing; 5-8 unique scene setups per Reel)",
                     "worldBackdrop": "Specific beat environment & lighting fitted to worldStyleBible",
-                    "sceneDirective": "Exact visual action, framing, lighting, props & space at bottom for captions",
+                    "sceneDirective": "Exact 9:16 visual action, camera framing, lighting, props & space at bottom 22% for captions",
                     "presentCastIds": ["cast_id_1"],
                     "cameraMotion": "slow_push|crash_zoom|pan_left|pan_right|handheld_shake|static",
+                    "chartData": "for stat_chart: { title, subtitle, highlightLabel, highlightRank, points: [{ label, value }] }",
+                    "documentData": "for document_card: { kind: 'email|news|receipt|note', from, subject, body, highlightQuote, stampText }",
+                    "mediaPlayerData": "for media_player: { title, artist, subtitle, progressPct, durationLabel }",
+                    "polaroidData": "for polaroid_outro: { caption, question, dateLabel }",
                     "hudHeader": "optional short top header e.g. EPISODE 1 — THE DILEMMA",
                     "hudMutations": {"KEY": "VALUE"},
                     "sfxTrigger": "shutter|sub_drop|radar_ping|alert_chime|paper_flip|imessage_pop|stamp_thud|whoosh_cut|cctv_static|none",
@@ -1438,9 +1640,12 @@ def generate_hooks_and_draft(
     # Merge any newly proposed characters only AFTER sanitizing — keep draft cast ready!
     working_cast = copy.deepcopy(ser.get("cast", {}))
     clean_new_chars: List[Dict[str, Any]] = []
-    for nc in (final_raw.get("newCharactersSuggested") or [])[:2]:
+    style_prefix = VISUAL_STYLE_DESCRIPTORS.get(ser.get("visualStyle") or "auto", "")
+    for nc in (final_raw.get("newCharactersSuggested") or [])[:4]:
         if isinstance(nc, dict) and (nc.get("name") or nc.get("id")):
             clean = sanitize_character(nc)
+            if not clean.get("visualPrompt"):
+                clean["visualPrompt"] = f"{style_prefix}. {clean['name']}: {clean.get('baseAppearance') or clean.get('role') or ''}".strip(". ")[:360]
             if clean["id"] not in working_cast:
                 working_cast[clean["id"]] = clean
                 clean_new_chars.append(clean)

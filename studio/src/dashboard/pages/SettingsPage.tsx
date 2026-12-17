@@ -7,7 +7,7 @@ type SettingsPayload = Awaited<ReturnType<typeof api.getSettingsEnv>> & { mode?:
 
 type KeyFieldSpec = {
   envVar: string;
-  provider?: "gemini" | "groq" | "elevenlabs" | "openai";
+  provider?: "gemini" | "groq" | "huggingface" | "fal" | "elevenlabs" | "openai";
   title: string;
   badge: string;
   description: string;
@@ -36,6 +36,26 @@ const KEY_SPECS: KeyFieldSpec[] = [
     placeholder: "gsk_...",
     docsUrl: "https://console.groq.com/keys",
     docsLabel: "Get Groq Key",
+  },
+  {
+    envVar: "HF_TOKEN",
+    provider: "huggingface",
+    title: "HuggingFace Inference (FLUX.1-schnell)",
+    badge: "OPTIONAL · FREE REAL IMAGES",
+    description: "Optional free HuggingFace token for high-speed FLUX.1-schnell character & scene images (falls back cleanly to free Pollinations FLUX when empty).",
+    placeholder: "hf_...",
+    docsUrl: "https://huggingface.co/settings/tokens",
+    docsLabel: "Get HF Token",
+  },
+  {
+    envVar: "FAL_KEY",
+    provider: "fal",
+    title: "Fal.ai (FLUX Pro + Kling I2V Video)",
+    badge: "OPTIONAL · IMAGE TO VIDEO",
+    description: "Enables ultra-fast FLUX image generation and 5-second Kling image-to-video motion clips inside Director.",
+    placeholder: "fal_...",
+    docsUrl: "https://fal.ai/dashboard/keys",
+    docsLabel: "Open Fal.ai",
   },
   {
     envVar: "ELEVENLABS_API_KEY",

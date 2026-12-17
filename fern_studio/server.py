@@ -88,8 +88,8 @@ from .vault import (
 )
 from .video_recovery import recover_from_script_text, recover_from_video_file
 from .storage import get_storage_status, sync_drive_vault
-from .story_art import build_character_portrait_svg_bytes, build_story_scene_svg_bytes
-from .writer import apply_beats_to_draft, beat_ai_action, generate_hooks_and_draft, pitch_story_directions
+from .image_provider import generate_real_image
+from .writer import apply_beats_to_draft, beat_ai_action, generate_hooks_and_draft, pitch_story_directions, suggest_premises
 
 ensure_dirs()
 register_vault_change_hook(notify_vault_changed)
@@ -131,21 +131,26 @@ class CreateAccountReq(BaseModel):
     handle: str
     platform: str = "YT"
     displayName: str = ""
-    niche: str = "Documentary Mystery"
+    niche: str = "Viral Visual Storytelling"
     defaultVoice: str = "andrew"
-    initialSeriesTitle: str = "Case 01"
+    initialSeriesTitle: str = "Untitled Story"
     initialSeriesPremise: str = ""
+    storyFormat: str = "story_explainer"
+    visualStyle: str = "auto"
+    customFormatNote: str = ""
 
 
 class CreateSeriesReq(BaseModel):
     title: str
     premise: str = ""
-    genreTone: str = "Tense investigative 2D noir documentary"
-    defaultSet: str = "subway_corridor"
-    defaultMood: str = "cold_cyan"
-    targetDurationSec: int = 35
+    genreTone: str = "Viral visual storytelling"
+    defaultSet: str = "auto"
+    defaultMood: str = "auto"
+    targetDurationSec: int = 45
     plannedParts: Optional[int] = None
-    storyFormat: str = "mystery_case"
+    storyFormat: str = "story_explainer"
+    visualStyle: str = "auto"
+    customFormatNote: str = ""
 
 
 class UpdateMemoryReq(BaseModel):
@@ -159,12 +164,21 @@ class UpdateMemoryReq(BaseModel):
     plannedParts: Optional[int] = None
     storyStatus: Optional[str] = None
     storyFormat: Optional[str] = None
+    visualStyle: Optional[str] = None
+    customFormatNote: Optional[str] = None
     loreFacts: Optional[List[str]] = None
     unresolvedThreads: Optional[List[str]] = None
     locationsSeen: Optional[List[str]] = None
     pronunciationMap: Optional[Dict[str, str]] = None
     locationStates: Optional[Dict[str, Any]] = None
     signatureProps: Optional[Dict[str, Any]] = None
+
+
+class SuggestPremiseReq(BaseModel):
+    projectName: str = ""
+    storyFormat: str = "story_explainer"
+    visualStyle: str = "auto"
+    previousSuggestions: List[str] = []
 
 
 class PitchReq(BaseModel):
@@ -308,6 +322,8 @@ class TestKeyReq(BaseModel):
 MANAGED_ENV_KEYS = (
     "GEMINI_API_KEY",
     "GROQ_API_KEY",
+    "HF_TOKEN",
+    "FAL_KEY",
     "ELEVENLABS_API_KEY",
     "OPENAI_API_KEY",
     "GEMINI_DIRECTOR_MODEL",
@@ -316,7 +332,7 @@ MANAGED_ENV_KEYS = (
     "RINOSHEK_DRIVE_FOLDER_ID",
     "AUTH_REQUIRED",
 )
-SECRET_ENV_KEYS = {"GEMINI_API_KEY", "GROQ_API_KEY", "ELEVENLABS_API_KEY", "OPENAI_API_KEY"}
+SECRET_ENV_KEYS = {"GEMINI_API_KEY", "GROQ_API_KEY", "HF_TOKEN", "FAL_KEY", "ELEVENLABS_API_KEY", "OPENAI_API_KEY"}
 
 
 def _mask_secret(val: str) -> str:
@@ -420,6 +436,8 @@ def api_test_settings_key(req: TestKeyReq):
     key_map = {
         "gemini": "GEMINI_API_KEY",
         "groq": "GROQ_API_KEY",
+        "huggingface": "HF_TOKEN",
+        "fal": "FAL_KEY",
         "elevenlabs": "ELEVENLABS_API_KEY",
         "openai": "OPENAI_API_KEY",
     }
@@ -451,6 +469,17 @@ def api_test_settings_key(req: TestKeyReq):
             if resp.status_code == 200:
                 return {"ok": True, "provider": provider, "detail": "Connected to Groq API & Whisper alignment."}
             return {"ok": False, "provider": provider, "detail": f"Groq rejected key (HTTP {resp.status_code})."}
+        if provider == "huggingface":
+            resp = requests.get(
+                "https://huggingface.co/api/whoami-v2",
+                headers={"Authorization": f"Bearer {candidate}"},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                return {"ok": True, "provider": provider, "detail": "Connected to HuggingFace FLUX.1-schnell."}
+            return {"ok": False, "provider": provider, "detail": f"HuggingFace rejected token (HTTP {resp.status_code})."}
+        if provider == "fal":
+            return {"ok": len(candidate) > 10, "provider": provider, "detail": "Fal.ai key saved for FLUX & Kling I2V." if len(candidate) > 10 else "Invalid Fal.ai key format."}
         if provider == "elevenlabs":
             resp = requests.get(
                 "https://api.elevenlabs.io/v1/user",
@@ -648,6 +677,9 @@ def api_add_account(req: CreateAccountReq):
         default_voice=req.defaultVoice,
         initial_series_title=req.initialSeriesTitle,
         initial_series_premise=req.initialSeriesPremise,
+        story_format=req.storyFormat,
+        visual_style=req.visualStyle,
+        custom_format_note=req.customFormatNote,
     )
 
 
@@ -664,6 +696,8 @@ def api_add_series(account_id: str, req: CreateSeriesReq):
             target_duration_sec=req.targetDurationSec,
             planned_parts=req.plannedParts,
             story_format=req.storyFormat,
+            visual_style=req.visualStyle,
+            custom_format_note=req.customFormatNote,
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail=str(exc))
@@ -701,6 +735,19 @@ def api_delete_character(account_id: str, series_id: str, cast_id: str):
         raise HTTPException(status_code=404, detail=str(exc))
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@app.post("/api/ai/suggest-premise")
+def api_suggest_premise(
+    req: SuggestPremiseReq = Body(default=SuggestPremiseReq()),
+    _user: Dict[str, str] = Depends(require_user),
+):
+    return suggest_premises(
+        project_name=req.projectName,
+        story_format=req.storyFormat,
+        visual_style=req.visualStyle,
+        previous_suggestions=req.previousSuggestions,
+    )
 
 
 @app.post("/api/accounts/{account_id}/series/{series_id}/pitch-directions")
@@ -814,11 +861,13 @@ def api_save_cast_mugshot(req: CastMugshotReq):
 
 def _format_cast_anchor(clean: Dict[str, Any]) -> str:
     custom_p = (clean.get("customPrompt") or clean.get("customPromptNotes") or "").strip()
+    vp = (clean.get("visualPrompt") or "").strip()
     bits = [
+        vp,
         clean.get("physicalTraits") or "",
         f"wearing {clean['signatureAttire']}" if clean.get("signatureAttire") else "",
         f"iconic markers: {', '.join(clean.get('iconicMarkers') or [])}" if clean.get("iconicMarkers") else "",
-        custom_p,
+        custom_p if custom_p and custom_p != vp else "",
     ]
     return "; ".join(x for x in bits if x) or clean.get("baseAppearance") or clean.get("name") or "character"
 
@@ -849,36 +898,41 @@ def _load_asset_as_inline_part(url_or_data: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def _gemini_image_gen(prompt_text: str, ref_urls_or_data: Optional[List[str]] = None) -> tuple[bytes, str]:
-    gemini_key = (load_env().get("GEMINI_API_KEY") or "").strip()
-    if not gemini_key:
-        raise HTTPException(status_code=400, detail="GEMINI_API_KEY not configured for AI image generation.")
-    parts: List[Dict[str, Any]] = []
+def _multi_image_gen(
+    prompt_text: str,
+    ref_urls_or_data: Optional[List[str]] = None,
+    width: int = 576,
+    height: int = 1024,
+    aspect_ratio: str = "9:16",
+    seed: int = 1,
+    skip_gemini: bool = False,
+) -> tuple[bytes, str, str]:
+    env = load_env()
+    ref_parts: List[Dict[str, Any]] = []
     for ref in (ref_urls_or_data or [])[:3]:
         if str(ref).lower().endswith(".svg"):
             continue
         p = _load_asset_as_inline_part(ref)
         if p:
-            parts.append(p)
-    parts.append({"text": prompt_text})
-
-    for img_model in ("gemini-3.1-flash-image", "gemini-nano-banana-2.1", "gemini-2.5-flash-image"):
-        try:
-            resp = requests.post(
-                f"https://generativelanguage.googleapis.com/v1beta/models/{img_model}:generateContent",
-                params={"key": gemini_key},
-                json={"contents": [{"parts": parts}], "generationConfig": {"responseModalities": ["IMAGE"]}},
-                timeout=35,
-            )
-            if resp.status_code != 200:
-                continue
-            d = resp.json()
-            for part in (d.get("candidates") or [{}])[0].get("content", {}).get("parts", []):
-                if part.get("inlineData", {}).get("data"):
-                    return base64.b64decode(part["inlineData"]["data"]), img_model
-        except Exception:
-            continue
-    raise HTTPException(status_code=502, detail="Could not generate AI image right now.")
+            ref_parts.append(p)
+    try:
+        raw, mime, used_model = generate_real_image(
+            prompt=prompt_text,
+            env=env,
+            ref_parts=ref_parts,
+            width=width,
+            height=height,
+            seed=seed,
+            aspect_ratio=aspect_ratio,
+            skip_gemini=skip_gemini,
+        )
+        ext = "webp" if "webp" in mime else ("jpg" if "jpeg" in mime else "png")
+        return raw, ext, used_model
+    except Exception as exc:
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "IMAGE_GENERATION_FAILED", "message": str(exc), "retryable": True},
+        )
 
 
 def _save_cast_png(series_id: str, cast_id: str, img_bytes: bytes, ext: str = "png") -> str:
@@ -923,8 +977,10 @@ def api_customize_cast(req: CastCustomizeReq, _user: Optional[str] = Depends(req
             f"Art Direction: {art_dir}. {clean['name']}: {anchor_str}.{f' Extra direction: {tweak}.' if tweak else ''}{f' Avoid: {neg}.' if neg else ''}"
         )
         refs = [req.referenceDataUrl or clean.get("referenceImageUrl") or ""] if req.action == "refine" else []
-        img_bytes, used_model = _gemini_image_gen(prompt_text, refs)
-        clean["referenceImageUrl"] = _save_cast_png(req.seriesId, clean["id"], img_bytes)
+        seed_val = int(clean.get("regenCount") or 0) + int(time.time() % 1000) + 1
+        clean["regenCount"] = seed_val
+        img_bytes, ext, used_model = _multi_image_gen(prompt_text, refs, width=768, height=1024, aspect_ratio="3:4", seed=seed_val)
+        clean["referenceImageUrl"] = _save_cast_png(req.seriesId, clean["id"], img_bytes, ext)
 
     cast_map[clean["id"]] = clean
     draft = ser.get("activeDraft") or {}
@@ -958,13 +1014,10 @@ def api_generate_cast_portrait(account_id: str, series_id: str, cast_id: str, re
         f"Vertical 9:16 stylized character portrait sheet, clean centered framing, story-authentic atmosphere behind, ZERO embedded text or typography. "
         f"Art Direction: {art_dir}. Character {clean['name']} ({clean.get('role', 'Lead')}): {_format_cast_anchor(clean)}.{f' Avoid: {neg}.' if neg else ''}"
     )
-    try:
-        img_bytes, used_model = _gemini_image_gen(prompt_text)
-        clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, "png")
-    except HTTPException:
-        img_bytes = build_character_portrait_svg_bytes(clean, 0, bible)
-        used_model = "Story Art Vectors (Gemini 429 fallback)"
-        clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, "svg")
+    seed_val = int(clean.get("regenCount") or 0) + int(time.time() % 1000) + 1
+    clean["regenCount"] = seed_val
+    img_bytes, ext, used_model = _multi_image_gen(prompt_text, [], width=768, height=1024, aspect_ratio="3:4", seed=seed_val)
+    clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, ext)
     clean["approvalStatus"] = "pending"
     clean["lockedReference"] = False
     cast_map[cast_id] = clean
@@ -999,13 +1052,17 @@ def api_refine_cast_portrait(account_id: str, series_id: str, cast_id: str, req:
         f"Character details: {clean['name']}: {_format_cast_anchor(clean)}. ZERO embedded text.{f' Avoid: {neg}.' if neg else ''}"
     )
     existing_ref = clean.get("referenceImageUrl") or ""
-    try:
-        img_bytes, used_model = _gemini_image_gen(prompt_text, [existing_ref] if existing_ref else [])
-        clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, "png")
-    except HTTPException:
-        img_bytes = build_character_portrait_svg_bytes(clean, 0, bible)
-        used_model = "Story Art Vectors (Gemini 429 fallback)"
-        clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, "svg")
+    seed_val = int(clean.get("regenCount") or 0) + int(time.time() % 1000) + 1
+    clean["regenCount"] = seed_val
+    img_bytes, ext, used_model = _multi_image_gen(
+        prompt_text,
+        [existing_ref] if existing_ref else [],
+        width=768,
+        height=1024,
+        aspect_ratio="3:4",
+        seed=seed_val,
+    )
+    clean["referenceImageUrl"] = _save_cast_png(series_id, cast_id, img_bytes, ext)
     clean["approvalStatus"] = "pending"
     clean["lockedReference"] = False
     cast_map[cast_id] = clean
@@ -1086,8 +1143,9 @@ def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScen
         palette = f" Palette: {bible['colorPalette']}." if bible.get("colorPalette") else ""
         neg = f" NEVER INCLUDE: {', '.join(bible['negativeRules'])}." if bible.get("negativeRules") else ""
         directive = b.get("sceneDirective") or b.get("scenePrompt") or b.get("narration") or ""
+        scale_cue = f" Camera Framing: {str(b.get('shotScale')).replace('_', ' ')}." if b.get("shotScale") else ""
         prompt = (
-            f"Vertical 9:16 stylized story keyframe, ZERO embedded text or captions, leave dark uncluttered space in bottom 22% for captions. "
+            f"Vertical 9:16 stylized story keyframe, ZERO embedded text or captions, leave dark uncluttered space in bottom 22% for captions.{scale_cue} "
             f"Art Direction: {art_dir}.{palette} Environment: {env}. Scene Directive: {directive}. "
             f"Characters matching attached reference portraits: {cast_desc or 'cinematic scene framing'}.{neg}"
         )
@@ -1109,24 +1167,21 @@ def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScen
     ep_num = int(draft.get("episodeNumber") or 1)
     safe_s = re.sub(r"[^a-zA-Z0-9_-]", "_", series_id)[:24]
 
-    for sg, info in groups.items():
+    skip_gemini_batch = False
+    for idx_sg, (sg, info) in enumerate(groups.items()):
         safe_sg = re.sub(r"[^a-zA-Z0-9_-]", "_", sg)[:24]
-        try:
-            img_bytes, mdl = _gemini_image_gen(info["prompt"], info["refs"])
-            ext = "png"
-            used_model = mdl or used_model
-        except HTTPException:
-            img_bytes = build_story_scene_svg_bytes(
-                info["directive"],
-                info["backdrop"],
-                info["moodGrade"],
-                bible,
-                info["present_cast"],
-                info["shot_index"],
-                info["framing"],
-            )
-            ext = "svg"
-            used_model = used_model or "Story Art Vectors (Gemini 429 fallback)"
+        img_bytes, ext, mdl = _multi_image_gen(
+            info["prompt"],
+            info["refs"],
+            width=576,
+            height=1024,
+            aspect_ratio="9:16",
+            seed=int(time.time() % 100000) + idx_sg * 37,
+            skip_gemini=skip_gemini_batch,
+        )
+        used_model = mdl or used_model
+        if "Gemini" not in used_model and "Imagen" not in used_model:
+            skip_gemini_batch = True
         fname = f"{safe_s}_ep{ep_num}_{safe_sg}_{int(time.time())}.{ext}"
         with open(os.path.join(scenes_dir, fname), "wb") as wf:
             wf.write(img_bytes)
@@ -1145,6 +1200,66 @@ def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScen
     save_vault(vault, backup_reason=f"gen_scenes_ep{ep_num}", series_id=series_id)
     notify_vault_changed()
     return {"ok": True, "vault": vault, "generatedCount": len(url_by_group), "shotGroups": len(groups), "provider": used_model}
+
+
+@app.post("/api/accounts/{account_id}/series/{series_id}/beats/{beat_id}/animate")
+def api_animate_beat_shot(
+    account_id: str,
+    series_id: str,
+    beat_id: str,
+    body: Dict[str, Any] = Body(default={}),
+    _user: Optional[str] = Depends(require_user),
+):
+    vault = load_vault()
+    try:
+        _, ser = find_account_series(vault, account_id, series_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+    draft = ser.get("activeDraft") or {}
+    beat = next((b for b in (draft.get("beats") or []) if b.get("id") == beat_id), None)
+    if not beat:
+        raise HTTPException(status_code=404, detail=f"Beat not found: {beat_id}")
+    env = load_env()
+    fal_key = (env.get("FAL_KEY") or "").strip()
+    if not fal_key:
+        raise HTTPException(
+            status_code=400,
+            detail={
+                "code": "I2V_KEY_MISSING",
+                "message": "Image-to-Video animation requires FAL_KEY in Settings -> API Keys. Animated camera motion works free without it.",
+                "retryable": False,
+            },
+        )
+    img_url = str(body.get("imageUrl") or beat.get("sceneAssetUrl") or "")
+    if not img_url:
+        raise HTTPException(status_code=400, detail="Generate a scene image first before animating.")
+    img_payload = img_url
+    if img_url.startswith("/fern_assets/"):
+        part = _load_asset_as_inline_part(img_url)
+        if part and part.get("inlineData"):
+            img_payload = f"data:{part['inlineData']['mimeType']};base64,{part['inlineData']['data']}"
+    resp = requests.post(
+        "https://fal.run/fal-ai/kling-video/v1.6/standard/image-to-video",
+        headers={"Authorization": f"Key {fal_key}", "Content-Type": "application/json"},
+        json={
+            "prompt": str(body.get("motionPrompt") or beat.get("sceneDirective") or beat.get("narration") or "Cinematic camera motion"),
+            "image_url": img_payload,
+            "duration": "5",
+            "aspect_ratio": "9:16",
+        },
+        timeout=90,
+    )
+    if resp.status_code != 200:
+        raise HTTPException(status_code=502, detail=f"Fal I2V HTTP {resp.status_code}: {resp.text[:160]}")
+    vid_url = ((resp.json().get("video") or {}).get("url") or "").strip()
+    if not vid_url:
+        raise HTTPException(status_code=502, detail="Fal I2V returned no video URL.")
+    beat["clipVideoUrl"] = vid_url
+    beat["visualMode"] = "video_clip"
+    draft["manifest"] = compile_manifest_from_beats(account_id, ser, draft.get("episodeId", "ep1"), int(draft.get("episodeNumber") or 1), draft.get("title", ser["title"]), draft.get("beats") or [])
+    save_vault(vault, backup_reason=f"anim_{beat_id}", series_id=series_id)
+    notify_vault_changed()
+    return {"ok": True, "vault": vault, "videoUrl": vid_url, "provider": "Fal Kling v1.6 I2V"}
 
 
 @app.post("/api/accounts/{account_id}/series/{series_id}/episodes/{episode_id}/mark-posted")

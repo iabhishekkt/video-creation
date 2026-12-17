@@ -1,6 +1,7 @@
-import { inferBeatAction, inferWorldEnvironment } from "../../fern/AnimatedStoryScene";
+import { inferBeatAction } from "../../fern/AnimatedStoryScene";
+import { resolveFernAsset } from "../../fern/stageMeta";
 import { inferCharacterVisuals } from "../../fern/storyArt";
-import { FernEpisodeManifest } from "../../fern/types";
+import { FernEpisodeManifest, FernShotSpec } from "../../fern/types";
 
 function pickSupportedRecorderMime(): { mimeType: string; ext: "mp4" | "webm" } {
   const cands: Array<{ mimeType: string; ext: "mp4" | "webm" }> = [
@@ -18,203 +19,334 @@ function pickSupportedRecorderMime(): { mimeType: string; ext: "mp4" | "webm" } 
   return { mimeType: "", ext: "webm" };
 }
 
-function drawCanvasActor(
+async function preloadShotImages(manifest: FernEpisodeManifest): Promise<Map<string, HTMLImageElement>> {
+  const map = new Map<string, HTMLImageElement>();
+  const urls = Array.from(
+    new Set(
+      (manifest.shots || [])
+        .map((s) => (s.sceneAssetUrl ? resolveFernAsset(s.sceneAssetUrl) : ""))
+        .filter((u) => Boolean(u && !u.endsWith(".svg")))
+    )
+  );
+  await Promise.all(
+    urls.map(
+      (url) =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          img.crossOrigin = "anonymous";
+          img.onload = () => {
+            map.set(url, img);
+            resolve();
+          };
+          img.onerror = () => resolve();
+          img.src = url;
+        })
+    )
+  );
+  return map;
+}
+
+function drawCoverImage(
   ctx: CanvasRenderingContext2D,
-  traits: ReturnType<typeof inferCharacterVisuals>,
-  cx: number,
-  cy: number,
+  img: HTMLImageElement,
   scale: number,
-  facing: "left" | "right",
-  frame: number,
-  relFrame: number,
-  durFrames: number,
-  isSpeaking: boolean,
-  action: ReturnType<typeof inferBeatAction>,
-  seed: number
+  dx = 0,
+  dy = 0
 ) {
-  const progress = Math.max(0, Math.min(1, relFrame / Math.max(1, durFrames - 1)));
-  const isWalking = action === "walk";
-  const isKneeling = action === "kneel";
-  const walkCycle = frame * 0.24 + seed * 1.5;
-  const walkBobY = isWalking ? -Math.abs(Math.sin(walkCycle)) * 10 : isKneeling ? 40 : 0;
-  const travelX = isWalking ? (-50 + 100 * progress) * (facing === "left" ? -1 : 1) : 0;
-  const breath = Math.sin(frame * 0.085 + seed) * 4;
-  const legL = isWalking ? Math.sin(walkCycle) * 0.42 : isKneeling ? -0.7 : 0;
-  const legR = isWalking ? -Math.sin(walkCycle) * 0.42 : isKneeling ? 0.35 : 0;
-  const armDeg =
-    action === "hand_raise"
-      ? -1.25 + Math.sin(frame * 0.12) * 0.08
-      : isWalking
-        ? -Math.sin(walkCycle) * 0.38
-        : -0.3 + Math.sin(frame * 0.14 + seed) * (isSpeaking ? 0.22 : 0.07);
-
-  ctx.save();
-  ctx.translate(cx + travelX, cy + walkBobY);
-  ctx.scale(scale * (facing === "left" ? -1 : 1), scale);
-
-  // Sacred halo
-  if (traits.hasHalo) {
-    const grad = ctx.createRadialGradient(0, -78, 12, 0, -78, 114);
-    grad.addColorStop(0, "rgba(253, 224, 71, 0.72)");
-    grad.addColorStop(0.6, "rgba(245, 158, 11, 0.22)");
-    grad.addColorStop(1, "rgba(245, 158, 11, 0)");
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(0, -78, 114, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Legs
-  for (const [lx, ang] of [[-22, legL], [22, legR]] as const) {
-    ctx.save();
-    ctx.translate(lx, 128);
-    ctx.rotate(ang);
-    ctx.fillStyle = traits.domain === "biblical" ? "#451a03" : "#111827";
-    ctx.strokeStyle = "#090b10";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.roundRect(-13, 0, 26, 92, 10);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Lower tunic skirt
-  if (traits.garmentStyle === "biblical_robe" || traits.garmentStyle === "mythic_silk") {
-    ctx.fillStyle = traits.garmentPrimary;
-    ctx.strokeStyle = "#120d08";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(-62, 126);
-    ctx.lineTo(-70, 218);
-    ctx.lineTo(70, 218);
-    ctx.lineTo(62, 126);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Torso
-  ctx.save();
-  ctx.translate(0, breath);
-  ctx.fillStyle = traits.garmentPrimary;
-  ctx.strokeStyle = "#090b10";
-  ctx.lineWidth = 3.2;
-  ctx.beginPath();
-  ctx.moveTo(-78, 140);
-  ctx.quadraticCurveTo(-78, 22, -32, 8);
-  ctx.lineTo(32, 8);
-  ctx.quadraticCurveTo(78, 22, 78, 140);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Cloak / Scarf drape
-  ctx.fillStyle = traits.garmentSecondary;
-  ctx.beginPath();
-  ctx.moveTo(-60, 12);
-  ctx.lineTo(58, 140);
-  ctx.lineTo(78, 140);
-  ctx.lineTo(34, 8);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-
-  // Leading Arm + optional staff
-  ctx.save();
-  ctx.translate(60, 28 + breath);
-  ctx.rotate(armDeg);
-  ctx.fillStyle = traits.garmentPrimary;
-  ctx.strokeStyle = "#090b10";
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  ctx.roundRect(-14, 0, 28, 96, 12);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = traits.skinBase;
-  ctx.beginPath();
-  ctx.arc(0, 98, 11, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  if (traits.hasStaff) {
-    ctx.fillStyle = "#78350f";
-    ctx.fillRect(6, -120, 8, 230);
-  }
-  ctx.restore();
-
-  // Head + Hair + Beard + Crown + Mouth
-  ctx.save();
-  ctx.translate(0, breath * 0.65);
-  if (traits.hairStyle === "wavy_long" || traits.hairStyle === "bob_cut") {
-    ctx.fillStyle = traits.hairColor;
-    ctx.beginPath();
-    ctx.roundRect(-52, -104, 104, 128, 28);
-    ctx.fill();
-  }
-  ctx.fillStyle = traits.skinBase;
-  ctx.strokeStyle = "#090b10";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(0, -68, 42, 48, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  if (traits.hasBeard) {
-    ctx.fillStyle = traits.hairColor;
-    ctx.beginPath();
-    ctx.ellipse(0, -40, 34, 24, 0, 0, Math.PI);
-    ctx.fill();
-  }
-
-  // Eyes
-  ctx.fillStyle = "#0b0f19";
-  ctx.beginPath();
-  ctx.ellipse(-18, -73, 6, 7.2, 0, 0, Math.PI * 2);
-  ctx.ellipse(18, -73, 6, 7.2, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Speaking mouth
-  const mouthOpen = isSpeaking ? 3 + Math.abs(Math.sin(frame * 0.68)) * 5 : 0;
-  if (mouthOpen > 0.5) {
-    ctx.fillStyle = "#230e14";
-    ctx.beginPath();
-    ctx.ellipse(0, -37, 8.5, mouthOpen, 0, 0, Math.PI * 2);
-    ctx.fill();
+  const iw = img.naturalWidth || 576;
+  const ih = img.naturalHeight || 1024;
+  const targetRatio = 1080 / 1920;
+  const imgRatio = iw / ih;
+  let drawW = 1080;
+  let drawH = 1920;
+  if (imgRatio > targetRatio) {
+    drawH = 1920;
+    drawW = 1920 * imgRatio;
   } else {
-    ctx.strokeStyle = "#18120e";
-    ctx.lineWidth = 2.8;
+    drawW = 1080;
+    drawH = 1080 / imgRatio;
+  }
+  ctx.save();
+  ctx.translate(540 + dx, 960 + dy);
+  ctx.scale(scale, scale);
+  ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+  ctx.restore();
+}
+
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = String(text || "").split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const cand = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(cand).width > maxWidth && cur) {
+      lines.push(cur);
+      cur = w;
+    } else {
+      cur = cand;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+
+function drawCutawayScene(
+  ctx: CanvasRenderingContext2D,
+  shot: FernShotSpec,
+  manifest: FernEpisodeManifest,
+  imgMap: Map<string, HTMLImageElement>,
+  frame: number,
+  rel: number,
+  dur: number
+): boolean {
+  const mode = shot.visualMode || "ai_scene";
+  const t = Math.min(1, rel / Math.max(1, dur - 1));
+
+  if (mode === "stat_chart") {
+    ctx.fillStyle = "#f3efe4";
+    ctx.fillRect(0, 0, 1080, 1920);
+    ctx.fillStyle = "#fbf8f1";
+    ctx.strokeStyle = "rgba(15,23,42,0.14)";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-9, -37);
-    ctx.quadraticCurveTo(0, -34, 9, -37);
+    ctx.roundRect(80, 380, 920, 820, 34);
+    ctx.fill();
     ctx.stroke();
+
+    const data = shot.chartData;
+    ctx.fillStyle = "#64748b";
+    ctx.font = "700 26px monospace";
+    ctx.fillText((data?.subtitle || "TREND SNAPSHOT").toUpperCase(), 130, 455);
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "900 54px sans-serif";
+    ctx.fillText((data?.title || manifest.title || "TURNING POINT").slice(0, 26).toUpperCase(), 130, 525);
+
+    if (data?.highlightRank) {
+      ctx.save();
+      ctx.translate(870, 480);
+      ctx.rotate(-0.06);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(-72, -44, 144, 80);
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "900 44px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(data.highlightRank, 0, 12);
+      ctx.restore();
+    }
+
+    const pts = data?.points?.length ? data.points : [
+      { label: "START", value: 18 },
+      { label: "DIP", value: 12 },
+      { label: "PIVOT", value: 52 },
+      { label: "PEAK", value: 94 },
+    ];
+    const drawProg = Math.min(1, rel / Math.max(12, Math.min(dur - 4, 34)));
+    const xs = pts.map((_, i) => 170 + (i / Math.max(1, pts.length - 1)) * 740);
+    const ys = pts.map((p) => 1040 - (Math.max(0, Math.min(100, p.value)) / 100) * 380);
+    ctx.strokeStyle = "#0f172a";
+    ctx.lineWidth = 10;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    const maxSeg = Math.max(1, Math.floor(drawProg * (pts.length - 1)));
+    ctx.moveTo(xs[0], ys[0]);
+    for (let i = 1; i <= maxSeg; i += 1) {
+      ctx.lineTo(xs[i], ys[i]);
+    }
+    ctx.stroke();
+
+    for (let i = 0; i < pts.length; i += 1) {
+      ctx.fillStyle = "#fbf8f1";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(xs[i], ys[i], 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#475569";
+      ctx.font = "700 24px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(pts[i].label, xs[i], 1110);
+    }
+    ctx.textAlign = "left";
+    return true;
   }
 
-  if (traits.hasCrown) {
-    ctx.fillStyle = "#f59e0b";
-    ctx.strokeStyle = "#422006";
-    ctx.lineWidth = 2.4;
+  if (mode === "document_card" || mode === "kinetic_stamp") {
+    ctx.fillStyle = "#f3efe4";
+    ctx.fillRect(0, 0, 1080, 1920);
+    ctx.fillStyle = "#ffffff";
+    ctx.strokeStyle = "rgba(15,23,42,0.12)";
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.moveTo(-36, -100);
-    ctx.lineTo(-28, -128);
-    ctx.lineTo(0, -138);
-    ctx.lineTo(28, -128);
-    ctx.lineTo(36, -100);
-    ctx.closePath();
+    ctx.roundRect(96, 420, 888, 760, 28);
     ctx.fill();
     ctx.stroke();
+
+    const doc = shot.documentData;
+    ctx.fillStyle = "#2563eb";
+    ctx.font = "700 24px monospace";
+    ctx.fillText((doc?.kind || "RECORD").toUpperCase(), 148, 492);
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "900 48px sans-serif";
+    const subLines = wrapLines(ctx, doc?.subject || shot.hudHeader || "TURNING POINT", 780).slice(0, 2);
+    subLines.forEach((ln, i) => ctx.fillText(ln, 148, 565 + i * 56));
+    ctx.fillStyle = "#334155";
+    ctx.font = "500 34px sans-serif";
+    const bodyLines = wrapLines(ctx, doc?.body || shot.sceneDirective || "", 780).slice(0, 6);
+    bodyLines.forEach((ln, i) => ctx.fillText(ln, 148, 710 + i * 48));
+
+    if (doc?.stampText) {
+      ctx.save();
+      ctx.translate(790, 515);
+      ctx.rotate(-0.08);
+      ctx.strokeStyle = "#dc2626";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(-110, -34, 220, 64);
+      ctx.fillStyle = "#dc2626";
+      ctx.font = "900 28px monospace";
+      ctx.textAlign = "center";
+      ctx.fillText(doc.stampText, 0, 10);
+      ctx.restore();
+    }
+    return true;
   }
-  if (traits.hasPeacockFeather) {
-    ctx.fillStyle = "#10b981";
+
+  if (mode === "media_player") {
+    ctx.fillStyle = "#090d16";
+    ctx.fillRect(0, 0, 1080, 1920);
+    ctx.fillStyle = "rgba(30,41,59,0.92)";
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.ellipse(10, -162, 13, 19, 0.25, 0, Math.PI * 2);
+    ctx.roundRect(100, 520, 880, 520, 36);
     ctx.fill();
-    ctx.fillStyle = "#0ea5e9";
+    ctx.stroke();
+
+    const mp = shot.mediaPlayerData;
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "700 24px monospace";
+    ctx.fillText((mp?.subtitle || "NOW PLAYING").toUpperCase(), 156, 595);
+    ctx.fillStyle = "#f8fafc";
+    ctx.font = "900 50px sans-serif";
+    ctx.fillText((mp?.title || manifest.title || "Track").slice(0, 26), 156, 700);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "500 32px sans-serif";
+    ctx.fillText((mp?.artist || "Original Story").slice(0, 32), 156, 760);
+
+    const pct = Math.min(0.95, 0.35 + t * 0.35);
+    ctx.fillStyle = "rgba(255,255,255,0.16)";
     ctx.beginPath();
-    ctx.ellipse(10, -162, 7, 11, 0.25, 0, Math.PI * 2);
+    ctx.roundRect(156, 875, 768, 14, 7);
     ctx.fill();
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.roundRect(156, 875, 768 * pct, 14, 7);
+    ctx.fill();
+    return true;
   }
-  ctx.restore();
-  ctx.restore();
+
+  if (mode === "polaroid_outro") {
+    ctx.fillStyle = "#090d16";
+    ctx.fillRect(0, 0, 1080, 1920);
+    ctx.save();
+    ctx.translate(540, 820);
+    ctx.rotate(-0.04);
+    ctx.fillStyle = "#faf7f0";
+    ctx.beginPath();
+    ctx.roundRect(-370, -450, 740, 900, 18);
+    ctx.fill();
+
+    const resolvedUrl = shot.sceneAssetUrl ? resolveFernAsset(shot.sceneAssetUrl) : "";
+    const photo = resolvedUrl ? imgMap.get(resolvedUrl) : undefined;
+    ctx.fillStyle = "#1e293b";
+    ctx.fillRect(-332, -412, 664, 520);
+    if (photo) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-332, -412, 664, 520);
+      ctx.clip();
+      ctx.drawImage(photo, -332, -412, 664, 520);
+      ctx.restore();
+    }
+
+    const pol = shot.polaroidData;
+    ctx.fillStyle = "#dc2626";
+    ctx.font = "700 24px monospace";
+    ctx.textAlign = "center";
+    ctx.fillText(pol?.dateLabel || "COMMENT BELOW", 0, 180);
+    ctx.fillStyle = "#0f172a";
+    ctx.font = "900 44px sans-serif";
+    const qLines = wrapLines(ctx, pol?.question || shot.sceneDirective || "What would you do?", 640).slice(0, 3);
+    qLines.forEach((ln, i) => ctx.fillText(ln, 0, 245 + i * 52));
+    ctx.restore();
+    ctx.textAlign = "left";
+    return true;
+  }
+
+  if (mode === "phone_ui") {
+    ctx.fillStyle = "#070b14";
+    ctx.fillRect(0, 0, 1080, 1920);
+    ctx.fillStyle = "#0e131f";
+    ctx.strokeStyle = "rgba(255,255,255,0.18)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(120, 420, 840, 740, 34);
+    ctx.fill();
+    ctx.stroke();
+
+    const msgs = (shot.overlayData?.phoneMessages || shot.storyInsert?.messages || [{ sender: "Message", text: shot.sceneDirective || "New alert", incoming: true }]).slice(0, 3);
+    let y = 510;
+    for (const m of msgs) {
+      ctx.fillStyle = m.incoming ? "#1e293b" : "#2563eb";
+      ctx.beginPath();
+      ctx.roundRect(m.incoming ? 170 : 310, y, 560, 140, 24);
+      ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,0.7)";
+      ctx.font = "700 20px monospace";
+      ctx.fillText(m.sender || "", (m.incoming ? 170 : 310) + 26, y + 40);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "600 30px sans-serif";
+      const lines = wrapLines(ctx, m.text || "", 500).slice(0, 2);
+      lines.forEach((ln, li) => ctx.fillText(ln, (m.incoming ? 170 : 310) + 26, y + 84 + li * 36));
+      y += 170;
+    }
+    return true;
+  }
+
+  if (mode === "choice_split") {
+    ctx.fillStyle = "#070b14";
+    ctx.fillRect(0, 0, 1080, 1920);
+    const choices = shot.overlayData?.voteChoices || [
+      shot.cliffhangerPoll?.optionA || "OPTION A",
+      shot.cliffhangerPoll?.optionB || "OPTION B",
+    ];
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 54px sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(shot.overlayData?.topPill || shot.cliffhangerPoll?.prompt || "CHOOSE YOUR MOVE", 540, 560);
+    choices.slice(0, 2).forEach((ch, idx) => {
+      const bx = idx === 0 ? 110 : 560;
+      ctx.fillStyle = idx === 0 ? "rgba(56,189,248,0.18)" : "rgba(239,68,68,0.18)";
+      ctx.strokeStyle = idx === 0 ? "#38bdf8" : "#ef4444";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.roundRect(bx, 660, 410, 320, 26);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 42px sans-serif";
+      const cLines = wrapLines(ctx, ch, 360).slice(0, 3);
+      cLines.forEach((ln, li) => ctx.fillText(ln, bx + 205, 800 + li * 50));
+    });
+    ctx.textAlign = "left";
+    return true;
+  }
+
+  void frame;
+  void inferCharacterVisuals;
+  void inferBeatAction;
+  return false;
 }
 
 export async function exportManifestToVideoFile(
@@ -229,6 +361,9 @@ export async function exportManifestToVideoFile(
   const height = 1280;
   const totalFrames = Math.max(60, manifest.totalFrames || 180);
   const durationMs = (totalFrames / fps) * 1000;
+
+  onProgress(2);
+  const imgMap = await preloadShotImages(manifest);
 
   const canvas = document.createElement("canvas");
   canvas.width = width;
@@ -283,94 +418,102 @@ export async function exportManifestToVideoFile(
 
     const rel = Math.max(0, frame - shot.startFrame);
     const dur = Math.max(1, shot.endFrame - shot.startFrame);
-    const castMap = manifest.cast || {};
-    const cids =
-      shot.presentCastIds && shot.presentCastIds.length > 0
-        ? shot.presentCastIds
-        : shot.speakerCastId && castMap[shot.speakerCastId]
-          ? [shot.speakerCastId]
-          : Object.keys(castMap).filter((k) => k !== "subject_01").slice(0, 2);
-    const actorIds = cids.filter((id) => castMap[id]);
-    const firstTraits = inferCharacterVisuals(castMap[actorIds[0]], 0);
-    const blob = `${manifest.title || ""} ${shot.sceneDirective || ""} ${shot.scenePrompt || ""} ${shot.worldBackdrop || ""}`.toLowerCase();
-    const envKind = inferWorldEnvironment(blob, firstTraits.domain);
-    const isGold = envKind === "vedic_kurukshetra" || envKind === "biblical_city" || envKind === "desert_sinai";
+    const progress = Math.max(0, Math.min(1, rel / Math.max(1, dur - 1)));
 
     ctx.save();
     ctx.scale(width / 1080, height / 1920);
 
-    // Sky
-    const sky = ctx.createLinearGradient(0, 0, 0, 1920);
-    sky.addColorStop(0, envKind === "sea_galilee" ? "#07142b" : isGold ? "#161b38" : "#070b14");
-    sky.addColorStop(0.58, envKind === "sea_galilee" ? "#13355c" : isGold ? "#6b3d1e" : "#0f223d");
-    sky.addColorStop(1, "#05070c");
-    ctx.fillStyle = sky;
-    ctx.fillRect(0, 0, 1080, 1920);
-
-    // Moving environment layer
-    if (envKind === "sea_galilee") {
-      const waveShift = (frame * 3.2) % 360;
-      ctx.fillStyle = "#0c2d52";
-      ctx.beginPath();
-      ctx.moveTo(-360 + waveShift, 1060);
-      for (let x = -360 + waveShift; x <= 1440; x += 180) {
-        ctx.quadraticCurveTo(x + 90, 1015, x + 180, 1060);
+    const renderedCutaway = drawCutawayScene(ctx, shot, manifest, imgMap, frame, rel, dur);
+    if (!renderedCutaway) {
+      const resolvedUrl = shot.sceneAssetUrl ? resolveFernAsset(shot.sceneAssetUrl) : "";
+      const img = resolvedUrl ? imgMap.get(resolvedUrl) : undefined;
+      if (img) {
+        let sc = 1.0 + progress * 0.12;
+        let dx = 0;
+        let dy = 0;
+        if (shot.cameraMotion === "crash_zoom") {
+          const zt = Math.min(1, rel / 10);
+          sc = 1.24 - zt * 0.24;
+        } else if (shot.cameraMotion === "pan_left") {
+          sc = 1.12;
+          dx = 30 - progress * 60;
+        } else if (shot.cameraMotion === "pan_right") {
+          sc = 1.12;
+          dx = -30 + progress * 60;
+        } else if (shot.cameraMotion === "handheld_shake") {
+          sc = 1.08;
+          dx = Math.sin(rel * 1.15) * 5.5;
+          dy = Math.cos(rel * 0.92) * 4.5;
+        }
+        drawCoverImage(ctx, img, sc, dx, dy);
+      } else {
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, 1920);
+        bgGrad.addColorStop(0, "#0b1220");
+        bgGrad.addColorStop(1, "#04060b");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 1080, 1920);
       }
-      ctx.lineTo(1440, 1920);
-      ctx.lineTo(-360, 1920);
-      ctx.closePath();
-      ctx.fill();
-    } else if (envKind === "vedic_kurukshetra") {
-      ctx.fillStyle = "#1f140d";
-      ctx.fillRect(0, 1140, 1080, 780);
+
+      // Vignette for crisp typography
+      const vig = ctx.createLinearGradient(0, 0, 0, 1920);
+      vig.addColorStop(0, "rgba(4,6,11,0.52)");
+      vig.addColorStop(0.28, "rgba(4,6,11,0.03)");
+      vig.addColorStop(0.68, "rgba(4,6,11,0.06)");
+      vig.addColorStop(1, "rgba(4,6,11,0.82)");
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, 1080, 1920);
+
+      // Subtle atmospheric motes
+      const isGold = (shot.moodGrade || "").includes("gold");
+      ctx.fillStyle = isGold ? "#fde047" : "#bae6fd";
+      for (let i = 0; i < 14; i += 1) {
+        const px = ((i * 197 + 80) % 1020) + Math.sin(frame * 0.045 + i) * 24;
+        const py = isGold ? 1880 - ((frame * 2.4 + i * 130) % 1920) : (frame * 4.5 + i * 130) % 1920;
+        ctx.globalAlpha = 0.45;
+        ctx.beginPath();
+        ctx.arc(px, py, 3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    // Slanted Editorial Label Tape
+    if (shot.labelTape && shot.labelTape.trim()) {
       ctx.save();
-      ctx.translate(220, 1175);
-      ctx.rotate((frame * 1.45 * Math.PI) / 180);
-      ctx.strokeStyle = "#d97706";
-      ctx.lineWidth = 12;
+      ctx.translate(100, 260);
+      ctx.rotate(-0.04);
+      ctx.font = "900 32px sans-serif";
+      const lbl = shot.labelTape.toUpperCase();
+      const tw = ctx.measureText(lbl).width + 44;
+      ctx.fillStyle = "#fde047";
       ctx.beginPath();
-      ctx.arc(0, 0, 104, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    } else if (envKind === "biblical_city" || envKind === "desert_sinai") {
-      ctx.fillStyle = "#2c1d12";
-      ctx.fillRect(0, 1140, 1080, 780);
-    }
-
-    // Characters
-    const isSpeaking = (manifest.words || []).some((w) => w.beatId === shot.beatId && frame >= w.startFrame && frame <= w.endFrame);
-    const action = inferBeatAction(shot, shotIdx);
-    if (actorIds.length === 1) {
-      drawCanvasActor(ctx, inferCharacterVisuals(castMap[actorIds[0]], shotIdx), 540, 990, 2.55, shotIdx % 2 === 1 ? "left" : "right", frame, rel, dur, isSpeaking, action, shotIdx);
-    } else if (actorIds.length >= 2) {
-      const sp = shot.speakerCastId || actorIds[0];
-      drawCanvasActor(ctx, inferCharacterVisuals(castMap[actorIds[0]], 0), 345, 975, 2.42, "right", frame, rel, dur, isSpeaking && sp === actorIds[0], sp === actorIds[0] ? action : "speak_gesture", 0);
-      drawCanvasActor(ctx, inferCharacterVisuals(castMap[actorIds[1]], 1), 735, 1015, 2.28, "left", frame, rel, dur, isSpeaking && sp === actorIds[1], sp === actorIds[1] ? action : "speak_gesture", 1);
-    }
-
-    // Floating particles
-    ctx.fillStyle = isGold ? "#fde047" : "#bae6fd";
-    for (let i = 0; i < 18; i++) {
-      const px = ((i * 197 + 80) % 1020) + Math.sin(frame * 0.045 + i) * 28;
-      const py = isGold ? 1880 - ((frame * (2.4 + (i % 4)) + i * 110) % 1920) : (frame * 5 + i * 95) % 1920;
-      ctx.globalAlpha = 0.55;
-      ctx.beginPath();
-      ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+      ctx.roundRect(0, -34, tw, 54, 8);
       ctx.fill();
+      ctx.fillStyle = "#090d16";
+      ctx.fillText(lbl, 22, 4);
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
 
-    // Captions
+    // Clean Gold-Highlighted Word Captions (No orange box)
     const page = (manifest.captionPages || []).find((p) => frame >= p.startFrame && frame < p.endFrame);
     if (page && page.words?.length) {
-      const line = page.words.map((w) => w.text).join(" ");
       ctx.font = "900 54px sans-serif";
-      ctx.textAlign = "center";
-      ctx.lineWidth = 10;
-      ctx.strokeStyle = "rgba(0,0,0,0.85)";
-      ctx.strokeText(line, 540, 1590);
-      ctx.fillStyle = "#ffffff";
-      ctx.fillText(line, 540, 1590);
+      const wordWidths = page.words.map((w) => ctx.measureText(w.text).width);
+      const gap = 16;
+      const totalW = wordWidths.reduce((a, b) => a + b, 0) + gap * (page.words.length - 1);
+      let cx = 540 - totalW / 2;
+      const cy = 1615;
+      ctx.textAlign = "left";
+      for (let wi = 0; wi < page.words.length; wi += 1) {
+        const w = page.words[wi];
+        const isActive = frame >= w.startFrame && frame <= w.endFrame;
+        ctx.lineWidth = 10;
+        ctx.strokeStyle = "rgba(4,6,11,0.95)";
+        ctx.strokeText(w.text, cx, cy);
+        ctx.fillStyle = isActive || w.isHighlight ? "#facc15" : "#ffffff";
+        ctx.fillText(w.text, cx, cy);
+        cx += wordWidths[wi] + gap;
+      }
     }
     ctx.restore();
   };

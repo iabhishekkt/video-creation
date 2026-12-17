@@ -163,11 +163,8 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
               justifyContent: "center",
               alignItems: "center",
               columnGap: 16,
-              rowGap: 8,
-              padding: "12px 22px",
-              borderRadius: 16,
-              background: "linear-gradient(180deg, rgba(4,6,11,0.48) 0%, rgba(4,6,11,0.78) 100%)",
-              boxShadow: "0 12px 36px rgba(0,0,0,0.45)",
+              rowGap: 6,
+              padding: "6px 14px",
             }}
           >
             {visibleWords.map((w, idx) => {
@@ -180,33 +177,28 @@ export const HudOverlay: React.FC<HudOverlayProps> = ({
                     config: { damping: 14, stiffness: 280, mass: 0.45 },
                   })
                 : 0;
-              const scale = cur ? 1 + wordPop * 0.11 : 1;
-              const bgPill = cur ? (w.isHighlight ? accentColor : "#FF5722") : "transparent";
+              const scale = cur ? 1 + wordPop * 0.08 : 1;
               const col = cur
-                ? w.isHighlight
-                  ? "#090d16"
-                  : "#ffffff"
+                ? "#facc15"
                 : w.isHighlight
-                  ? accentColor
+                  ? "#fde047"
                   : past
-                    ? "#f8fafc"
-                    : "rgba(241,245,249,0.92)";
+                    ? "#ffffff"
+                    : "rgba(248,250,252,0.92)";
               return (
                 <span
                   key={`${page?.pageIndex ?? 0}_${idx}`}
                   style={{
                     fontFamily: FERN_FONTS.sans,
                     fontSize: 54,
-                    fontWeight: 800,
-                    lineHeight: 1.15,
+                    fontWeight: 900,
+                    lineHeight: 1.16,
                     color: col,
-                    backgroundColor: bgPill,
-                    padding: cur ? "4px 14px" : "4px 2px",
-                    borderRadius: 10,
+                    padding: "2px 2px",
                     transform: `scale(${scale.toFixed(3)})`,
                     paintOrder: "stroke fill",
-                    WebkitTextStroke: cur ? "0px transparent" : "7px rgba(4,6,11,0.94)",
-                    textShadow: cur ? "none" : "0 4px 14px rgba(0,0,0,0.9)",
+                    WebkitTextStroke: "8px rgba(4,6,11,0.95)",
+                    textShadow: cur ? "0 6px 22px rgba(250,204,21,0.38), 0 4px 14px rgba(0,0,0,0.95)" : "0 4px 14px rgba(0,0,0,0.95)",
                   }}
                 >
                   {w.text}

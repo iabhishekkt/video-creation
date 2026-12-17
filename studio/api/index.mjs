@@ -14,11 +14,7 @@ import {
   dbPushHistory,
   hasDatabase,
 } from "./db.mjs";
-import {
-  buildCharacterPortraitSvgBuffer,
-  buildStorySceneSvgBuffer,
-  inferCharacterVisuals,
-} from "./story_art.mjs";
+import { generateI2VClip, generateRealImage } from "./imageProvider.mjs";
 
 const SESSION_COOKIE = "rinoshek_session";
 const KEYS_COOKIE = "rinoshek_user_keys";
@@ -42,8 +38,58 @@ const DEFAULT_SETS = [
 const DEFAULT_MOODS = ["cold_cyan", "amber_noir", "crimson_alert", "phosphor_green"];
 const DEFAULT_CAMERAS = ["dolly_push", "over_shoulder", "isometric_orbit", "low_hero", "rack_focus", "wide_establish"];
 const DEFAULT_VISUALS = ["scene_2d", "editorial_card", "phone_pov", "tactical_map", "evidence_board", "cctv_freeze"];
-const VISUAL_MODES = ["ai_scene", "generated_scene", "phone_ui", "kinetic_stamp", "choice_split", "legacy_2d", "3d_stage"];
+const VISUAL_MODES = [
+  "ai_scene",
+  "video_clip",
+  "media_player",
+  "stat_chart",
+  "document_card",
+  "phone_ui",
+  "choice_split",
+  "polaroid_outro",
+  "generated_scene",
+  "kinetic_stamp",
+  "legacy_2d",
+  "3d_stage",
+];
+const CUTAWAY_MODES = new Set(["media_player", "stat_chart", "document_card", "phone_ui", "choice_split", "polaroid_outro", "kinetic_stamp"]);
+const SHOT_SCALES = [
+  "wide_establishing",
+  "medium_action",
+  "closeup_emotion",
+  "over_the_shoulder",
+  "object_macro",
+  "two_shot",
+];
 const CAMERA_MOTIONS = ["slow_push", "crash_zoom", "pan_left", "pan_right", "handheld_shake", "static", "static_cut"];
+const STORY_FORMAT_PROMPTS = {
+  story_explainer:
+    "STORY / POP-CULTURE EXPLAINER: Tell the fascinating behind-the-scenes story of a song, book, movie, artist, or cultural moment. Use punchy documentary pacing, dates/charts/milestones, and rich visual variety — NEVER invent detective/crime/case jargon.",
+  cinematic_story:
+    "SERIALIZED CHARACTER STORY: Tell an emotional, gripping sci-fi, drama, survival, or fantasy narrative with vivid characters, evolving environments, and genuine emotional stakes — ZERO detective/evidence-vault tropes.",
+  myth_history:
+    "MYTHOLOGY & HISTORY LORE: Tell timeless epics, ancient texts, or historical turning points with period-authentic imagery, cultural reverence, and dramatic storytelling — NEVER modernize into offices or CSI language.",
+  true_story:
+    "BIOGRAPHY & UNTOLD FACTS: Reveal surprising real-life turning points, obsessions, and human triumphs with crisp concrete numbers and atmospheric scenes — ZERO police/evidence clichés.",
+  pov_thriller:
+    "POV THRILLER: 2nd-person ('you') high-tension scenario with an eerie rule or escalating dilemma, cutting rapidly between POV scenes, messages, and an impossible choice.",
+  comment_saga:
+    "COMMENT-DRIVEN SAGA: Open on a sharp hook, spotlight or answer a bold viewer theory mid-story, and drive toward a debate-sparking dilemma.",
+  tactical_dilemma:
+    "HIGH-STAKES HYPOTHETICAL: Open on clear rules, money, or countdown stakes and trace unexpected consequences step by step.",
+  mystery_case:
+    "MYSTERY INVESTIGATION: Classic forensic/investigative mystery with timestamps, clues, contradictions, and suspect reveals.",
+  custom:
+    "CUSTOM FORMAT: Follow the creator's exact custom genre, tone, and premise with zero boilerplate tropes.",
+};
+const VISUAL_STYLE_DESCRIPTORS = {
+  auto: "Auto-match the authentic visual medium, era, lighting, and color palette of the story.",
+  stylized_3d_miniature: "Stylized 3D Toy / Clay Cinema — tactile matte miniature lighting, expressive appealing proportions, soft cinematic depth of field, warm story colors.",
+  painterly_2d: "Painterly 2D Epic Illustration — rich expressive brushstrokes, atmospheric volumetric lighting, storybook composition.",
+  cinematic_anime: "Cinematic Anime — Makoto Shinkai inspired cel shading, dramatic skies, crisp expressive eyes, luminous rim light.",
+  graphic_novel: "Bold Graphic Novel — crisp architectural ink linework, stylized editorial color blocking, dramatic shadows.",
+  photoreal_cinematic: "Cinematic Film Stills — 35mm anamorphic film photography, shallow depth of field, natural film grain and moody lighting.",
+};
 const GEMINI_IMAGE_MODELS = [
   "gemini-3.1-flash-image",
   "gemini-nano-banana-2.1",
@@ -64,6 +110,15 @@ function buildShotVisualFields(b) {
     moodGrade: b.moodGrade || undefined,
     hudHeader: b.hudHeader || undefined,
     hudMutations: b.hudMutations && typeof b.hudMutations === "object" ? b.hudMutations : undefined,
+    hudUpdates: (b.hudMutations || b.hudUpdates) && typeof (b.hudMutations || b.hudUpdates) === "object" ? (b.hudMutations || b.hudUpdates) : undefined,
+    overlayData: b.overlayData && typeof b.overlayData === "object" ? b.overlayData : undefined,
+    shotScale: SHOT_SCALES.includes(b.shotScale) ? b.shotScale : undefined,
+    labelTape: b.labelTape || undefined,
+    clipVideoUrl: b.clipVideoUrl || undefined,
+    chartData: b.chartData || undefined,
+    documentData: b.documentData || undefined,
+    mediaPlayerData: b.mediaPlayerData || undefined,
+    polaroidData: b.polaroidData || undefined,
     hudUpdates: (b.hudMutations || b.hudUpdates) && typeof (b.hudMutations || b.hudUpdates) === "object" ? (b.hudMutations || b.hudUpdates) : undefined,
     overlayData: b.overlayData && typeof b.overlayData === "object" ? b.overlayData : undefined,
   };
@@ -198,11 +253,15 @@ function getEffectiveKeys(req) {
   const groqKey = String(h["x-groq-api-key"] || cookieKeys.GROQ_API_KEY || process.env.GROQ_API_KEY || "").trim();
   const elevenKey = String(h["x-elevenlabs-api-key"] || cookieKeys.ELEVENLABS_API_KEY || process.env.ELEVENLABS_API_KEY || "").trim();
   const openaiKey = String(h["x-openai-api-key"] || cookieKeys.OPENAI_API_KEY || process.env.OPENAI_API_KEY || "").trim();
+  const hfToken = String(h["x-hf-token"] || cookieKeys.HF_TOKEN || process.env.HF_TOKEN || "").trim();
+  const falKey = String(h["x-fal-key"] || cookieKeys.FAL_KEY || process.env.FAL_KEY || "").trim();
   return {
     GEMINI_API_KEY: geminiKey,
     GROQ_API_KEY: groqKey,
     ELEVENLABS_API_KEY: elevenKey,
     OPENAI_API_KEY: openaiKey,
+    HF_TOKEN: hfToken,
+    FAL_KEY: falKey,
     GEMINI_DIRECTOR_MODEL: String(cookieKeys.GEMINI_DIRECTOR_MODEL || process.env.GEMINI_DIRECTOR_MODEL || "gemini-3-flash-preview").trim(),
     GEMINI_VISION_MODEL: String(cookieKeys.GEMINI_VISION_MODEL || process.env.GEMINI_VISION_MODEL || "gemini-3-flash-preview").trim(),
     RINOSHEK_DRIVE_FOLDER_ID: String(cookieKeys.RINOSHEK_DRIVE_FOLDER_ID || DEFAULT_DRIVE_FOLDER_ID).trim(),
@@ -558,8 +617,8 @@ function compileManifestFromBeats(episodeId, title, beats, cast = {}, prevManife
       voice: b.voice || "andrew",
       sfxTrigger: b.sfxTrigger || "shutter",
       roomTone: b.roomTone || "subway_hum",
-      hudLeft: b.hudLeft || "CASE FILE",
-      hudRight: b.hudRight || "LIVE",
+      hudLeft: b.hudLeft ? String(b.hudLeft) : "",
+      hudRight: b.hudRight ? String(b.hudRight) : "",
       actors: Array.isArray(b.actors) ? b.actors : [],
       telemetryPin: b.telemetryPin || null,
       evidenceCard: b.evidenceCard || null,
@@ -743,14 +802,15 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
   const castIds = Object.keys(ser.cast || {});
   const defaultCast = castIds[0] || "narrator";
   const defaultVoice = acc?.defaultVoice || "andrew";
-  const defSet = DEFAULT_SETS.includes(ser.defaultSet) ? ser.defaultSet : "subway_corridor";
-  const defMood = DEFAULT_MOODS.includes(ser.defaultMood) ? ser.defaultMood : "cold_cyan";
+  const defSet = DEFAULT_SETS.includes(ser.defaultSet) ? ser.defaultSet : "auto";
+  const defMood = DEFAULT_MOODS.includes(ser.defaultMood) ? ser.defaultMood : "auto";
+  const isMysteryFormat = (ser.storyFormat || "story_explainer") === "mystery_case";
 
   const split = splitOverlongBeats(rawBeats);
   return split.map((rb, idx) => {
-    const narration = String(rb?.narration || "").trim() || "Something inside that room wasn't right.";
-    const sKind = DEFAULT_SETS.includes(rb?.set) ? rb.set : defSet;
-    const mood = DEFAULT_MOODS.includes(rb?.mood) ? rb.mood : defMood;
+    const narration = String(rb?.narration || "").trim() || "And right then, everything shifted.";
+    const sKind = DEFAULT_SETS.includes(rb?.set) ? rb.set : (defSet === "auto" ? "apartment_night" : defSet);
+    const mood = DEFAULT_MOODS.includes(rb?.mood) ? rb.mood : (defMood === "auto" ? "amber_noir" : defMood);
     const vType = DEFAULT_VISUALS.includes(rb?.visualType) ? rb.visualType : "scene_2d";
     const cid = rb?.speakerCastId && ser.cast?.[rb.speakerCastId] ? rb.speakerCastId : defaultCast;
     const isLast = idx === split.length - 1;
@@ -765,42 +825,44 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
     const rawPresent = Array.isArray(rb?.presentCastIds)
       ? rb.presentCastIds.filter((id) => ser.cast?.[id])
       : [];
-    const leadCastId = rawPresent[0] || (cid !== "narrator" && ser.cast?.[cid] ? cid : castIds[0] || "subject_01");
+    const leadCastId = rawPresent[0] || (cid !== "narrator" && ser.cast?.[cid] ? cid : castIds[0] || "");
     const secondCastId = rawPresent[1] && rawPresent[1] !== leadCastId ? rawPresent[1] : null;
-    const presentCastIds = secondCastId ? [leadCastId, secondCastId] : [leadCastId];
+    const presentCastIds = [leadCastId, secondCastId].filter(Boolean);
     const resolvedActors =
       Array.isArray(rb?.actors) && rb.actors.length > 0
         ? rb.actors
-        : [
-            { castId: leadCastId, startPos: [0, 0, -4.6], facingDeg: 0, mode: "stand", expression: rb?.expression || "suspicious" },
-            ...(secondCastId
-              ? [{ castId: secondCastId, startPos: [1.4, 0, -4.8], facingDeg: 180, mode: "stand", expression: "focused" }]
-              : []),
-          ];
+        : leadCastId
+          ? [
+              { castId: leadCastId, startPos: [0, 0, -4.6], facingDeg: 0, mode: "stand", expression: rb?.expression || "focused" },
+              ...(secondCastId
+                ? [{ castId: secondCastId, startPos: [1.4, 0, -4.8], facingDeg: 180, mode: "stand", expression: "focused" }]
+                : []),
+            ]
+          : [];
 
     return {
       id: String(rb?.id || `b${idx + 1}`),
       narration,
-      speakerCastId: leadCastId,
-      voice: ser.cast?.[leadCastId]?.voice || rb?.voice || defaultVoice,
+      speakerCastId: leadCastId || "narrator",
+      voice: (leadCastId && ser.cast?.[leadCastId]?.voice) || rb?.voice || defaultVoice,
       set: sKind,
       mood,
       cameraPreset: DEFAULT_CAMERAS.includes(rb?.cameraPreset) ? rb.cameraPreset : DEFAULT_CAMERAS[idx % DEFAULT_CAMERAS.length],
       visualType: vType,
-      expression: rb?.expression || (idx === 0 ? "shocked" : "suspicious"),
+      expression: rb?.expression || (idx === 0 ? "shocked" : "focused"),
       framing: rb?.framing || (secondCastId ? "two_shot" : idx % 2 === 0 ? "medium" : "closeup"),
       sfxTrigger: rb?.sfxTrigger || (vType === "editorial_card" ? "stamp_thud" : idx === 0 ? "shutter" : "radar_ping"),
       roomTone: "subway_hum",
       pauseAfterMs: idx === split.length - 2 ? 220 : 95,
-      hudLeft: String(rb?.hudLeft || sKind.replace(/_/g, " ").toUpperCase()).slice(0, 24),
-      hudRight: String(rb?.hudRight || (isLast ? "DECIDE" : `PART ${ser.activeDraft?.episodeNumber || 1}`)).slice(0, 16),
+      hudLeft: rb?.hudLeft ? String(rb.hudLeft).slice(0, 24) : "",
+      hudRight: rb?.hudRight ? String(rb.hudRight).slice(0, 16) : "",
       highlightWords: hl,
       actors: resolvedActors,
       editorialCard: rb?.editorialCard || (vType === "editorial_card" ? {
         eyebrow: `PART ${String(ser.activeDraft?.episodeNumber || 1).padStart(2, "0")}`,
         headline: narration.split(/\s+/).slice(0, 5).join(" ").toUpperCase(),
         highlightSpan: narration.split(/\s+/).slice(2, 5).join(" ").toUpperCase(),
-        stampText: "KEY CLUE",
+        stampText: isMysteryFormat ? "KEY CLUE" : "TURNING POINT",
         stampColor: "#dc2626",
       } : null),
       storyInsert: rb?.storyInsert || (vType === "phone_pov" ? {
@@ -821,8 +883,17 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
           : vType === "phone_pov"
             ? "phone_ui"
             : vType === "editorial_card"
-              ? "kinetic_stamp"
+              ? "document_card"
               : "ai_scene",
+      shotScale: SHOT_SCALES.includes(rb?.shotScale)
+        ? rb.shotScale
+        : SHOT_SCALES[idx % SHOT_SCALES.length],
+      labelTape: rb?.labelTape ? String(rb.labelTape).slice(0, 32) : undefined,
+      clipVideoUrl: rb?.clipVideoUrl ? String(rb.clipVideoUrl) : undefined,
+      chartData: rb?.chartData && typeof rb.chartData === "object" ? rb.chartData : undefined,
+      documentData: rb?.documentData && typeof rb.documentData === "object" ? rb.documentData : undefined,
+      mediaPlayerData: rb?.mediaPlayerData && typeof rb.mediaPlayerData === "object" ? rb.mediaPlayerData : undefined,
+      polaroidData: rb?.polaroidData && typeof rb.polaroidData === "object" ? rb.polaroidData : undefined,
       shotGroupId: String(rb?.shotGroupId || `sg_${Math.floor(idx / 2) + 1}`),
       worldBackdrop: String(rb?.worldBackdrop || ser.worldStyleBible?.environmentArchetype || "").slice(0, 260),
       sceneDirective: String(rb?.sceneDirective || rb?.scenePrompt || rb?.worldBackdrop || narration).slice(0, 320),
@@ -838,6 +909,68 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
       overlayData: rb?.overlayData && typeof rb.overlayData === "object" ? rb.overlayData : undefined,
     };
   });
+}
+
+function enforceVarietyAndPacing(beats, ser) {
+  let prevScale = "";
+  let cutawayCount = beats.filter((b) => CUTAWAY_MODES.has(b.visualMode)).length;
+
+  const updated = beats.map((b, i) => {
+    const copy = { ...b };
+    if (copy.visualMode === "ai_scene") {
+      if (copy.shotScale === prevScale) {
+        const curIdx = SHOT_SCALES.indexOf(copy.shotScale);
+        copy.shotScale = SHOT_SCALES[(curIdx + 1) % SHOT_SCALES.length];
+      }
+      prevScale = copy.shotScale;
+    }
+
+    // Inject 2-3 visual pattern-interrupt cutaways for 8+ beat scripts if AI returned pure static scenes
+    if (beats.length >= 8 && cutawayCount < 2 && i > 0 && i < beats.length - 1) {
+      const low = copy.narration.toLowerCase();
+      if (cutawayCount === 0 && (i === 3 || /\d+%|\$|#\d+|million|billion|record|chart|years?|days?/i.test(low))) {
+        copy.visualMode = "stat_chart";
+        copy.chartData = copy.chartData || {
+          title: (ser.title || "TURNING POINT").toUpperCase().slice(0, 26),
+          subtitle: "KEY TRAJECTORY",
+          highlightLabel: "PEAK",
+          highlightRank: "#1",
+          points: [
+            { label: "START", value: 18 },
+            { label: "DIP", value: 12 },
+            { label: "PIVOT", value: 48 },
+            { label: "BREAKOUT", value: 94 },
+          ],
+        };
+        cutawayCount += 1;
+      } else if (i === Math.floor(beats.length * 0.6)) {
+        copy.visualMode = "document_card";
+        copy.documentData = copy.documentData || {
+          kind: "note",
+          from: ser.title || "Field Log",
+          subject: copy.narration.split(/\s+/).slice(0, 6).join(" ").toUpperCase(),
+          body: copy.narration,
+          highlightQuote: copy.narration.split(/\s+/).slice(0, 5).join(" "),
+          stampText: (ser.storyFormat === "mystery_case" ? "KEY CLUE" : "TURNING POINT"),
+        };
+        cutawayCount += 1;
+      }
+    }
+    return copy;
+  });
+
+  if (updated.length >= 6) {
+    const last = updated[updated.length - 1];
+    if (last.visualMode === "ai_scene" && !last.cliffhangerPoll) {
+      last.visualMode = "polaroid_outro";
+      last.polaroidData = last.polaroidData || {
+        caption: ser.title || "To be continued",
+        question: last.narration,
+        dateLabel: `PART ${ser.activeDraft?.episodeNumber || 1}`,
+      };
+    }
+  }
+  return updated;
 }
 
 // ── Route Matching & JSON Helpers ──
@@ -983,6 +1116,8 @@ export default async function handler(req, res) {
         keys: {
           GEMINI_API_KEY: { configured: Boolean(keys.GEMINI_API_KEY), maskedPreview: maskSecret(keys.GEMINI_API_KEY), isSecret: true },
           GROQ_API_KEY: { configured: Boolean(keys.GROQ_API_KEY), maskedPreview: maskSecret(keys.GROQ_API_KEY), isSecret: true },
+          HF_TOKEN: { configured: Boolean(keys.HF_TOKEN), maskedPreview: maskSecret(keys.HF_TOKEN), isSecret: true },
+          FAL_KEY: { configured: Boolean(keys.FAL_KEY), maskedPreview: maskSecret(keys.FAL_KEY), isSecret: true },
           ELEVENLABS_API_KEY: { configured: Boolean(keys.ELEVENLABS_API_KEY), maskedPreview: maskSecret(keys.ELEVENLABS_API_KEY), isSecret: true },
           OPENAI_API_KEY: { configured: Boolean(keys.OPENAI_API_KEY), maskedPreview: maskSecret(keys.OPENAI_API_KEY), isSecret: true },
           GEMINI_DIRECTOR_MODEL: { configured: true, maskedPreview: keys.GEMINI_DIRECTOR_MODEL, isSecret: false },
@@ -1016,6 +1151,8 @@ export default async function handler(req, res) {
         keys: {
           GEMINI_API_KEY: { configured: Boolean(freshKeys.GEMINI_API_KEY), maskedPreview: maskSecret(freshKeys.GEMINI_API_KEY), isSecret: true },
           GROQ_API_KEY: { configured: Boolean(freshKeys.GROQ_API_KEY), maskedPreview: maskSecret(freshKeys.GROQ_API_KEY), isSecret: true },
+          HF_TOKEN: { configured: Boolean(freshKeys.HF_TOKEN), maskedPreview: maskSecret(freshKeys.HF_TOKEN), isSecret: true },
+          FAL_KEY: { configured: Boolean(freshKeys.FAL_KEY), maskedPreview: maskSecret(freshKeys.FAL_KEY), isSecret: true },
           ELEVENLABS_API_KEY: { configured: Boolean(freshKeys.ELEVENLABS_API_KEY), maskedPreview: maskSecret(freshKeys.ELEVENLABS_API_KEY), isSecret: true },
           OPENAI_API_KEY: { configured: Boolean(freshKeys.OPENAI_API_KEY), maskedPreview: maskSecret(freshKeys.OPENAI_API_KEY), isSecret: true },
           GEMINI_DIRECTOR_MODEL: { configured: true, maskedPreview: freshKeys.GEMINI_DIRECTOR_MODEL, isSecret: false },
@@ -1048,6 +1185,20 @@ export default async function handler(req, res) {
           signal: AbortSignal.timeout(10000),
         });
         return sendJson(res, 200, { ok: r.ok, provider, detail: r.ok ? "Connected · Groq API ready." : `Groq HTTP ${r.status}` });
+      }
+      if (provider === "huggingface") {
+        const key = cand || keys.HF_TOKEN;
+        if (!key) return sendJson(res, 200, { ok: false, provider, detail: "HF_TOKEN is not configured yet." });
+        const r = await fetch("https://huggingface.co/api/whoami-v2", {
+          headers: { Authorization: `Bearer ${key}` },
+          signal: AbortSignal.timeout(10000),
+        });
+        return sendJson(res, 200, { ok: r.ok, provider, detail: r.ok ? "Connected · HuggingFace FLUX ready." : `HuggingFace HTTP ${r.status}` });
+      }
+      if (provider === "fal") {
+        const key = cand || keys.FAL_KEY;
+        if (!key) return sendJson(res, 200, { ok: false, provider, detail: "FAL_KEY is not configured yet." });
+        return sendJson(res, 200, { ok: key.length > 10, provider, detail: key.length > 10 ? "Fal.ai key saved for FLUX & Kling I2V." : "Invalid Fal.ai key format." });
       }
       return sendJson(res, 200, { ok: Boolean(cand), provider, detail: cand ? "Key format accepted." : "Not configured." });
     }
@@ -1221,21 +1372,22 @@ export default async function handler(req, res) {
             id: serId,
             title,
             premise,
-            genreTone: "Tense investigative 2D noir documentary",
-            defaultSet: "subway_corridor",
-            defaultMood: "cold_cyan",
-            targetDurationSec: 35,
-            plannedParts: 3,
-            storyFormat: "mystery_case",
+            genreTone: String(body.genreTone || "Viral visual storytelling"),
+            defaultSet: DEFAULT_SETS.includes(body.defaultSet) ? body.defaultSet : "auto",
+            defaultMood: DEFAULT_MOODS.includes(body.defaultMood) ? body.defaultMood : "auto",
+            visualStyle: String(body.visualStyle || "auto"),
+            customFormatNote: String(body.customFormatNote || "").trim(),
+            targetDurationSec: Number(body.targetDurationSec || 45),
+            plannedParts: body.plannedParts ?? 3,
+            storyFormat: String(body.storyFormat || "story_explainer"),
             storyStatus: "ongoing",
             projectStatus: "in_progress",
-            cast: {
-              subject_01: { id: "subject_01", name: "Subject 01", role: "Lead", coatColor: "#1e293b", trouserColor: "#131924", skinTone: "#e2b698", accentColor: "#38bdf8", heightScale: 1, headgear: "none", accessory: "none", voice: "andrew" },
-            },
+            worldStyleBible: null,
+            cast: {},
             loreFacts: [],
             unresolvedThreads: [],
             viewerTopComment: "",
-            locationsSeen: ["subway_corridor"],
+            locationsSeen: [],
             episodes: [],
             activeDraft: {
               episodeId: epId,
@@ -1249,14 +1401,18 @@ export default async function handler(req, res) {
               beats: [
                 {
                   id: "b1",
-                  narration: premise || `${title} begins here.`,
+                  narration: premise || `${title} opens on its defining turning point.`,
                   speakerCastId: "narrator",
                   voice: String(body.defaultVoice || "andrew"),
-                  set: "subway_corridor",
-                  mood: "cold_cyan",
+                  set: "auto",
+                  mood: "auto",
                   cameraPreset: "wide_establish",
                   visualType: "scene_2d",
-                  expression: "suspicious",
+                  visualMode: "ai_scene",
+                  shotGroupId: "sg_1",
+                  sceneDirective: premise || `${title} opening establishing frame`,
+                  presentCastIds: [],
+                  expression: "focused",
                   framing: "medium",
                   actors: [],
                 },
@@ -1280,20 +1436,27 @@ export default async function handler(req, res) {
       const acc = v.accounts.find((a) => a.id === accountId) || v.accounts[0];
       if (!acc) return sendError(res, 404, "NOT_FOUND", `Account not found: ${accountId}`);
       const title = String(body.title || "Untitled Story").trim();
-      const premise = String(body.premise || "Serialized mystery story.").trim();
+      const premise = String(body.premise || "").trim();
+      const storyFormat = String(body.storyFormat || "story_explainer");
+      const visualStyle = String(body.visualStyle || "auto");
+      const customFormatNote = String(body.customFormatNote || "").trim();
       const serId = `${slugId(title, "ser")}_${crypto.randomBytes(2).toString("hex")}`;
       const epId = `ep_${serId}_ep1`;
       const beats = [
         {
           id: "b1",
-          narration: premise || `${title} begins here.`,
+          narration: premise || `${title} begins with a single unexpected shift.`,
           speakerCastId: "narrator",
           voice: acc.defaultVoice || "andrew",
-          set: DEFAULT_SETS.includes(body.defaultSet) ? body.defaultSet : "subway_corridor",
-          mood: DEFAULT_MOODS.includes(body.defaultMood) ? body.defaultMood : "cold_cyan",
+          set: DEFAULT_SETS.includes(body.defaultSet) ? body.defaultSet : "auto",
+          mood: DEFAULT_MOODS.includes(body.defaultMood) ? body.defaultMood : "auto",
           cameraPreset: "wide_establish",
           visualType: "scene_2d",
-          expression: "suspicious",
+          visualMode: "ai_scene",
+          shotGroupId: "sg_1",
+          sceneDirective: premise || `${title} opening establishing shot`,
+          presentCastIds: [],
+          expression: "focused",
           framing: "medium",
           actors: [],
         },
@@ -1301,18 +1464,19 @@ export default async function handler(req, res) {
       const ser = {
         id: serId,
         title,
-        premise,
-        genreTone: String(body.genreTone || "Tense investigative 2D noir documentary"),
-        defaultSet: DEFAULT_SETS.includes(body.defaultSet) ? body.defaultSet : "subway_corridor",
-        defaultMood: DEFAULT_MOODS.includes(body.defaultMood) ? body.defaultMood : "cold_cyan",
-        targetDurationSec: Number(body.targetDurationSec || 35),
+        premise: premise || `${title} vertical short-form story.`,
+        genreTone: String(body.genreTone || customFormatNote || STORY_FORMAT_PROMPTS[storyFormat] || "Cinematic vertical storytelling").slice(0, 120),
+        defaultSet: DEFAULT_SETS.includes(body.defaultSet) ? body.defaultSet : "auto",
+        defaultMood: DEFAULT_MOODS.includes(body.defaultMood) ? body.defaultMood : "auto",
+        visualStyle,
+        customFormatNote,
+        targetDurationSec: Number(body.targetDurationSec || 45),
         plannedParts: body.plannedParts ?? 3,
-        storyFormat: String(body.storyFormat || "mystery_case"),
+        storyFormat,
         storyStatus: "ongoing",
         projectStatus: "in_progress",
-        cast: {
-          subject_01: { id: "subject_01", name: "Subject 01", role: "Lead", coatColor: "#1e293b", trouserColor: "#131924", skinTone: "#e2b698", accentColor: "#38bdf8", heightScale: 1, headgear: "none", accessory: "none", voice: acc.defaultVoice || "andrew" },
-        },
+        worldStyleBible: null,
+        cast: {},
         loreFacts: [],
         unresolvedThreads: [],
         viewerTopComment: "",
@@ -1399,6 +1563,96 @@ export default async function handler(req, res) {
       return sendJson(res, 200, await loadVault(seriesId));
     }
 
+    // ── LIVE TOPIC-AWARE SUGGEST PREMISE ──
+    if (method === "POST" && pathname === "/ai/suggest-premise") {
+      const body = await readJsonBody(req).catch(() => ({}));
+      const projectName = String(body.projectName || "").trim();
+      const storyFormat = String(body.storyFormat || "story_explainer");
+      const visualStyle = String(body.visualStyle || "auto");
+      const previousSuggestions = Array.isArray(body.previousSuggestions)
+        ? body.previousSuggestions.map((x) => String(x).trim()).filter(Boolean).slice(-12)
+        : [];
+
+      const formatHint = STORY_FORMAT_PROMPTS[storyFormat] || STORY_FORMAT_PROMPTS.story_explainer;
+      const styleHint = VISUAL_STYLE_DESCRIPTORS[visualStyle] || VISUAL_STYLE_DESCRIPTORS.auto;
+
+      const ai = await callBestJson({
+        keys,
+        temperature: 1.0,
+        systemInstruction:
+          "You are a viral short-form story producer. Generate 3 genuinely distinct, high-retention story angles tailored strictly to Project Name and Story Format. Return strict JSON: { \"suggestions\": [{ \"title\": \"3-5 word title\", \"premise\": \"1-2 punchy sentences\", \"angle\": \"1-2 word hook type\" }] }. NEVER reuse detective/police/evidence clichés unless storyFormat is 'mystery_case'. NEVER repeat anything in previousSuggestions.",
+        prompt: JSON.stringify({
+          projectName: projectName || "(open topic — pick 3 contrasting high-stakes angles)",
+          storyFormat,
+          formatDirection: formatHint,
+          visualStyle: styleHint,
+          previousSuggestions,
+          nonce: crypto.randomBytes(3).toString("hex"),
+        }),
+      });
+
+      const prevSet = new Set(previousSuggestions.map((s) => s.toLowerCase()));
+      let suggestions = [];
+      const rawSug = Array.isArray(ai.data?.suggestions) ? ai.data.suggestions : Array.isArray(ai.data?.premises) ? ai.data.premises : [];
+      for (const item of rawSug) {
+        if (typeof item === "string" && item.trim().length > 10) {
+          const text = item.trim();
+          if (!prevSet.has(text.toLowerCase())) {
+            suggestions.push({ title: projectName || "Story Angle", premise: text, angle: "Fresh Hook" });
+          }
+        } else if (item && typeof item === "object" && String(item.premise || "").trim().length > 10) {
+          const text = String(item.premise).trim();
+          if (!prevSet.has(text.toLowerCase())) {
+            suggestions.push({
+              title: String(item.title || projectName || "Story Angle").slice(0, 48),
+              premise: text,
+              angle: String(item.angle || "Fresh Angle").slice(0, 24),
+            });
+          }
+        }
+        if (suggestions.length >= 3) break;
+      }
+
+      if (suggestions.length < 3) {
+        const topic = projectName || "an overlooked turning point";
+        const pool = storyFormat === "mystery_case"
+          ? [
+              { title: `${topic} · Missing Seconds`, premise: `An auditor reviewing ${topic} finds two timestamps three seconds apart proving the alibi never happened.`, angle: "Timeline Conflict" },
+              { title: `${topic} · The Receipt`, premise: `One overlooked receipt in ${topic} exposes why the quietest witness lied under oath.`, angle: "Hidden Detail" },
+              { title: `${topic} · Unseen Frame`, premise: `Every photograph of ${topic} contains one subtle reflection visible only when ordered by time.`, angle: "Visual Clue" },
+            ]
+          : storyFormat === "myth_history"
+            ? [
+                { title: `${topic} · Before Dawn`, premise: `Moments before destiny turns in ${topic}, one personal hesitation transforms ancient philosophy into a race against time.`, angle: "Moral Crisis" },
+                { title: `${topic} · The Human Cost`, premise: `Retelling the raw human doubt hidden inside ${topic}—when loyalty, fear, and duty collide in sixty seconds.`, angle: "Inner Conflict" },
+                { title: `${topic} · Forgotten Symbol`, premise: `One overlooked symbol inside ${topic} flips the entire meaning of the turning point from Frame 0.`, angle: "Hidden Symbol" },
+              ]
+            : storyFormat === "cinematic_story"
+              ? [
+                  { title: `${topic} · First Signal`, premise: `Alone inside ${topic}, an ordinary survivor makes first contact with an unlikely ally who communicates only through sound and geometry.`, angle: "First Contact" },
+                  { title: `${topic} · 48-Hour Window`, premise: `With only 48 hours left inside ${topic}, two stranded allies discover their core mission records don't match.`, angle: "Countdown" },
+                  { title: `${topic} · Impossible Return`, premise: `One quiet sacrifice inside ${topic} forces a lone hero to improvise a rescue nobody thought possible.`, angle: "High Stakes" },
+                ]
+              : [
+                  { title: `${topic} · The Accidental Hit`, premise: `Why almost everyone remembers ${topic} backwards—and the obscure decision that launched it to #1.`, angle: "Origin Twist" },
+                  { title: `${topic} · Against All Odds`, premise: `Three failed drafts and one late-night gamble turned ${topic} from a quiet flop into a global obsession.`, angle: "Comeback Arc" },
+                  { title: `${topic} · What Really Happened`, premise: `The untold 48-hour turning point inside ${topic} that nobody watching from the outside ever saw.`, angle: "Untold Story" },
+                ];
+        for (const cand of pool) {
+          if (!prevSet.has(cand.premise.toLowerCase()) && !suggestions.some((s) => s.premise === cand.premise)) {
+            suggestions.push(cand);
+          }
+          if (suggestions.length >= 3) break;
+        }
+      }
+
+      return sendJson(res, 200, {
+        suggestions: suggestions.slice(0, 3),
+        premises: suggestions.slice(0, 3).map((s) => s.premise),
+        provider: ai.provider || "fallback",
+      });
+    }
+
     // ── PITCH 4 STORY DIRECTIONS ──
     const pitchMatch = pathname.match(/^\/accounts\/([^/]+)\/series\/([^/]+)\/pitch-directions$/);
     if (method === "POST" && pitchMatch) {
@@ -1412,12 +1666,15 @@ export default async function handler(req, res) {
       const episodes = ser.episodes || [];
       const nextNum = Math.max(0, ...episodes.map((e) => Number(e.episodeNumber || 0))) + 1;
       const viewerComment = String(body.viewerComment || ser.viewerTopComment || "").trim();
+      const sFmt = ser.storyFormat || "story_explainer";
+      const isMysteryFmt = sFmt === "mystery_case";
 
       const prompt = JSON.stringify({
         task: "Pitch 4 distinct short-form story directions for the next episode part.",
         seriesTitle: ser.title,
         premise: ser.premise,
-        storyFormat: ser.storyFormat || "mystery_case",
+        storyFormat: sFmt,
+        formatGuidance: STORY_FORMAT_PROMPTS[sFmt] || STORY_FORMAT_PROMPTS.story_explainer,
         nextPartNumber: nextNum,
         plannedParts: ser.plannedParts,
         loreFacts: (ser.loreFacts || []).slice(-8),
@@ -1425,34 +1682,36 @@ export default async function handler(req, res) {
         viewerComment,
         directionsRequested: [
           { id: "escalate", label: "Direct Escalation", endingMode: "cliffhanger" },
-          { id: "twist", label: "POV Flip / Betrayal", endingMode: "twist" },
+          { id: "twist", label: "Perspective Flip", endingMode: "twist" },
           { id: "callback", label: "Comment / Callback Detour", endingMode: "cliffhanger" },
           { id: "finale", label: "Payoff / Series Finale", endingMode: "finale" },
         ],
       });
 
       const sysP =
-        "You are an elite viral short-form story producer. Respond strictly with valid JSON containing key 'directions' (array of 4 items with id, label, endingMode, headline, pitch, whyItWorks). Use concrete stakes (times, money, objects). Zero generic clichés.";
+        `You are an elite viral short-form story producer. Stay strictly authentic to storyFormat='${sFmt}' (NEVER invent detective/crime clichés unless storyFormat='mystery_case'). Respond strictly with valid JSON containing key 'directions' (array of 4 items with id, label, endingMode, headline, pitch, whyItWorks).`;
 
-      const ai = await callBestJson({ prompt, systemInstruction: sysP, keys, temperature: 0.55 });
+      const ai = await callBestJson({ prompt, systemInstruction: sysP, keys, temperature: 0.65 });
       const rawDirs = Array.isArray(ai.data?.directions) ? ai.data.directions : [];
       const byId = Object.fromEntries(rawDirs.filter((d) => d && d.id).map((d) => [String(d.id).toLowerCase(), d]));
-      const snippet = String(ser.premise || ser.title || "a locked room clue").slice(0, 65);
+      const snippet = String(ser.premise || ser.title || "the opening turn").slice(0, 65);
       const fallbacks = {
         escalate: {
           id: "escalate",
           label: "Direct Escalation",
           endingMode: "cliffhanger",
-          headline: `DOUBLE STAKES · PART ${nextNum}`,
-          pitch: `Seconds after "${snippet}", a second timestamp exposes an insider inside the building. Ignoring it seals the room.`,
+          headline: `RISING STAKES · PART ${nextNum}`,
+          pitch: `Seconds after "${snippet}", a harder obstacle forces an immediate make-or-break decision.`,
           whyItWorks: "Picks up active tension immediately with concrete stakes.",
         },
         twist: {
           id: "twist",
-          label: "POV Flip / Betrayal",
+          label: isMysteryFmt ? "POV Flip / Betrayal" : "Perspective Flip",
           endingMode: "twist",
-          headline: "WRONG SUSPECT AT 2:14 AM",
-          pitch: `Rewinding the last clue reveals the supposed victim actually initiated the alert to bait the real culprit.`,
+          headline: isMysteryFmt ? "WRONG SUSPECT" : "UNEXPECTED REVERSAL",
+          pitch: isMysteryFmt
+            ? "Rewinding the last clue reveals the supposed victim baited the real culprit."
+            : `Seeing ${ser.title || "the conflict"} from the rival's eyes flips everything the viewer assumed in Part 1.`,
           whyItWorks: "Triggers instant rewatches and comment debates.",
         },
         callback: {
@@ -1460,15 +1719,15 @@ export default async function handler(req, res) {
           label: "Comment / Callback Detour",
           endingMode: "cliffhanger",
           headline: "VIEWERS CAUGHT THIS DETAIL",
-          pitch: `Testing ${viewerComment ? `'${viewerComment.slice(0, 48)}'` : "an overlooked detail"} unlocks an earlier contradiction that flips the suspect list.`,
+          pitch: `Exploring ${viewerComment ? `'${viewerComment.slice(0, 48)}'` : "an overlooked detail"} uncovers an unexpected turning point.`,
           whyItWorks: "Rewards attentive viewers and invites more theories.",
         },
         finale: {
           id: "finale",
           label: "Payoff / Series Finale",
           endingMode: "finale",
-          headline: "CASE CLOSED · FINAL LOG",
-          pitch: `Lining up every time log closes the ${ser.title || "case"} loop once and for all—forcing one final reveal.`,
+          headline: isMysteryFmt ? "CASE CLOSED · FINAL LOG" : `${String(ser.title || "FINALE").slice(0, 18).toUpperCase()} · PAYOFF`,
+          pitch: `Pulling every open thread in ${ser.title || "the story"} together delivers one unforgettable final payoff.`,
           whyItWorks: "Pays off every open thread cleanly.",
         },
       };
@@ -1568,7 +1827,10 @@ export default async function handler(req, res) {
         task: `Write a high-retention ${dur}s vertical Reel script (Part ${nextNum} of ${ser.title}) with ${targetBeatsCount} short visual beats (7-13 words per beat) and script-born evolving characters.`,
         seriesTitle: ser.title,
         premise: ser.premise,
-        storyFormat: ser.storyFormat || "mystery_case",
+        storyFormat: ser.storyFormat || "story_explainer",
+        formatDirective: STORY_FORMAT_PROMPTS[ser.storyFormat || "story_explainer"] || STORY_FORMAT_PROMPTS.story_explainer,
+        visualStylePreference: VISUAL_STYLE_DESCRIPTORS[ser.visualStyle || "auto"] || VISUAL_STYLE_DESCRIPTORS.auto,
+        customFormatNote: ser.customFormatNote || "",
         endingMode,
         directionHint: body.topicHint || ser.premise,
         viewerComment: body.viewerComment || ser.viewerTopComment || "",
@@ -1600,10 +1862,11 @@ export default async function handler(req, res) {
               id: "char_id",
               name: "Character Name",
               role: "Lead|Antagonist|Mentor|Witness",
-              archetype: "historical_or_mythic|modern|scifi|stylized",
-              physicalTraits: "Specific face, skin tone, hair, build, expression fitting this culture & story",
-              signatureAttire: "Authentic clothing/garments/armor fitting this character & era",
-              iconicMarkers: ["distinguishing story/era/cultural markers matching THIS story (never borrow traits from unrelated cultures)"],
+              archetype: "historical_or_mythic|modern|scifi|stylized|alien_or_creature",
+              physicalTraits: "Specific anatomy/species/face/skin tone/hair/build fitting THIS character & story (works for humans, aliens, creatures, historical figures alike)",
+              signatureAttire: "Authentic clothing, spacesuit, armor, robes, or natural shell/texture fitting this character",
+              iconicMarkers: ["distinguishing visual markers matching THIS character (never borrow traits from unrelated cultures)"],
+              visualPrompt: "Self-contained rich image-generation prompt describing this exact character clearly for FLUX/Gemini (no story title jargon, concrete visual details)",
               customPrompt: "Concise image-gen prompt anchor",
               approvalStatus: "pending",
               voiceId: "andrew|christopher|aria|guy|ryan",
@@ -1618,35 +1881,37 @@ export default async function handler(req, res) {
           hookVariants: { shock: "...", contradiction: "...", specificity: "..." },
           beats: [
             {
-              narration: "7-13 spoken words (Frame-0 hook in Beat 1)",
-              visualMode: "ai_scene|phone_ui|kinetic_stamp|choice_split",
-              shotGroupId: "sg_1 (group 2-3 consecutive beats per unique shot -> 6-8 unique scenes)",
-              worldBackdrop: "Beat-specific world location, terrain, lighting & historical/genre props fitted to worldStyleBible",
-              sceneDirective: "Exact 9:16 vertical composition, character pose, action, lighting & space at bottom for captions",
+              narration: "6-15 spoken words (~2.0-4.0s per beat; Frame-0 hook in Beat 1)",
+              visualMode: "ai_scene|video_clip|media_player|stat_chart|document_card|phone_ui|choice_split|polaroid_outro",
+              shotScale: "wide_establishing|medium_action|closeup_emotion|over_the_shoulder|object_macro|two_shot (NEVER repeat the same shotScale twice in a row)",
+              shotGroupId: "sg_1 (give visual pattern-interrupts their own look, vary camera framing across scenes)",
+              labelTape: "OPTIONAL 1-3 word tilted location/name stamp (e.g. 'SANTA MONICA' or 'SOL 42')",
+              worldBackdrop: "Beat-specific world location, time of day, lighting & props fitted to worldStyleBible",
+              sceneDirective: "Exact 9:16 vertical camera composition, character pose, action & space in bottom 22% for captions",
               presentCastIds: ["char_id"],
               speakerCastId: "char_id",
               expression: "shocked|suspicious|panicked|focused|guilty|determined",
               framing: "closeup|medium|two_shot|over_shoulder",
-              castMutations: [{ castId: "char_id", addTraits: ["wet_hair"], removeTraits: [] }],
               cameraMotion: "slow_push|crash_zoom|pan_left|pan_right|handheld_shake|static",
               moodGrade: "noir_cyan|mythic_gold|harsh_fluorescent|pastel_comedy|crimson_alert",
-              hudHeader: "EPISODE 1 — THE DILEMMA (optional top bar)",
-              hudMutations: { "BALANCE": "$100" },
+              chartData: "REQUIRED when visualMode=='stat_chart': { title, subtitle, highlightLabel, highlightRank, points: [{ label, value }] }",
+              documentData: "REQUIRED when visualMode=='document_card': { kind: 'email|news|receipt|note', from, subject, body, highlightQuote, stampText }",
+              mediaPlayerData: "REQUIRED when visualMode=='media_player': { title, artist, subtitle, progressPct, durationLabel }",
+              polaroidData: "REQUIRED when visualMode=='polaroid_outro': { caption, question, dateLabel }",
               overlayData: {
                 topPill: "OPTIONAL PILL",
-                headline: "FOR KINETIC_STAMP",
-                phoneMessages: [{ sender: "Unknown", text: "Message text", incoming: true }],
+                phoneMessages: [{ sender: "Name", text: "Short message text", incoming: true }],
                 voteChoices: ["OPTION A", "OPTION B"],
               },
               highlightWords: ["KEY", "WORDS"],
             },
           ],
-          publishKit: { caption: "2 punchy sentences", hashtags: ["#mystery", "#storytime", "#thriller"], pinnedComment: "Engagement question?" },
+          publishKit: { caption: "2 punchy sentences", hashtags: ["#storytime", "#reels"], pinnedComment: "Engagement question?" },
         },
       });
 
       const sysP =
-        "You are RinoShek's 4-Stage Viral Reels Showrunner AND Art Director. First run an Art Direction & Iconography pass in `worldStyleBible` + `dynamicCast` tailored authentically to the story's exact culture, era, and genre (never force mythological, historical, or fantasy stories into modern hoodies/offices!). Populate `physicalTraits`, `signatureAttire`, `iconicMarkers`, and per-beat `worldBackdrop`. Group consecutive same-angle scene beats with the same `shotGroupId` (4-6 unique shotGroups). Enforce Frame-0 stakes under 10 words, 7-13 spoken words/beat. Output strict JSON.";
+        `You are RinoShek's Viral Reels Showrunner & Visual Director (inspired by fast-cut documentary creators like @xuraproductions). STRICT FORMAT ISOLATION: Follow storyFormat='${ser.storyFormat || "story_explainer"}' (${STORY_FORMAT_PROMPTS[ser.storyFormat || "story_explainer"] || ""}). Unless storyFormat is literally 'mystery_case', NEVER use detective/case/evidence-vault tropes! Cut every 2.0-4.0s (6-15 spoken words per beat). NEVER repeat identical shotScale across consecutive ai_scene beats. Mix at least 2-4 crisp motion-graphic cutaways (media_player, stat_chart, document_card, phone_ui, choice_split, polaroid_outro) between ai_scene character/world shots, and include valid chartData/documentData/mediaPlayerData/polaroidData whenever using those modes. Output strict JSON.`;
 
       const ai = await callBestJson({ prompt, systemInstruction: sysP, keys, temperature: 0.6 });
       const gen = ai.data || {};
@@ -1697,15 +1962,10 @@ export default async function handler(req, res) {
               .filter(Boolean)
               .join("; ") ||
             String(dc.baseAppearance || prev.baseAppearance || "").slice(0, 260);
-          const inferred = inferCharacterVisuals({
-            name: dc.name,
-            role: dc.role || prev.role,
-            archetype: dc.archetype || prev.archetype,
-            physicalTraits,
-            signatureAttire,
-            iconicMarkers,
-            baseAppearance: combinedBase,
-          }, ci);
+          const stylePrefix = VISUAL_STYLE_DESCRIPTORS[ser.visualStyle || "auto"] || "";
+          const visualPrompt = String(
+            dc.visualPrompt || prev.visualPrompt || [stylePrefix, `${dc.name}: ${combinedBase}`].filter(Boolean).join(". ")
+          ).slice(0, 360);
           ser.cast[cid] = {
             id: cid,
             name: String(dc.name).slice(0, 32),
@@ -1714,16 +1974,17 @@ export default async function handler(req, res) {
             physicalTraits,
             signatureAttire,
             iconicMarkers,
-            customPrompt: String(dc.customPrompt || prev.customPrompt || prev.customPromptNotes || combinedBase).slice(0, 280),
+            visualPrompt,
+            customPrompt: String(dc.customPrompt || prev.customPrompt || visualPrompt || combinedBase).slice(0, 320),
             customPromptNotes: prev.customPromptNotes || String(dc.customPrompt || "").slice(0, 240),
             approvalStatus: prev.approvalStatus === "approved" || prev.lockedReference ? "approved" : "pending",
             lockedReference: Boolean(prev.lockedReference || prev.approvalStatus === "approved"),
-            coatColor: /^#[0-9a-f]{6}$/i.test(String(dc.coatColor || "")) ? dc.coatColor : prev.coatColor || inferred.garmentPrimary || pal.coat,
+            coatColor: /^#[0-9a-f]{6}$/i.test(String(dc.coatColor || "")) ? dc.coatColor : prev.coatColor || pal.coat,
             trouserColor: prev.trouserColor || pal.trouser,
-            skinTone: prev.skinTone && prev.skinTone !== "#e2b698" ? prev.skinTone : inferred.skinBase || pal.skin,
-            accentColor: prev.accentColor || inferred.accentColor || pal.accent,
+            skinTone: prev.skinTone || pal.skin,
+            accentColor: prev.accentColor || pal.accent,
             hairStyle: prev.hairStyle || dc.hairStyle || pal.hair,
-            eyewear: prev.eyewear || dc.eyewear || inferred.eyewear || pal.eye,
+            eyewear: prev.eyewear || dc.eyewear || pal.eye,
             outfitStyle: prev.outfitStyle || dc.outfitStyle || pal.outfit,
             faceStyle: prev.faceStyle || "minimal_eyes",
             headgear: prev.headgear || "none",
@@ -1736,67 +1997,18 @@ export default async function handler(req, res) {
           };
         });
       }
-      const topicBlob = `${ser.title || ""} ${ser.premise || ""} ${body.topicHint || ""}`.toLowerCase();
-      const isBiblicalTopic = /\bbible\b|\bjesus\b|\bchrist\b|\bgospel\b|\bmoses\b|\bdavid\b|\bgalilee\b|\bjerusalem\b/.test(topicBlob);
-      if (isBiblicalTopic && (!Array.isArray(rawCastList) || rawCastList.length === 0)) {
-        ser.cast = {
-          char_jesus: {
-            id: "char_jesus",
-            name: "Jesus",
-            role: "Teacher & Messiah",
-            archetype: "historical_or_mythic",
-            physicalTraits: "Warm Levantine complexion, shoulder-length dark brown wavy hair, beard, calm luminous eyes",
-            signatureAttire: "Flowing cream linen tunic with crimson mantle cloak",
-            iconicMarkers: ["soft golden halo", "shepherd wooden staff"],
-            approvalStatus: "pending",
-            lockedReference: false,
-            skinTone: "#d49a6a",
-            coatColor: "#f1ebd8",
-            accentColor: "#fde047",
-            voice: "andrew",
-          },
-          char_peter: {
-            id: "char_peter",
-            name: "Peter",
-            role: "Fisherman Disciple",
-            archetype: "historical_or_mythic",
-            physicalTraits: "Weathered fisherman build, short beard, earnest conflicted expression",
-            signatureAttire: "Simple earth-toned linen tunic and rough wool cloak",
-            iconicMarkers: ["wooden oar", "rough rope belt"],
-            approvalStatus: "pending",
-            lockedReference: false,
-            skinTone: "#c88a5b",
-            coatColor: "#78350f",
-            accentColor: "#f59e0b",
-            voice: "christopher",
-          },
-        };
-        ser.worldStyleBible = {
-          artDirection: "Painterly cinematic 2D historical illustration, warm lantern gold and deep Galilee twilight indigo",
-          environmentArchetype: "Wind-swept Sea of Galilee wooden fishing boat, stone Jerusalem arches, olive trees",
-          colorPalette: "Galilee Indigo #131836 + Warm Lantern Gold #F59E0B + Linen Cream #F1EBD8",
-          negativeRules: ["modern clothing", "neon city", "Hindu tilak or peacock crown"],
-          mouldToStory: true,
-        };
-      }
-      const fallbackRawBeats = isBiblicalTopic
-        ? [
-            { narration: "Midnight waves slam the wooden boat across the Sea of Galilee.", visualMode: "ai_scene", shotGroupId: "sg_1", worldBackdrop: "Stormy Sea of Galilee waves tossing a wooden fishing boat at night", sceneDirective: "Peter braces against the storm while Jesus walks across the water toward the boat.", presentCastIds: ["char_jesus", "char_peter"], speakerCastId: "char_peter", expression: "shocked", cameraMotion: "handheld_shake", moodGrade: "noir_cyan" },
-            { narration: "Water pours over the bow as every disciple cries out in fear.", visualMode: "ai_scene", shotGroupId: "sg_2", worldBackdrop: "Rolling dark sea swells and lightning flashes over Galilee", sceneDirective: "Jesus steps forward calmly across the waves with radiant light around him.", presentCastIds: ["char_jesus"], speakerCastId: "char_jesus", expression: "focused", cameraMotion: "slow_push", moodGrade: "mythic_gold" },
-            { narration: "Peace, be still. Look at me, not at the wind.", visualMode: "ai_scene", shotGroupId: "sg_3", worldBackdrop: "Golden dawn breaking through storm clouds over calm sea", sceneDirective: "Jesus raises his hand in calm authority as the sea flattens to glass.", presentCastIds: ["char_jesus", "char_peter"], speakerCastId: "char_jesus", expression: "serene", cameraMotion: "crash_zoom", moodGrade: "mythic_gold" },
-            { narration: "Instantly the gale stops—and every man kneels in silence.", visualMode: "ai_scene", shotGroupId: "sg_4", worldBackdrop: "Calm golden-lit Sea of Galilee reflecting dawn sky", sceneDirective: "Peter kneels in awe on the boat deck facing Jesus.", presentCastIds: ["char_peter", "char_jesus"], speakerCastId: "char_peter", expression: "shocked", cameraMotion: "slow_push", moodGrade: "mythic_gold" },
-          ]
-        : [
-            { narration: String(body.topicHint || ser.premise || "Every Tuesday at 2:14 AM, Platform B2 cameras freeze.").split(/\s+/).slice(0, 12).join(" "), visualType: "scene_2d", set: ser.defaultSet || "subway_corridor", mood: "cold_cyan" },
-            { narration: "Nobody noticed the reflection in the glass until tonight.", visualType: "cctv_freeze", mood: "cold_cyan" },
-            { narration: "Fourteen seconds go missing from the server every single week.", visualType: "editorial_card", mood: "amber_noir" },
-            { narration: "Yesterday an alert hit the operator's personal phone.", visualType: "phone_pov", mood: "cold_cyan" },
-            { narration: "The badge log showed someone already standing behind the desk.", visualType: "scene_2d", set: "office_control", mood: "crimson_alert" },
-            { narration: "The timestamp matched a keycard deactivated two years earlier.", visualType: "evidence_board", mood: "crimson_alert" },
-            { narration: endingMode === "finale" ? "Then the archive light turned green—the owner finally walked in." : "Would you play back the raw tape or wipe the log?", visualType: "scene_2d", mood: "crimson_alert" },
-          ];
+      const fallbackRawBeats = [
+        { narration: String(body.topicHint || ser.premise || `${ser.title} starts with a quiet decision nobody noticed.`).split(/\s+/).slice(0, 13).join(" "), visualMode: "ai_scene", shotScale: "wide_establishing", shotGroupId: "sg_1", sceneDirective: `Wide establishing shot for ${ser.title}: ${String(body.topicHint || ser.premise || "dramatic opening").slice(0, 140)}`, cameraMotion: "crash_zoom" },
+        { narration: "Everything looked completely ordinary right until the signal shifted.", visualMode: "ai_scene", shotScale: "closeup_emotion", shotGroupId: "sg_2", sceneDirective: `Expressive close-up reaction inside ${ser.title}`, cameraMotion: "slow_push" },
+        { narration: "Nobody saw the turning point building beneath the surface.", visualMode: "ai_scene", shotScale: "medium_action", shotGroupId: "sg_3", sceneDirective: `Character taking decisive action in ${ser.title}`, cameraMotion: "pan_left" },
+        { narration: "Within months the trajectory flipped from stall to breakout momentum.", visualMode: "stat_chart", shotGroupId: "sg_cut_1", sceneDirective: "Animated growth trajectory chart", cameraMotion: "static" },
+        { narration: "Then one short message changed the entire direction overnight.", visualMode: "document_card", shotGroupId: "sg_cut_2", sceneDirective: "Editorial message highlight card", cameraMotion: "static" },
+        { narration: "Stakes climbed higher as two conflicting choices appeared simultaneously.", visualMode: "ai_scene", shotScale: "two_shot", shotGroupId: "sg_4", sceneDirective: `Two-shot confrontational moment inside ${ser.title}`, cameraMotion: "pan_right" },
+        { narration: "Every second counted with only one realistic shot remaining.", visualMode: "ai_scene", shotScale: "object_macro", shotGroupId: "sg_5", sceneDirective: `Macro detail close-up of the key object or symbol in ${ser.title}`, cameraMotion: "handheld_shake" },
+        { narration: endingMode === "finale" ? "So tell us—did you see that ending coming?" : "Would you take the risk or turn back now?", visualMode: endingMode === "finale" ? "polaroid_outro" : "choice_split", shotGroupId: "sg_outro", sceneDirective: `Closing beat for ${ser.title}`, cameraMotion: "static" },
+      ];
       const rawBeats = Array.isArray(gen.beats) && gen.beats.length >= 3 ? gen.beats : fallbackRawBeats;
-      const cleanBeats = normalizeServerlessBeats(rawBeats, ser, acc, endingMode);
+      const cleanBeats = enforceVarietyAndPacing(normalizeServerlessBeats(rawBeats, ser, acc, endingMode), ser);
       const epId = ser.activeDraft?.episodeId || `ep_${ser.id}_ep${nextNum}`;
       const epTitle = String(gen.title || `${ser.title} · Part ${nextNum}`).slice(0, 64);
       const manifest = compileManifestFromBeats(epId, epTitle, cleanBeats, ser.cast || {}, {
@@ -1815,7 +2027,7 @@ export default async function handler(req, res) {
         worldStyleBible: ser.worldStyleBible || undefined,
         logline: String(gen.logline || ser.premise || "").slice(0, 220),
         recapLine: String(gen.recapLine || ""),
-        coverHeadline: String(gen.coverHeadline || ser.title || "CASE FILE").toUpperCase().slice(0, 26),
+        coverHeadline: String(gen.coverHeadline || ser.title || "STORY").toUpperCase().slice(0, 26),
         hookHeadline: String(gen.hookHeadline || cleanBeats[0]?.highlightWords?.join(" ") || "WATCH CLOSELY").toUpperCase().slice(0, 48),
         endingMode,
         version: Number(ser.activeDraft?.version || 0) + 1,
@@ -2626,8 +2838,8 @@ export default async function handler(req, res) {
           voice: b.voice || "andrew",
           sfxTrigger: b.sfxTrigger || "shutter",
           roomTone: b.roomTone || "subway_hum",
-          hudLeft: b.hudLeft || "CASE FILE",
-          hudRight: b.hudRight || "LIVE",
+      hudLeft: b.hudLeft ? String(b.hudLeft) : "",
+      hudRight: b.hudRight ? String(b.hudRight) : "",
           actors: Array.isArray(b.actors) ? b.actors : [],
           telemetryPin: b.telemetryPin || null,
           evidenceCard: b.evidenceCard || null,
@@ -2744,20 +2956,21 @@ export default async function handler(req, res) {
       return sendJson(res, 200, j);
     }
 
-    // ── SHARED ICONOGRAPHY & GEMINI IMAGE HELPERS ──
+    // ── SHARED ICONOGRAPHY & MULTI-PROVIDER IMAGE HELPERS ──
     function formatCastVisualAnchor(c, extraTraits = []) {
       if (!c) return "";
       const traits = [];
+      if (c.visualPrompt) traits.push(c.visualPrompt);
       if (c.physicalTraits) traits.push(c.physicalTraits);
       if (c.signatureAttire) traits.push(`wearing ${c.signatureAttire}`);
       if (Array.isArray(c.iconicMarkers) && c.iconicMarkers.length > 0) {
-        traits.push(`iconic markers: ${c.iconicMarkers.join(", ")}`);
+        traits.push(`distinguishing details: ${c.iconicMarkers.join(", ")}`);
       }
       const customNote = String(c.customPrompt || c.customPromptNotes || "").trim();
-      if (customNote) traits.push(customNote);
+      if (customNote && !traits.includes(customNote)) traits.push(customNote);
       const core = traits.length > 0 ? traits.join("; ") : c.baseAppearance || c.role || "lead character";
       const combinedExtras = Array.from(new Set([...(c.activeVisualTraits || []), ...(extraTraits || [])]));
-      return `${c.name}: ${core}${combinedExtras.length ? ` (scene traits: ${combinedExtras.join(", ")})` : ""}`;
+      return `${c.name}: ${core}${combinedExtras.length ? ` (active scene details: ${combinedExtras.join(", ")})` : ""}`;
     }
 
     async function loadRefPart(refInput) {
@@ -2792,61 +3005,28 @@ export default async function handler(req, res) {
       return null;
     }
 
-    async function callGeminiImageGen(promptText, referenceList = []) {
-      if (!keys.GEMINI_API_KEY) throw new Error("GEMINI_KEY_MISSING");
-      let lastErr = "Image generation failed";
+    async function callMultiImageGen(promptText, referenceList = [], opts = {}) {
       const refs = Array.isArray(referenceList) ? referenceList : [referenceList];
-      const parts = [];
+      const refParts = [];
       for (const r of refs.slice(0, 3)) {
         const p = await loadRefPart(r);
-        if (p) parts.push(p);
+        if (p) refParts.push(p);
       }
-      parts.push({ text: promptText });
-      for (const imgModel of GEMINI_IMAGE_MODELS) {
-        for (let attempt = 0; attempt < 2; attempt += 1) {
-          try {
-            const resp = await fetch(
-              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(imgModel)}:generateContent?key=${encodeURIComponent(keys.GEMINI_API_KEY)}`,
-              {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  contents: [{ parts }],
-                  generationConfig: { responseModalities: ["IMAGE"] },
-                }),
-                signal: AbortSignal.timeout(28000),
-              }
-            );
-            if (!resp.ok) {
-              const errBody = await resp.text().catch(() => "");
-              lastErr = `${imgModel}:HTTP_${resp.status}`;
-              LAST_MODEL_FALLBACKS.push(lastErr);
-              // Retry once only if transient 429/503 AND quota isn't hardcoded to 0
-              if ((resp.status === 429 || resp.status === 503) && attempt === 0 && !/limit:\s*0\b/i.test(errBody)) {
-                await new Promise((r) => setTimeout(r, 1400));
-                continue;
-              }
-              break;
-            }
-            const d = await resp.json();
-            const outParts = d?.candidates?.[0]?.content?.parts || [];
-            const imgPart = outParts.find((p) => p?.inlineData?.data);
-            if (!imgPart) {
-              lastErr = `${imgModel}:no_image`;
-              break;
-            }
-            return {
-              buf: Buffer.from(imgPart.inlineData.data, "base64"),
-              mime: imgPart.inlineData.mimeType || "image/png",
-              model: imgModel,
-            };
-          } catch (e) {
-            lastErr = `${imgModel}:${e?.message || "err"}`;
-            break;
-          }
-        }
-      }
-      throw new Error(lastErr);
+      const resImg = await generateRealImage({
+        prompt: promptText,
+        refParts,
+        keys,
+        width: opts.width || 576,
+        height: opts.height || 1024,
+        seed: Number(opts.seed || Date.now() % 100000),
+        aspectRatio: opts.aspectRatio || "9:16",
+        skipGemini: Boolean(opts.skipGemini),
+      });
+      return {
+        buf: resImg.buf,
+        mime: resImg.mime,
+        model: resImg.provider,
+      };
     }
 
     // ── STORY-MOULDED CAST PORTRAIT GENERATION / REFINEMENT / APPROVAL ──
@@ -2888,30 +3068,35 @@ export default async function handler(req, res) {
       }
 
       const bible = ser.worldStyleBible || {};
-      const artDir = bible.artDirection || ser.genreTone || "Cinematic stylized 2D vertical illustration";
+      const styleDesc = VISUAL_STYLE_DESCRIPTORS[ser.visualStyle || "auto"] || "";
+      const artDir = bible.artDirection || styleDesc || ser.genreTone || "Cinematic stylized character illustration";
       const neg = Array.isArray(bible.negativeRules) && bible.negativeRules.length > 0 ? ` Avoid: ${bible.negativeRules.join(", ")}.` : "";
+      const nextRegenSeed = Number(cur.regenCount || 0) + 1 + Math.floor(Math.random() * 900);
+      nextChar.regenCount = nextRegenSeed;
       const promptText =
         op === "refine"
-          ? `Edit and refine this character reference portrait while preserving identity & cultural iconography. Style: ${artDir}. Refinement instruction: ${body.instruction || nextChar.customPrompt || "Improve lighting and expression"}. Character: ${formatCastVisualAnchor(nextChar)}. ZERO embedded text or labels.${neg}`
-          : `Vertical 9:16 stylized character portrait sheet, centered framing, story-authentic atmosphere behind, ZERO embedded text or labels. Art Direction: ${artDir}. ${formatCastVisualAnchor(nextChar)}.${neg}`;
+          ? `Character portrait sheet (vertical 3:4 framing), preserving identity while applying: ${body.instruction || nextChar.customPrompt || "improved lighting and detail"}. Style: ${artDir}. ${formatCastVisualAnchor(nextChar)}. No text, no watermark.${neg}`
+          : `Character portrait sheet, centered hero framing, story-authentic atmosphere behind, no text or labels. Art Direction: ${artDir}. ${formatCastVisualAnchor(nextChar)}.${neg}`;
 
       const refInputs = op === "refine" ? [body.referenceDataUrl || nextChar.referenceImageUrl || ""] : [];
-      const nextRegenSeed = Number(cur.regenCount || 0) + 1;
-      nextChar.regenCount = nextRegenSeed;
       let out;
       try {
-        out = await callGeminiImageGen(promptText, refInputs);
+        out = await callMultiImageGen(promptText, refInputs, {
+          width: 768,
+          height: 1024,
+          aspectRatio: "3:4",
+          seed: nextRegenSeed,
+        });
       } catch (imgErr) {
-        LAST_MODEL_FALLBACKS.push(`cast_art_fallback:${imgErr?.message || "429"}`);
-        const svgOut = buildCharacterPortraitSvgBuffer(
-          nextChar,
-          Object.keys(ser.cast).indexOf(castId) + nextRegenSeed,
-          bible
+        return sendError(
+          res,
+          502,
+          imgErr?.code || "IMAGE_GENERATION_FAILED",
+          imgErr?.message || "Could not generate real character portrait image right now."
         );
-        out = { ...svgOut, model: "Story Art Vectors (Gemini 429 fallback)" };
       }
 
-      const ext = out.mime.includes("svg") ? "svg" : out.mime.includes("jpeg") ? "jpg" : "png";
+      const ext = out.mime.includes("webp") ? "webp" : out.mime.includes("jpeg") ? "jpg" : "png";
       const url = await uploadMediaObject(`cast/${ser.id}_${castId}_${Date.now()}_${nextRegenSeed}.${ext}`, out.buf, out.mime);
       nextChar.referenceImageUrl = url;
       nextChar.approvalStatus = "pending";
@@ -2992,8 +3177,9 @@ export default async function handler(req, res) {
         const refs = fallbackCids.map((cid) => clientRefMap[cid] || castMap[cid]?.referenceImageUrl || "").filter(Boolean);
         const envText = b.worldBackdrop || envFallback || "story-authentic setting";
         const directive = b.sceneDirective || b.scenePrompt || b.narration;
+        const scaleCue = b.shotScale ? ` Camera Framing: ${String(b.shotScale).replace(/_/g, " ")}.` : "";
         groupMap.set(sg, {
-          prompt: `Vertical 9:16 story keyframe, ZERO embedded text or captions, leave clean dark uncluttered space in bottom 22% for subtitles. Art Direction: ${artDir}.${paletteLine} Environment: ${envText}. Scene Directive: ${directive}. Characters matching attached reference portraits: ${castDescs || "focused story scene"}. Mood: ${b.moodGrade || "noir_cyan"}.${negLine}`,
+          prompt: `Vertical 9:16 story keyframe, ZERO embedded text or captions, leave clean dark uncluttered space in bottom 22% for subtitles.${scaleCue} Art Direction: ${artDir}.${paletteLine} Environment: ${envText}. Scene Directive: ${directive}. Characters: ${castDescs || "focused story scene"}. Mood: ${b.moodGrade || "noir_cyan"}.${negLine}`,
           refs,
           directive,
           backdrop: envText,
@@ -3007,49 +3193,47 @@ export default async function handler(req, res) {
       const entries = Array.from(groupMap.entries());
       const urlByGroup = new Map();
       const inlineImages = {};
-      let usedModel = GEMINI_IMAGE_MODELS[0];
-      let geminiQuotaExhausted = !keys.GEMINI_API_KEY;
-      let fallbackCount = 0;
+      let usedModel = "";
+      let skipGeminiForBatch = !keys.GEMINI_API_KEY;
+      const errors = [];
 
-      // Paced sequential Gemini calls when quota is available; seamless Story Art Vectors when 429/0-RPM hits
       for (let i = 0; i < entries.length; i += 1) {
         const [sg, info] = entries[i];
-        let out = null;
-        if (!geminiQuotaExhausted) {
-          try {
-            out = await callGeminiImageGen(info.prompt, info.refs);
-            usedModel = out.model;
-            if (i < entries.length - 1) await new Promise((r) => setTimeout(r, 250));
-          } catch (imgErr) {
-            const msg = String(imgErr?.message || "");
-            LAST_MODEL_FALLBACKS.push(`${sg}:${msg}`);
-            if (/HTTP_429|limit:\s*0|GEMINI_KEY_MISSING/i.test(msg)) {
-              geminiQuotaExhausted = true;
-            }
-          }
-        }
-        if (!out) {
-          const svgOut = buildStorySceneSvgBuffer({
-            directive: info.directive,
-            backdrop: info.backdrop,
-            moodGrade: info.moodGrade,
-            bible,
-            presentCast: info.presentCast,
-            shotIndex: info.shotIndex,
-            framing: info.framing,
+        try {
+          const out = await callMultiImageGen(info.prompt, info.refs, {
+            width: 576,
+            height: 1024,
+            aspectRatio: "9:16",
+            seed: Date.now() % 100000 + i * 37,
+            skipGemini: skipGeminiForBatch,
           });
-          out = { ...svgOut, model: geminiQuotaExhausted ? "Story Art Vectors (Gemini 429 fallback)" : usedModel };
-          fallbackCount += 1;
           usedModel = out.model;
+          if (!out.model.includes("Gemini") && !out.model.includes("Imagen")) {
+            skipGeminiForBatch = true;
+          }
+          const ext = out.mime.includes("webp") ? "webp" : out.mime.includes("jpeg") ? "jpg" : "png";
+          const url = await uploadMediaObject(
+            `scenes/${ser.id}_ep${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`,
+            out.buf,
+            out.mime
+          );
+          if (!hasR2Config()) inlineImages[url] = `data:${out.mime};base64,${out.buf.toString("base64")}`;
+          urlByGroup.set(sg, url);
+          if (i < entries.length - 1) await new Promise((r) => setTimeout(r, 250));
+        } catch (imgErr) {
+          const msg = String(imgErr?.message || "Image generation failed");
+          LAST_MODEL_FALLBACKS.push(`${sg}:${msg}`);
+          errors.push(`${sg}: ${msg}`);
         }
-        const ext = out.mime.includes("svg") ? "svg" : out.mime.includes("jpeg") ? "jpg" : "png";
-        const url = await uploadMediaObject(
-          `scenes/${ser.id}_ep${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`,
-          out.buf,
-          out.mime
+      }
+
+      if (urlByGroup.size === 0 && entries.length > 0) {
+        return sendError(
+          res,
+          502,
+          "IMAGE_GENERATION_FAILED",
+          errors[0] || "Could not generate real scene images right now. Retry or add HF_TOKEN in Settings."
         );
-        if (!hasR2Config()) inlineImages[url] = `data:${out.mime};base64,${out.buf.toString("base64")}`;
-        urlByGroup.set(sg, url);
       }
 
       for (let i = 0; i < beats.length; i += 1) {
@@ -3066,10 +3250,42 @@ export default async function handler(req, res) {
         vault: await loadVault(seriesId),
         generatedCount: urlByGroup.size,
         shotGroups: entries.length,
-        fallbackCount,
+        partialErrors: errors.length > 0 ? errors : undefined,
         inlineImages: Object.keys(inlineImages).length > 0 ? inlineImages : undefined,
         provider: usedModel,
       });
+    }
+
+    // ── OPTIONAL I2V MOTION ANIMATION (FAL_KEY) ──
+    const animBeatMatch = pathname.match(/^\/accounts\/([^/]+)\/series\/([^/]+)\/beats\/([^/]+)\/animate$/);
+    if (method === "POST" && animBeatMatch) {
+      const accountId = decodeURIComponent(animBeatMatch[1]);
+      const seriesId = decodeURIComponent(animBeatMatch[2]);
+      const beatId = decodeURIComponent(animBeatMatch[3]);
+      const body = await readJsonBody(req).catch(() => ({}));
+      const v = await loadVault(seriesId);
+      const { ser } = await ensureSeriesFromContext(v, accountId, seriesId, body.seriesContext);
+      if (!ser || !ser.activeDraft) return sendError(res, 404, "NOT_FOUND", `Series not found: ${seriesId}`);
+      const beat = (ser.activeDraft.beats || []).find((b) => b.id === beatId);
+      if (!beat) return sendError(res, 404, "NOT_FOUND", `Beat not found: ${beatId}`);
+      const srcImg = body.imageUrl || beat.sceneAssetUrl || "";
+      if (!srcImg) return sendError(res, 400, "NO_SCENE_IMAGE", "Generate the scene image first before animating it to video.");
+      try {
+        const resVid = await generateI2VClip({
+          imageUrlOrDataUri: srcImg,
+          motionPrompt: body.motionPrompt || beat.sceneDirective || beat.narration,
+          keys,
+        });
+        beat.clipVideoUrl = resVid.videoUrl;
+        beat.visualMode = "video_clip";
+        ser.activeDraft.manifest = compileManifestFromBeats(ser.activeDraft.episodeId, ser.activeDraft.title, ser.activeDraft.beats, ser.cast || {}, ser.activeDraft.manifest);
+        ser.activeDraft.version = Number(ser.activeDraft.version || 1) + 1;
+        v.vaultRevision = Number(v.vaultRevision || 1) + 1;
+        await persistVault(v);
+        return sendJson(res, 200, { ok: true, vault: await loadVault(seriesId), videoUrl: resVid.videoUrl, provider: resVid.provider });
+      } catch (vidErr) {
+        return sendError(res, vidErr?.code === "I2V_KEY_MISSING" ? 400 : 502, vidErr?.code || "I2V_FAILED", vidErr?.message || "Video animation failed");
+      }
     }
 
     // ── ICONOGRAPHY-AWARE CHARACTER CUSTOMIZER & IMAGE-EDIT REFINEMENT ──
@@ -3111,16 +3327,18 @@ export default async function handler(req, res) {
       let inlineImage = null;
       let usedModel = "";
       if (action === "regenerate" || action === "refine") {
-        if (!keys.GEMINI_API_KEY) {
-          return sendError(res, 400, "GEMINI_KEY_MISSING", "Add your Gemini API key in API Keys to generate or refine AI character sheets.");
-        }
-        const artDir = ser.worldStyleBible?.artDirection || ser.genreTone || "Stylized 2D graphic novel illustration";
+        const artDir = ser.worldStyleBible?.artDirection || VISUAL_STYLE_DESCRIPTORS[ser.visualStyle || "auto"] || ser.genreTone || "Stylized illustration";
         const neg = (ser.worldStyleBible?.negativeRules || []).join(", ");
         const tweak = String(body.tweakInstruction || "").trim();
         const promptText = action === "refine" && (body.referenceDataUrl || tweak)
-          ? `Edit and refine this character reference portrait while preserving their exact identity and story iconography. Style: ${artDir}. Requested refinement: ${tweak || "Improve framing and visual polish"}. Character details: ${formatCastVisualAnchor(nextChar)}. Clean vertical portrait composition, zero text or labels.${neg ? ` Avoid: ${neg}.` : ""}`
-          : `Vertical stylized character reference sheet portrait, waist-up centered hero framing, clean story-authentic atmosphere behind, ZERO text or typography. Art Direction: ${artDir}. ${formatCastVisualAnchor(nextChar)}.${tweak ? ` Extra direction: ${tweak}.` : ""}${neg ? ` Avoid: ${neg}.` : ""}`;
-        const out = await callGeminiImageGen(promptText, action === "refine" ? body.referenceDataUrl || "" : "");
+          ? `Edit and refine this character reference portrait keeping exact identity. Style: ${artDir}. Refinement: ${tweak || "Improve framing and visual polish"}. Character details: ${formatCastVisualAnchor(nextChar)}. Clean vertical portrait, zero text or labels.${neg ? ` Avoid: ${neg}.` : ""}`
+          : `Vertical character reference sheet portrait, centered hero framing, story-authentic atmosphere behind, ZERO text or typography. Art Direction: ${artDir}. ${formatCastVisualAnchor(nextChar)}.${tweak ? ` Extra direction: ${tweak}.` : ""}${neg ? ` Avoid: ${neg}.` : ""}`;
+        const out = await callMultiImageGen(promptText, action === "refine" ? body.referenceDataUrl || "" : "", {
+          width: 768,
+          height: 1024,
+          aspectRatio: "3:4",
+          seed: Number(nextChar.regenCount || 0) + Math.floor(Math.random() * 900) + 1,
+        });
         usedModel = out.model;
         const ext = out.mime.includes("jpeg") ? "jpg" : "png";
         const url = await uploadMediaObject(`cast/${ser.id}_${castId}_${crypto.randomBytes(2).toString("hex")}.${ext}`, out.buf, out.mime);
@@ -3212,7 +3430,7 @@ export default async function handler(req, res) {
         if (shouldGenChar && (c.physicalTraits || c.signatureAttire || c.baseAppearance || c.name)) {
           try {
             const pPrompt = `Vertical stylized character reference portrait, clean story-authentic atmosphere behind, ZERO text or labels. Art Direction: ${artDirection}. ${formatCastVisualAnchor(c)}.${negativeLine}`;
-            const pOut = await callGeminiImageGen(pPrompt);
+            const pOut = await callMultiImageGen(pPrompt, [], { width: 768, height: 1024, aspectRatio: "3:4", seed: Date.now() % 100000 });
             usedModel = pOut.model;
             const ext = pOut.mime.includes("jpeg") ? "jpg" : "png";
             const url = await uploadMediaObject(`cast/${ser.id}_${cid}_${crypto.randomBytes(2).toString("hex")}.${ext}`, pOut.buf, pOut.mime);
@@ -3230,7 +3448,7 @@ export default async function handler(req, res) {
         const results = await Promise.allSettled(
           chunk.map(async ([sg, info]) => {
             if (info.existingUrl && !body.forceRegenerate) return [sg, info.existingUrl];
-            const out = await callGeminiImageGen(info.prompt);
+            const out = await callMultiImageGen(info.prompt, [], { width: 576, height: 1024, aspectRatio: "9:16", seed: Date.now() % 100000 });
             usedModel = out.model;
             const ext = out.mime.includes("jpeg") ? "jpg" : "png";
             const url = await uploadMediaObject(`scenes/${ser.id}_${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`, out.buf, out.mime);
