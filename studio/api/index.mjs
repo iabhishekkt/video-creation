@@ -119,8 +119,10 @@ function buildShotVisualFields(b) {
     documentData: b.documentData || undefined,
     mediaPlayerData: b.mediaPlayerData || undefined,
     polaroidData: b.polaroidData || undefined,
-    hudUpdates: (b.hudMutations || b.hudUpdates) && typeof (b.hudMutations || b.hudUpdates) === "object" ? (b.hudMutations || b.hudUpdates) : undefined,
-    overlayData: b.overlayData && typeof b.overlayData === "object" ? b.overlayData : undefined,
+    sceneProviderBadge: b.sceneProviderBadge || undefined,
+    scenePromptUsed: b.scenePromptUsed || undefined,
+    sceneError: b.sceneError || undefined,
+    sceneImageHash: b.sceneImageHash || undefined,
   };
 }
 
@@ -255,6 +257,8 @@ function getEffectiveKeys(req) {
   const openaiKey = String(h["x-openai-api-key"] || cookieKeys.OPENAI_API_KEY || process.env.OPENAI_API_KEY || "").trim();
   const hfToken = String(h["x-hf-token"] || cookieKeys.HF_TOKEN || process.env.HF_TOKEN || "").trim();
   const falKey = String(h["x-fal-key"] || cookieKeys.FAL_KEY || process.env.FAL_KEY || "").trim();
+  const cfAccountId = String(h["x-cf-account-id"] || cookieKeys.CF_ACCOUNT_ID || process.env.CF_ACCOUNT_ID || "").trim();
+  const cfApiToken = String(h["x-cf-api-token"] || cookieKeys.CF_API_TOKEN || process.env.CF_API_TOKEN || "").trim();
   return {
     GEMINI_API_KEY: geminiKey,
     GROQ_API_KEY: groqKey,
@@ -262,6 +266,8 @@ function getEffectiveKeys(req) {
     OPENAI_API_KEY: openaiKey,
     HF_TOKEN: hfToken,
     FAL_KEY: falKey,
+    CF_ACCOUNT_ID: cfAccountId,
+    CF_API_TOKEN: cfApiToken,
     GEMINI_DIRECTOR_MODEL: String(cookieKeys.GEMINI_DIRECTOR_MODEL || process.env.GEMINI_DIRECTOR_MODEL || "gemini-3-flash-preview").trim(),
     GEMINI_VISION_MODEL: String(cookieKeys.GEMINI_VISION_MODEL || process.env.GEMINI_VISION_MODEL || "gemini-3-flash-preview").trim(),
     RINOSHEK_DRIVE_FOLDER_ID: String(cookieKeys.RINOSHEK_DRIVE_FOLDER_ID || DEFAULT_DRIVE_FOLDER_ID).trim(),
@@ -915,15 +921,43 @@ function enforceVarietyAndPacing(beats, ser) {
   let prevScale = "";
   let cutawayCount = beats.filter((b) => CUTAWAY_MODES.has(b.visualMode)).length;
 
-  const updated = beats.map((b, i) => {
-    const copy = { ...b };
-    if (copy.visualMode === "ai_scene") {
-      if (copy.shotScale === prevScale) {
-        const curIdx = SHOT_SCALES.indexOf(copy.shotScale);
-        copy.shotScale = SHOT_SCALES[(curIdx + 1) % SHOT_SCALES.length];
-      }
-      prevScale = copy.shotScale;
-    }
+      // Fix 5: Guarantee distinct sequential SG_N shotGroups & varied shotScales
+      let consecSgCount = 0;
+      let prevSg = "";
+      let sgSeq = 1;
+      const scaleCycle = ["wide_establishing", "medium_action", "closeup_emotion", "over_the_shoulder", "two_shot"];
+      let scIdx = 0;
+      const sgScaleMap = new Map();
+      const updated = beats.map((b, i) => {
+        const copy = { ...b };
+        if (copy.visualMode === "ai_scene") {
+          let sg = String(copy.shotGroupId || "").trim().toUpperCase();
+          if (!sg) sg = `SG_${sgSeq}`;
+          if (sg === prevSg) consecSgCount += 1;
+          else consecSgCount = 1;
+          if (consecSgCount > 2) {
+            sgSeq += 1;
+            sg = `SG_${sgSeq}`;
+            consecSgCount = 1;
+          } else {
+            const numMatch = sg.match(/(\d+)$/);
+            if (numMatch) sgSeq = Math.max(sgSeq, Number(numMatch[1]) + 1);
+          }
+          copy.shotGroupId = sg;
+          prevSg = sg;
+
+          if (!sgScaleMap.has(sg)) {
+            const preferred = copy.shotScale;
+            const lastScale = scIdx > 0 ? scaleCycle[(scIdx - 1) % scaleCycle.length] : "";
+            const chosen = preferred && preferred !== lastScale && SHOT_SCALES.includes(preferred)
+              ? preferred
+              : scaleCycle[scIdx % scaleCycle.length];
+            sgScaleMap.set(sg, chosen);
+            scIdx += 1;
+          }
+          copy.shotScale = sgScaleMap.get(sg);
+          prevScale = copy.shotScale;
+        }
 
     // Inject 2-3 visual pattern-interrupt cutaways for 8+ beat scripts if AI returned pure static scenes
     if (beats.length >= 8 && cutawayCount < 2 && i > 0 && i < beats.length - 1) {
@@ -1116,6 +1150,8 @@ export default async function handler(req, res) {
         keys: {
           GEMINI_API_KEY: { configured: Boolean(keys.GEMINI_API_KEY), maskedPreview: maskSecret(keys.GEMINI_API_KEY), isSecret: true },
           GROQ_API_KEY: { configured: Boolean(keys.GROQ_API_KEY), maskedPreview: maskSecret(keys.GROQ_API_KEY), isSecret: true },
+          CF_ACCOUNT_ID: { configured: Boolean(keys.CF_ACCOUNT_ID), maskedPreview: maskSecret(keys.CF_ACCOUNT_ID), isSecret: false },
+          CF_API_TOKEN: { configured: Boolean(keys.CF_API_TOKEN), maskedPreview: maskSecret(keys.CF_API_TOKEN), isSecret: true },
           HF_TOKEN: { configured: Boolean(keys.HF_TOKEN), maskedPreview: maskSecret(keys.HF_TOKEN), isSecret: true },
           FAL_KEY: { configured: Boolean(keys.FAL_KEY), maskedPreview: maskSecret(keys.FAL_KEY), isSecret: true },
           ELEVENLABS_API_KEY: { configured: Boolean(keys.ELEVENLABS_API_KEY), maskedPreview: maskSecret(keys.ELEVENLABS_API_KEY), isSecret: true },
@@ -1151,6 +1187,8 @@ export default async function handler(req, res) {
         keys: {
           GEMINI_API_KEY: { configured: Boolean(freshKeys.GEMINI_API_KEY), maskedPreview: maskSecret(freshKeys.GEMINI_API_KEY), isSecret: true },
           GROQ_API_KEY: { configured: Boolean(freshKeys.GROQ_API_KEY), maskedPreview: maskSecret(freshKeys.GROQ_API_KEY), isSecret: true },
+          CF_ACCOUNT_ID: { configured: Boolean(freshKeys.CF_ACCOUNT_ID), maskedPreview: maskSecret(freshKeys.CF_ACCOUNT_ID), isSecret: false },
+          CF_API_TOKEN: { configured: Boolean(freshKeys.CF_API_TOKEN), maskedPreview: maskSecret(freshKeys.CF_API_TOKEN), isSecret: true },
           HF_TOKEN: { configured: Boolean(freshKeys.HF_TOKEN), maskedPreview: maskSecret(freshKeys.HF_TOKEN), isSecret: true },
           FAL_KEY: { configured: Boolean(freshKeys.FAL_KEY), maskedPreview: maskSecret(freshKeys.FAL_KEY), isSecret: true },
           ELEVENLABS_API_KEY: { configured: Boolean(freshKeys.ELEVENLABS_API_KEY), maskedPreview: maskSecret(freshKeys.ELEVENLABS_API_KEY), isSecret: true },
@@ -1185,6 +1223,16 @@ export default async function handler(req, res) {
           signal: AbortSignal.timeout(10000),
         });
         return sendJson(res, 200, { ok: r.ok, provider, detail: r.ok ? "Connected · Groq API ready." : `Groq HTTP ${r.status}` });
+      }
+      if (provider === "cloudflare") {
+        const accId = keys.CF_ACCOUNT_ID;
+        const tok = cand || keys.CF_API_TOKEN;
+        if (!accId || !tok) return sendJson(res, 200, { ok: false, provider, detail: "Set both CF_ACCOUNT_ID and CF_API_TOKEN first." });
+        const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accId)}/tokens/verify`, {
+          headers: { Authorization: `Bearer ${tok}` },
+          signal: AbortSignal.timeout(10000),
+        });
+        return sendJson(res, 200, { ok: r.ok, provider, detail: r.ok ? "Connected · Cloudflare Workers AI FLUX ready." : `Cloudflare HTTP ${r.status}` });
       }
       if (provider === "huggingface") {
         const key = cand || keys.HF_TOKEN;
@@ -3005,6 +3053,61 @@ export default async function handler(req, res) {
       return null;
     }
 
+    function resolveBeatPresentCast(b, castMap) {
+      const entries = Object.entries(castMap || {}).filter(([, c]) => c && c.name);
+      const selected = new Set(
+        (Array.isArray(b.presentCastIds) ? b.presentCastIds : []).filter((cid) => castMap?.[cid])
+      );
+      // Fuzzy stem/prefix match against directive + narration (Arjun <-> Arjuna, Krishna <-> Lord Krishna, Zeuxis <-> Zeuxis's)
+      const haystack = `${b.sceneDirective || ""} ${b.scenePrompt || ""} ${b.narration || ""}`.toLowerCase();
+      const hayTokens = haystack.match(/[a-z0-9]+/g) || [];
+      for (const [cid, c] of entries) {
+        if (selected.has(cid)) continue;
+        const nameWords = String(c.name || "").toLowerCase().match(/[a-z0-9]+/g) || [];
+        const coreName = nameWords.filter((w) => !["lord", "lady", "king", "queen", "prince", "det", "dr", "mr", "ms", "the", "saint"].includes(w));
+        const matchWords = coreName.length > 0 ? coreName : nameWords;
+        const matched = matchWords.some((nw) => {
+          if (nw.length < 3) return false;
+          const stem = nw.slice(0, Math.min(5, nw.length));
+          return hayTokens.some((tw) => tw.includes(nw) || nw.includes(tw) && tw.length >= 4 || (stem.length >= 4 && tw.startsWith(stem)));
+        });
+        if (matched) selected.add(cid);
+      }
+      if (selected.size === 0 && b.shotScale !== "object_macro") {
+        if (b.speakerCastId && castMap?.[b.speakerCastId]) {
+          selected.add(b.speakerCastId);
+        } else {
+          const approvedLead = entries.find(([, c]) => c.approvalStatus === "approved" || c.lockedReference);
+          if (approvedLead) selected.add(approvedLead[0]);
+          else if (entries[0]) selected.add(entries[0][0]);
+        }
+      }
+      return Array.from(selected).map((cid) => castMap[cid]).filter(Boolean);
+    }
+
+    function buildCleanScenePrompt(b, presentCast, bible, ser) {
+      const styleRaw = String(bible?.artDirection || VISUAL_STYLE_DESCRIPTORS[ser?.visualStyle || "auto"] || "Cinematic stylized illustration").trim();
+      const artStyleShort = styleRaw.split(/[.;—]/)[0].trim().slice(0, 72);
+      const scaleLabel = String(b.shotScale || "medium_action").replace(/_/g, " ");
+      const directive = String(b.sceneDirective || b.scenePrompt || b.narration || "").replace(/\s+/g, " ").trim().slice(0, 140);
+      const castDescriptions = presentCast
+        .slice(0, 3)
+        .map((c) => {
+          const desc = String(c.customPrompt || c.visualPrompt || c.physicalTraits || c.baseAppearance || c.role || "").replace(/\s+/g, " ").trim().slice(0, 82);
+          return desc ? `${c.name} (${desc})` : c.name;
+        })
+        .join("; ");
+      const envShort = String(b.worldBackdrop || bible?.environmentArchetype || "").split(/[.;]/)[0].trim().slice(0, 60);
+      const parts = [
+        `${artStyleShort}.`,
+        `${scaleLabel} shot: ${directive}.`,
+        castDescriptions ? `Characters visible: ${castDescriptions}.` : "",
+        envShort ? `Setting: ${envShort}.` : "",
+        `Dramatic cinematic lighting, vertical 9:16 composition, no text, no watermark.`,
+      ].filter(Boolean);
+      return parts.join(" ").replace(/\s+/g, " ").trim().slice(0, 420);
+    }
+
     async function callMultiImageGen(promptText, referenceList = [], opts = {}) {
       const refs = Array.isArray(referenceList) ? referenceList : [referenceList];
       const refParts = [];
@@ -3016,16 +3119,19 @@ export default async function handler(req, res) {
         prompt: promptText,
         refParts,
         keys,
-        width: opts.width || 576,
-        height: opts.height || 1024,
-        seed: Number(opts.seed || Date.now() % 100000),
+        width: opts.width || 768,
+        height: opts.height || 1344,
+        seed: Number(opts.seed || Math.floor(Math.random() * 99999999)),
         aspectRatio: opts.aspectRatio || "9:16",
         skipGemini: Boolean(opts.skipGemini),
+        prevHashes: opts.prevHashes || [],
       });
       return {
         buf: resImg.buf,
         mime: resImg.mime,
         model: resImg.provider,
+        badge: resImg.providerBadge || "Pollinations",
+        imageHash: resImg.imageHash || "",
       };
     }
 
@@ -3132,24 +3238,29 @@ export default async function handler(req, res) {
       const beats = draft.beats || [];
       const bible = ser.worldStyleBible || draft.worldStyleBible || {};
       const castMap = ser.cast || {};
-      const targetBeats = beats.filter(
-        (b) =>
-          (b.visualMode || "ai_scene") !== "legacy_2d" &&
-          (b.visualMode || "ai_scene") !== "3d_stage" &&
-          ["ai_scene", "generated_scene"].includes(b.visualMode || "ai_scene") &&
-          (!body.shotGroupId || b.shotGroupId === body.shotGroupId)
-      );
+      const reqShotGroup = body.shotGroupId ? String(body.shotGroupId).trim().toUpperCase() : "";
+      const targetBeats = beats.filter((b) => {
+        const vm = b.visualMode || "ai_scene";
+        if (!["ai_scene", "generated_scene"].includes(vm)) return false;
+        if (!reqShotGroup) return true;
+        return String(b.shotGroupId || "").trim().toUpperCase() === reqShotGroup;
+      });
+
+      const resolvedByBeatId = new Map();
+      for (const b of targetBeats) {
+        resolvedByBeatId.set(b.id, resolveBeatPresentCast(b, castMap));
+      }
 
       const missingCastIds = Array.from(
         new Set(
           targetBeats.flatMap((b) =>
-            (b.presentCastIds || (b.speakerCastId ? [b.speakerCastId] : [])).filter(
-              (cid) => castMap[cid] && castMap[cid].approvalStatus !== "approved" && !castMap[cid].lockedReference
-            )
+            (resolvedByBeatId.get(b.id) || [])
+              .filter((c) => c && c.approvalStatus !== "approved" && !c.lockedReference)
+              .map((c) => c.id)
           )
         )
       );
-      if (missingCastIds.length > 0 && !body.force) {
+      if (missingCastIds.length > 0 && !body.force && !body.forceRegen) {
         return sendError(
           res,
           400,
@@ -3159,97 +3270,127 @@ export default async function handler(req, res) {
         );
       }
 
-      const artDir = bible.artDirection || ser.genreTone || "Cinematic stylized 2D vertical graphic art";
-      const envFallback = bible.environmentArchetype || "";
-      const paletteLine = bible.colorPalette ? ` Palette: ${bible.colorPalette}.` : "";
-      const negLine = Array.isArray(bible.negativeRules) && bible.negativeRules.length > 0 ? ` NEVER INCLUDE: ${bible.negativeRules.join(", ")}.` : "";
-
       const groupMap = new Map();
       const clientRefMap = body.clientRefImages && typeof body.clientRefImages === "object" ? body.clientRefImages : {};
       for (let i = 0; i < targetBeats.length; i += 1) {
         const b = targetBeats[i];
-        const sg = b.shotGroupId || `sg_${i + 1}`;
+        const sg = String(b.shotGroupId || `SG_${i + 1}`).trim().toUpperCase();
         if (groupMap.has(sg)) continue;
-        const cids = (b.presentCastIds || (b.speakerCastId ? [b.speakerCastId] : [])).filter((cid) => castMap[cid]);
-        const fallbackCids = cids.length > 0 ? cids : Object.keys(castMap).filter((cid) => cid !== "subject_01").slice(0, 2);
-        const presentCast = fallbackCids.map((cid) => castMap[cid]).filter(Boolean);
-        const castDescs = presentCast.map((c) => formatCastVisualAnchor(c)).filter(Boolean).join("; ");
-        const refs = fallbackCids.map((cid) => clientRefMap[cid] || castMap[cid]?.referenceImageUrl || "").filter(Boolean);
-        const envText = b.worldBackdrop || envFallback || "story-authentic setting";
-        const directive = b.sceneDirective || b.scenePrompt || b.narration;
-        const scaleCue = b.shotScale ? ` Camera Framing: ${String(b.shotScale).replace(/_/g, " ")}.` : "";
+        const presentCast = resolvedByBeatId.get(b.id) || [];
+        const refs = presentCast.map((c) => clientRefMap[c.id] || c.referenceImageUrl || "").filter(Boolean);
+        const cleanPrompt = buildCleanScenePrompt(b, presentCast, bible, ser);
         groupMap.set(sg, {
-          prompt: `Vertical 9:16 story keyframe, ZERO embedded text or captions, leave clean dark uncluttered space in bottom 22% for subtitles.${scaleCue} Art Direction: ${artDir}.${paletteLine} Environment: ${envText}. Scene Directive: ${directive}. Characters: ${castDescs || "focused story scene"}. Mood: ${b.moodGrade || "noir_cyan"}.${negLine}`,
+          prompt: cleanPrompt,
           refs,
-          directive,
-          backdrop: envText,
-          moodGrade: b.moodGrade || "mythic_gold",
-          framing: b.framing || "medium",
-          presentCast,
-          shotIndex: i,
+          shotIndex: Number(body.shotIndex ?? i),
+          presentCastIds: presentCast.map((c) => c.id),
         });
       }
 
+      const existingHashes = Array.isArray(body.prevHashes) ? body.prevHashes.filter(Boolean) : [];
+      for (const b of beats) {
+        const sg = String(b.shotGroupId || "").trim().toUpperCase();
+        if (sg && sg !== reqShotGroup && b.sceneImageHash) existingHashes.push(b.sceneImageHash);
+      }
+
       const entries = Array.from(groupMap.entries());
-      const urlByGroup = new Map();
+      const resultByGroup = new Map();
       const inlineImages = {};
       let usedModel = "";
+      let usedBadge = "";
       let skipGeminiForBatch = !keys.GEMINI_API_KEY;
       const errors = [];
 
       for (let i = 0; i < entries.length; i += 1) {
         const [sg, info] = entries[i];
+        const uniqueSeed = Math.floor(Math.random() * 99999999) + info.shotIndex + i * 101;
         try {
           const out = await callMultiImageGen(info.prompt, info.refs, {
-            width: 576,
-            height: 1024,
+            width: 768,
+            height: 1344,
             aspectRatio: "9:16",
-            seed: Date.now() % 100000 + i * 37,
+            seed: uniqueSeed,
             skipGemini: skipGeminiForBatch,
+            prevHashes: existingHashes,
           });
           usedModel = out.model;
+          usedBadge = out.badge || "Pollinations";
           if (!out.model.includes("Gemini") && !out.model.includes("Imagen")) {
             skipGeminiForBatch = true;
           }
+          if (out.imageHash) existingHashes.push(out.imageHash);
           const ext = out.mime.includes("webp") ? "webp" : out.mime.includes("jpeg") ? "jpg" : "png";
           const url = await uploadMediaObject(
-            `scenes/${ser.id}_ep${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(2).toString("hex")}.${ext}`,
+            `scenes/${ser.id}_ep${draft.episodeNumber || 1}_${sg}_${crypto.randomBytes(3).toString("hex")}.${ext}`,
             out.buf,
             out.mime
           );
           if (!hasR2Config()) inlineImages[url] = `data:${out.mime};base64,${out.buf.toString("base64")}`;
-          urlByGroup.set(sg, url);
-          if (i < entries.length - 1) await new Promise((r) => setTimeout(r, 250));
+          resultByGroup.set(sg, {
+            url,
+            badge: usedBadge,
+            promptUsed: info.prompt,
+            imageHash: out.imageHash || "",
+            presentCastIds: info.presentCastIds,
+          });
+          if (i < entries.length - 1) await new Promise((r) => setTimeout(r, 350));
         } catch (imgErr) {
           const msg = String(imgErr?.message || "Image generation failed");
           LAST_MODEL_FALLBACKS.push(`${sg}:${msg}`);
           errors.push(`${sg}: ${msg}`);
+          // Mark ONLY beats in this failed shot group with sceneError — NEVER overwrite sceneAssetUrl!
+          for (const b of beats) {
+            if (String(b.shotGroupId || "").trim().toUpperCase() === sg) {
+              b.sceneError = msg.slice(0, 180);
+              b.scenePromptUsed = info.prompt;
+            }
+          }
         }
       }
 
-      if (urlByGroup.size === 0 && entries.length > 0) {
+      if (resultByGroup.size === 0 && entries.length > 0) {
+        v.vaultRevision = Number(v.vaultRevision || 1) + 1;
+        await persistVault(v);
         return sendError(
           res,
           502,
           "IMAGE_GENERATION_FAILED",
-          errors[0] || "Could not generate real scene images right now. Retry or add HF_TOKEN in Settings."
+          errors[0] || "Could not generate real scene images right now. Retry or add free CF_API_TOKEN / HF_TOKEN in Settings."
         );
       }
 
+      // STRICT GUARD: ONLY update beats whose shotGroupId explicitly succeeded in this request!
       for (let i = 0; i < beats.length; i += 1) {
-        const sg = beats[i].shotGroupId || `sg_${i + 1}`;
-        if (urlByGroup.has(sg)) beats[i].sceneAssetUrl = urlByGroup.get(sg);
+        const sg = String(beats[i].shotGroupId || "").trim().toUpperCase();
+        if (reqShotGroup && sg !== reqShotGroup) continue;
+        const shotRes = resultByGroup.get(sg);
+        if (shotRes) {
+          beats[i].sceneAssetUrl = shotRes.url;
+          beats[i].sceneProviderBadge = shotRes.badge;
+          beats[i].scenePromptUsed = shotRes.promptUsed;
+          beats[i].sceneImageHash = shotRes.imageHash;
+          beats[i].sceneError = "";
+          if (shotRes.presentCastIds?.length && (!beats[i].presentCastIds || beats[i].presentCastIds.length === 0)) {
+            beats[i].presentCastIds = shotRes.presentCastIds;
+          }
+        }
       }
       draft.manifest = compileManifestFromBeats(draft.episodeId, draft.title, beats, ser.cast || {}, draft.manifest);
       draft.version = Number(draft.version || 1) + 1;
       v.vaultRevision = Number(v.vaultRevision || 1) + 1;
       await persistVault(v);
 
+      const singleRes = reqShotGroup ? resultByGroup.get(reqShotGroup) : Array.from(resultByGroup.values())[0];
       return sendJson(res, 200, {
         ok: true,
         vault: await loadVault(seriesId),
-        generatedCount: urlByGroup.size,
+        generatedCount: resultByGroup.size,
         shotGroups: entries.length,
+        shotGroupId: reqShotGroup || undefined,
+        sceneAssetUrl: singleRes?.url,
+        sceneProviderBadge: singleRes?.badge || usedBadge,
+        scenePromptUsed: singleRes?.promptUsed,
+        sceneImageHash: singleRes?.imageHash,
         partialErrors: errors.length > 0 ? errors : undefined,
         inlineImages: Object.keys(inlineImages).length > 0 ? inlineImages : undefined,
         provider: usedModel,

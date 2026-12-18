@@ -113,6 +113,12 @@ async function jsonReq<T>(url: string, init?: RequestInit): Promise<T> {
   if (sessionKeys.FAL_KEY && !headers.has("X-Fal-Key")) {
     headers.set("X-Fal-Key", sessionKeys.FAL_KEY);
   }
+  if (sessionKeys.CF_ACCOUNT_ID && !headers.has("X-Cf-Account-Id")) {
+    headers.set("X-Cf-Account-Id", sessionKeys.CF_ACCOUNT_ID);
+  }
+  if (sessionKeys.CF_API_TOKEN && !headers.has("X-Cf-Api-Token")) {
+    headers.set("X-Cf-Api-Token", sessionKeys.CF_API_TOKEN);
+  }
   try {
     res = await fetch(resolveApiUrl(url), { credentials: "include", ...init, headers });
   } catch (err) {
@@ -462,6 +468,9 @@ export const api = {
     body?: {
       shotGroupId?: string;
       force?: boolean;
+      forceRegen?: boolean;
+      shotIndex?: number;
+      prevHashes?: string[];
       clientRefImages?: Record<string, string>;
       seriesContext?: unknown;
     }
@@ -471,6 +480,11 @@ export const api = {
       vault: VaultState;
       generatedCount: number;
       shotGroups: number;
+      shotGroupId?: string;
+      sceneAssetUrl?: string;
+      sceneProviderBadge?: string;
+      scenePromptUsed?: string;
+      sceneImageHash?: string;
       inlineImages?: Record<string, string>;
       partialErrors?: string[];
       provider: string;
@@ -679,7 +693,7 @@ export const api = {
       body: JSON.stringify({ updates, clearKeys }),
     }),
 
-  testSettingsKey: (provider: "gemini" | "groq" | "huggingface" | "fal" | "elevenlabs" | "openai", apiKey = "") =>
+  testSettingsKey: (provider: "gemini" | "groq" | "huggingface" | "cloudflare" | "fal" | "elevenlabs" | "openai", apiKey = "") =>
     jsonReq<{ ok: boolean; provider: string; detail: string }>("/api/settings/test-key", {
       method: "POST",
       headers: { "Content-Type": "application/json" },

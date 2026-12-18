@@ -94,6 +94,10 @@ export type BeatSpec = {
   documentData?: DocumentDataSpec | null;
   mediaPlayerData?: MediaPlayerDataSpec | null;
   polaroidData?: PolaroidDataSpec | null;
+  sceneProviderBadge?: string;
+  scenePromptUsed?: string;
+  sceneError?: string;
+  sceneImageHash?: string;
 };
 
 export type EndingMode = "cliffhanger" | "twist" | "finale";

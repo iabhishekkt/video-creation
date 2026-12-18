@@ -9,8 +9,10 @@ from __future__ import annotations
 import asyncio
 import base64
 import copy
+import hashlib
 import json
 import os
+import random
 import re
 import shutil
 import time
@@ -270,6 +272,9 @@ class CastApproveReq(BaseModel):
 class GenerateScenesReq(BaseModel):
     shotGroupId: Optional[str] = None
     force: bool = False
+    forceRegen: bool = False
+    shotIndex: int = 0
+    prevHashes: List[str] = []
 
 
 class MarkPostedReq(BaseModel):
@@ -322,6 +327,8 @@ class TestKeyReq(BaseModel):
 MANAGED_ENV_KEYS = (
     "GEMINI_API_KEY",
     "GROQ_API_KEY",
+    "CF_ACCOUNT_ID",
+    "CF_API_TOKEN",
     "HF_TOKEN",
     "FAL_KEY",
     "ELEVENLABS_API_KEY",
@@ -332,7 +339,7 @@ MANAGED_ENV_KEYS = (
     "RINOSHEK_DRIVE_FOLDER_ID",
     "AUTH_REQUIRED",
 )
-SECRET_ENV_KEYS = {"GEMINI_API_KEY", "GROQ_API_KEY", "HF_TOKEN", "FAL_KEY", "ELEVENLABS_API_KEY", "OPENAI_API_KEY"}
+SECRET_ENV_KEYS = {"GEMINI_API_KEY", "GROQ_API_KEY", "CF_API_TOKEN", "HF_TOKEN", "FAL_KEY", "ELEVENLABS_API_KEY", "OPENAI_API_KEY"}
 
 
 def _mask_secret(val: str) -> str:
@@ -436,6 +443,7 @@ def api_test_settings_key(req: TestKeyReq):
     key_map = {
         "gemini": "GEMINI_API_KEY",
         "groq": "GROQ_API_KEY",
+        "cloudflare": "CF_API_TOKEN",
         "huggingface": "HF_TOKEN",
         "fal": "FAL_KEY",
         "elevenlabs": "ELEVENLABS_API_KEY",
@@ -469,6 +477,18 @@ def api_test_settings_key(req: TestKeyReq):
             if resp.status_code == 200:
                 return {"ok": True, "provider": provider, "detail": "Connected to Groq API & Whisper alignment."}
             return {"ok": False, "provider": provider, "detail": f"Groq rejected key (HTTP {resp.status_code})."}
+        if provider == "cloudflare":
+            cf_acc = load_env().get("CF_ACCOUNT_ID", "").strip()
+            if not cf_acc:
+                return {"ok": False, "provider": provider, "detail": "Set CF_ACCOUNT_ID first before testing CF_API_TOKEN."}
+            resp = requests.get(
+                f"https://api.cloudflare.com/client/v4/accounts/{cf_acc}/tokens/verify",
+                headers={"Authorization": f"Bearer {candidate}"},
+                timeout=10,
+            )
+            if resp.status_code == 200:
+                return {"ok": True, "provider": provider, "detail": "Connected to Cloudflare Workers AI FLUX."}
+            return {"ok": False, "provider": provider, "detail": f"Cloudflare rejected token (HTTP {resp.status_code})."}
         if provider == "huggingface":
             resp = requests.get(
                 "https://huggingface.co/api/whoami-v2",
@@ -901,12 +921,13 @@ def _load_asset_as_inline_part(url_or_data: str) -> Optional[Dict[str, Any]]:
 def _multi_image_gen(
     prompt_text: str,
     ref_urls_or_data: Optional[List[str]] = None,
-    width: int = 576,
-    height: int = 1024,
+    width: int = 768,
+    height: int = 1344,
     aspect_ratio: str = "9:16",
     seed: int = 1,
     skip_gemini: bool = False,
-) -> tuple[bytes, str, str]:
+    prev_hashes: Optional[List[str]] = None,
+) -> tuple[bytes, str, str, str, str]:
     env = load_env()
     ref_parts: List[Dict[str, Any]] = []
     for ref in (ref_urls_or_data or [])[:3]:
@@ -925,9 +946,19 @@ def _multi_image_gen(
             seed=seed,
             aspect_ratio=aspect_ratio,
             skip_gemini=skip_gemini,
+            prev_hashes=prev_hashes,
         )
         ext = "webp" if "webp" in mime else ("jpg" if "jpeg" in mime else "png")
-        return raw, ext, used_model
+        low = (used_model or "").lower()
+        badge = (
+            "FLUX-CF" if ("cloudflare" in low or "flux-cf" in low)
+            else "FLUX-HF" if ("huggingface" in low or "flux-hf" in low)
+            else "Gemini" if ("gemini" in low or "imagen" in low)
+            else "FLUX-Fal" if "fal" in low
+            else "Pollinations"
+        )
+        digest = hashlib.sha256(raw).hexdigest()[:24]
+        return raw, ext, used_model, badge, digest
     except Exception as exc:
         raise HTTPException(
             status_code=502,
@@ -1094,6 +1125,71 @@ def api_approve_cast(account_id: str, series_id: str, cast_id: str, req: CastApp
     return {"ok": True, "vault": vault, "character": cast_map[cast_id]}
 
 
+def _resolve_beat_present_cast(b: Dict[str, Any], cast_map: Dict[str, Any]) -> List[str]:
+    selected: List[str] = [
+        str(cid) for cid in (b.get("presentCastIds") or []) if str(cid) in cast_map
+    ]
+    seen = set(selected)
+    haystack = f"{b.get('sceneDirective') or ''} {b.get('scenePrompt') or ''} {b.get('narration') or ''}".lower()
+    hay_tokens = re.findall(r"[a-z0-9]+", haystack)
+    stop = {"lord", "lady", "king", "queen", "prince", "det", "dr", "mr", "ms", "the", "saint"}
+    for cid, c in cast_map.items():
+        if cid in seen or not isinstance(c, dict) or not c.get("name"):
+            continue
+        name_words = re.findall(r"[a-z0-9]+", str(c["name"]).lower())
+        core = [w for w in name_words if w not in stop] or name_words
+        matched = False
+        for nw in core:
+            if len(nw) < 3:
+                continue
+            stem = nw[: min(5, len(nw))]
+            if any(nw in tw or (len(tw) >= 4 and tw in nw) or (len(stem) >= 4 and tw.startswith(stem)) for tw in hay_tokens):
+                matched = True
+                break
+        if matched:
+            selected.append(cid)
+            seen.add(cid)
+    if not selected and b.get("shotScale") != "object_macro":
+        spk = b.get("speakerCastId")
+        if spk and spk in cast_map:
+            selected.append(spk)
+        else:
+            approved_lead = next(
+                (cid for cid, c in cast_map.items() if isinstance(c, dict) and (c.get("approvalStatus") == "approved" or c.get("lockedReference"))),
+                None,
+            )
+            if approved_lead:
+                selected.append(approved_lead)
+            elif cast_map:
+                selected.append(next(iter(cast_map.keys())))
+    return selected
+
+
+def _build_clean_scene_prompt(b: Dict[str, Any], present_cast: List[Dict[str, Any]], bible: Dict[str, Any], ser: Dict[str, Any]) -> str:
+    style_raw = str(bible.get("artDirection") or ser.get("genreTone") or "Cinematic stylized illustration").strip()
+    art_short = re.split(r"[.;—]", style_raw)[0].strip()[:72]
+    scale_label = str(b.get("shotScale") or "medium_action").replace("_", " ")
+    directive = re.sub(r"\s+", " ", str(b.get("sceneDirective") or b.get("scenePrompt") or b.get("narration") or "")).strip()[:140]
+    cast_bits: List[str] = []
+    for c in present_cast[:3]:
+        desc = re.sub(
+            r"\s+",
+            " ",
+            str(c.get("customPrompt") or c.get("visualPrompt") or c.get("physicalTraits") or c.get("baseAppearance") or c.get("role") or ""),
+        ).strip()[:82]
+        cast_bits.append(f"{c['name']} ({desc})" if desc else str(c.get("name") or ""))
+    env_raw = str(b.get("worldBackdrop") or bible.get("environmentArchetype") or "").strip()
+    env_short = re.split(r"[.;]", env_raw)[0].strip()[:60]
+    parts = [
+        f"{art_short}.",
+        f"{scale_label} shot: {directive}.",
+        f"Characters visible: {'; '.join(cast_bits)}." if cast_bits else "",
+        f"Setting: {env_short}." if env_short else "",
+        "Dramatic cinematic lighting, vertical 9:16 composition, no text, no watermark.",
+    ]
+    return re.sub(r"\s+", " ", " ".join(p for p in parts if p)).strip()[:420]
+
+
 @app.post("/api/accounts/{account_id}/series/{series_id}/generate-scenes")
 def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScenesReq = Body(default=GenerateScenesReq()), _user: Optional[str] = Depends(require_user)):
     vault = load_vault()
@@ -1106,15 +1202,16 @@ def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScen
     cast_map = ser.get("cast") or {}
     bible = ser.get("worldStyleBible") or draft.get("worldStyleBible") or {}
 
+    req_sg = (req.shotGroupId or "").strip()
     target_beats = [
-        b for b in beats
+        (bi, b) for bi, b in enumerate(beats)
         if (b.get("visualMode") or "ai_scene") in ("ai_scene", "generated_scene")
-        and (not req.shotGroupId or b.get("shotGroupId") == req.shotGroupId)
+        and (not req_sg or (b.get("shotGroupId") or f"sg_{bi + 1}") == req_sg)
     ]
     missing_cast = sorted({
         cid
-        for b in target_beats
-        for cid in (b.get("presentCastIds") or ([b.get("speakerCastId")] if b.get("speakerCastId") else []))
+        for _, b in target_beats
+        for cid in _resolve_beat_present_cast(b, cast_map)
         if cid in cast_map and cast_map[cid].get("approvalStatus") != "approved"
     })
     if missing_cast and not req.force:
@@ -1128,78 +1225,134 @@ def api_generate_story_scenes(account_id: str, series_id: str, req: GenerateScen
         )
 
     groups: Dict[str, Dict[str, Any]] = {}
-    for bi, b in enumerate(target_beats):
+    for bi, b in target_beats:
         sg = b.get("shotGroupId") or f"sg_{bi + 1}"
         if sg in groups:
             continue
-        cids = [cid for cid in (b.get("presentCastIds") or ([b.get("speakerCastId")] if b.get("speakerCastId") else [])) if cid in cast_map]
-        if not cids:
-            cids = [cid for cid in cast_map.keys() if cid != "subject_01"][:2]
+        cids = _resolve_beat_present_cast(b, cast_map)
         present_cast = [cast_map[cid] for cid in cids if cid in cast_map]
-        cast_desc = "; ".join(f"{cast_map[cid]['name']}: {_format_cast_anchor(cast_map[cid])}" for cid in cids)
-        refs = [cast_map[cid].get("referenceImageUrl") for cid in cids if cast_map[cid].get("referenceImageUrl")]
-        art_dir = bible.get("artDirection") or ser.get("genreTone") or "Cinematic stylized 2D vertical graphic art"
-        env = b.get("worldBackdrop") or bible.get("environmentArchetype") or ""
-        palette = f" Palette: {bible['colorPalette']}." if bible.get("colorPalette") else ""
-        neg = f" NEVER INCLUDE: {', '.join(bible['negativeRules'])}." if bible.get("negativeRules") else ""
-        directive = b.get("sceneDirective") or b.get("scenePrompt") or b.get("narration") or ""
-        scale_cue = f" Camera Framing: {str(b.get('shotScale')).replace('_', ' ')}." if b.get("shotScale") else ""
-        prompt = (
-            f"Vertical 9:16 stylized story keyframe, ZERO embedded text or captions, leave dark uncluttered space in bottom 22% for captions.{scale_cue} "
-            f"Art Direction: {art_dir}.{palette} Environment: {env}. Scene Directive: {directive}. "
-            f"Characters matching attached reference portraits: {cast_desc or 'cinematic scene framing'}.{neg}"
-        )
+        refs = [c.get("referenceImageUrl") for c in present_cast if c.get("referenceImageUrl")]
+        prompt = _build_clean_scene_prompt(b, present_cast, bible, ser)
         groups[sg] = {
             "prompt": prompt,
             "refs": refs,
-            "directive": directive,
-            "backdrop": env,
-            "moodGrade": b.get("moodGrade") or "mythic_gold",
-            "framing": b.get("framing") or "medium",
-            "present_cast": present_cast,
+            "present_ids": cids,
             "shot_index": bi,
         }
 
     scenes_dir = os.path.join(FERN_ASSETS_DIR, "scenes")
     os.makedirs(scenes_dir, exist_ok=True)
-    url_by_group: Dict[str, str] = {}
-    used_model = ""
     ep_num = int(draft.get("episodeNumber") or 1)
     safe_s = re.sub(r"[^a-zA-Z0-9_-]", "_", series_id)[:24]
+    seen_hashes: List[str] = [str(h) for h in (req.prevHashes or []) if h]
+    for b in beats:
+        h = b.get("sceneImageHash")
+        if h and h not in seen_hashes and (not req_sg or b.get("shotGroupId") != req_sg):
+            seen_hashes.append(str(h))
 
+    url_by_group: Dict[str, str] = {}
+    badge_by_group: Dict[str, str] = {}
+    prompt_by_group: Dict[str, str] = {}
+    hash_by_group: Dict[str, str] = {}
+    err_by_group: Dict[str, str] = {}
+    used_model = ""
+    used_badge = ""
     skip_gemini_batch = False
+
     for idx_sg, (sg, info) in enumerate(groups.items()):
         safe_sg = re.sub(r"[^a-zA-Z0-9_-]", "_", sg)[:24]
-        img_bytes, ext, mdl = _multi_image_gen(
-            info["prompt"],
-            info["refs"],
-            width=576,
-            height=1024,
-            aspect_ratio="9:16",
-            seed=int(time.time() % 100000) + idx_sg * 37,
-            skip_gemini=skip_gemini_batch,
-        )
-        used_model = mdl or used_model
-        if "Gemini" not in used_model and "Imagen" not in used_model:
-            skip_gemini_batch = True
-        fname = f"{safe_s}_ep{ep_num}_{safe_sg}_{int(time.time())}.{ext}"
-        with open(os.path.join(scenes_dir, fname), "wb") as wf:
-            wf.write(img_bytes)
-        url_by_group[sg] = f"/fern_assets/scenes/{fname}"
+        unique_seed = random.randint(1, 99999999) + int(req.shotIndex or idx_sg)
+        try:
+            img_bytes, ext, mdl, badge, digest = _multi_image_gen(
+                info["prompt"],
+                info["refs"],
+                width=768,
+                height=1344,
+                aspect_ratio="9:16",
+                seed=unique_seed,
+                skip_gemini=skip_gemini_batch,
+                prev_hashes=seen_hashes,
+            )
+            used_model = mdl or used_model
+            used_badge = badge or used_badge
+            if "Gemini" not in used_model and "Imagen" not in used_model:
+                skip_gemini_batch = True
+            fname = f"{safe_s}_ep{ep_num}_{safe_sg}_{int(time.time())}_{unique_seed % 997}.{ext}"
+            with open(os.path.join(scenes_dir, fname), "wb") as wf:
+                wf.write(img_bytes)
+            url_by_group[sg] = f"/fern_assets/scenes/{fname}"
+            badge_by_group[sg] = badge
+            prompt_by_group[sg] = info["prompt"]
+            hash_by_group[sg] = digest
+            if digest not in seen_hashes:
+                seen_hashes.append(digest)
+        except HTTPException as he:
+            detail = he.detail.get("message") if isinstance(he.detail, dict) else str(he.detail)
+            err_by_group[sg] = str(detail)[:220]
+        except Exception as exc:
+            err_by_group[sg] = str(exc)[:220]
 
+    # CRITICAL GUARD: Only update beats matching the exact generated shotGroupId.
+    # Never copy another shot's URL onto a failed beat.
     for bi, b in enumerate(beats):
         sg = b.get("shotGroupId") or f"sg_{bi + 1}"
+        if req_sg and sg != req_sg:
+            continue
         if sg in url_by_group:
             b["sceneAssetUrl"] = url_by_group[sg]
+            b["sceneProviderBadge"] = badge_by_group[sg]
+            b["scenePromptUsed"] = prompt_by_group[sg]
+            b["sceneImageHash"] = hash_by_group[sg]
+            b["presentCastIds"] = groups[sg]["present_ids"]
+            b["sceneError"] = ""
+        elif sg in err_by_group:
+            b["sceneError"] = err_by_group[sg]
+            b["scenePromptUsed"] = groups[sg]["prompt"]
+
     if isinstance(draft.get("manifest"), dict):
         for si, s in enumerate(draft["manifest"].get("shots") or []):
             sg = s.get("shotGroupId") or f"sg_{si + 1}"
+            if req_sg and sg != req_sg:
+                continue
             if sg in url_by_group:
                 s["sceneAssetUrl"] = url_by_group[sg]
+                s["sceneProviderBadge"] = badge_by_group[sg]
+                s["scenePromptUsed"] = prompt_by_group[sg]
+                s["sceneImageHash"] = hash_by_group[sg]
+                s["sceneError"] = ""
+            elif sg in err_by_group:
+                s["sceneError"] = err_by_group[sg]
+                s["scenePromptUsed"] = groups[sg]["prompt"]
 
     save_vault(vault, backup_reason=f"gen_scenes_ep{ep_num}", series_id=series_id)
     notify_vault_changed()
-    return {"ok": True, "vault": vault, "generatedCount": len(url_by_group), "shotGroups": len(groups), "provider": used_model}
+
+    first_sg = req_sg if req_sg in url_by_group else (next(iter(url_by_group.keys()), None))
+    if not url_by_group and err_by_group:
+        first_err = next(iter(err_by_group.values()))
+        raise HTTPException(
+            status_code=502,
+            detail={
+                "code": "IMAGE_GENERATION_FAILED",
+                "message": first_err,
+                "retryable": True,
+                "shotGroupId": req_sg or next(iter(err_by_group.keys())),
+            },
+        )
+
+    return {
+        "ok": True,
+        "vault": vault,
+        "generatedCount": len(url_by_group),
+        "shotGroups": len(groups),
+        "provider": used_model,
+        "shotGroupId": first_sg,
+        "sceneAssetUrl": url_by_group.get(first_sg, "") if first_sg else "",
+        "sceneProviderBadge": badge_by_group.get(first_sg, used_badge) if first_sg else used_badge,
+        "scenePromptUsed": prompt_by_group.get(first_sg, "") if first_sg else "",
+        "sceneImageHash": hash_by_group.get(first_sg, "") if first_sg else "",
+        "errors": err_by_group,
+    }
 
 
 @app.post("/api/accounts/{account_id}/series/{series_id}/beats/{beat_id}/animate")

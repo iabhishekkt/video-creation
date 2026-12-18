@@ -478,54 +478,44 @@ export const AnimatedAtmosphereOverlay: React.FC<{
   isGoldMythic: boolean;
   isCrimson: boolean;
 }> = ({ frame, isGoldMythic, isCrimson }) => {
-  const particleColor = isGoldMythic ? "#fde047" : isCrimson ? "#fca5a5" : "#bae6fd";
-  const rayPulse = 0.72 + 0.28 * Math.sin(frame * 0.06);
-  const beamShift = Math.sin(frame * 0.028) * 55;
+  const moteColor = isGoldMythic ? "#fef08a" : isCrimson ? "#fecaca" : "#e0f2fe";
 
   return (
-    <svg
-      viewBox="0 0 1080 1920"
-      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}
-    >
-      <g transform={`translate(${beamShift.toFixed(2)}, 0)`} opacity={0.14 * rayPulse}>
-        <polygon points="840,-60 320,1520 620,1520" fill={particleColor} />
-        <polygon points="620,-60 80,1520 260,1520" fill={particleColor} opacity="0.65" />
-      </g>
-      {Array.from({ length: 24 }).map((_, i) => {
-        const baseX = (i * 197 + 80) % 1020;
-        const speed = 2.4 + (i % 5) * 0.9;
-        const y = isGoldMythic
-          ? 1880 - ((frame * speed + i * 110) % 1920)
-          : ((frame * (speed * 2.8) + i * 95) % 1920);
-        const driftX = Math.sin(frame * 0.045 + i * 1.4) * (isGoldMythic ? 34 : 10);
-        const tw = 0.25 + 0.65 * Math.abs(Math.sin(frame * 0.08 + i * 0.9));
-        if (isGoldMythic) {
+    <div style={{ position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }}>
+      {/* Soft edge-only cinematic vignette — completely clear center */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          background:
+            "radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 48%, rgba(4,6,11,0.25) 100%)",
+        }}
+      />
+      {/* Subtle low-opacity drifting dust/light motes */}
+      <svg
+        viewBox="0 0 1080 1920"
+        style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}
+      >
+        {Array.from({ length: 18 }).map((_, i) => {
+          const baseX = (i * 197 + 90) % 1000;
+          const speed = 1.0 + (i % 4) * 0.45;
+          const y = 1880 - ((frame * speed + i * 137) % 1920);
+          const driftX = Math.sin(frame * 0.025 + i * 1.7) * 22;
+          const r = 1.5 + (i % 4) * 0.45;
+          const op = 0.12 + 0.1 * Math.abs(Math.sin(frame * 0.045 + i * 0.9));
           return (
             <circle
               key={i}
               cx={(baseX + driftX).toFixed(1)}
               cy={y.toFixed(1)}
-              r={2.4 + (i % 4) * 1.5}
-              fill={particleColor}
-              opacity={tw.toFixed(2)}
+              r={r.toFixed(2)}
+              fill={moteColor}
+              opacity={op.toFixed(3)}
             />
           );
-        }
-        return (
-          <line
-            key={i}
-            x1={(baseX + driftX).toFixed(1)}
-            y1={y.toFixed(1)}
-            x2={(baseX + driftX - 8).toFixed(1)}
-            y2={(y + 28).toFixed(1)}
-            stroke={particleColor}
-            strokeWidth="2"
-            strokeLinecap="round"
-            opacity={(tw * 0.55).toFixed(2)}
-          />
-        );
-      })}
-    </svg>
+        })}
+      </svg>
+    </div>
   );
 };
 

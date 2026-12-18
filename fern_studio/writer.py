@@ -605,6 +605,10 @@ def normalize_beat(
         "sceneDirective": scene_dir,
         "scenePrompt": scene_dir,
         "sceneAssetUrl": str(raw.get("sceneAssetUrl") or ""),
+        "sceneProviderBadge": str(raw.get("sceneProviderBadge") or ""),
+        "scenePromptUsed": str(raw.get("scenePromptUsed") or ""),
+        "sceneError": str(raw.get("sceneError") or ""),
+        "sceneImageHash": str(raw.get("sceneImageHash") or ""),
         "presentCastIds": [str(x) for x in present_ids if x][:4],
         "cameraMotion": cam_motion,
         "hudHeader": str(raw.get("hudHeader") or "")[:48] if raw.get("hudHeader") else None,
@@ -642,20 +646,41 @@ def _enforce_visual_pattern_interrupt(
     elif story_format == "pov_thriller":
         interrupt_cycle = ["phone_pov", "editorial_card", "cctv_freeze", "tactical_map", "evidence_board"]
 
-    scales = ("wide_establishing", "medium_action", "closeup_emotion", "over_the_shoulder", "object_macro", "two_shot")
+    scales = ("wide_establishing", "medium_action", "closeup_emotion", "over_the_shoulder", "two_shot", "object_macro")
     cutaway_modes = {"media_player", "stat_chart", "document_card", "phone_ui", "choice_split", "polaroid_outro", "kinetic_stamp"}
     prev_scale = ""
     cutaway_count = sum(1 for x in beats if x.get("visualMode") in cutaway_modes)
+    sg_counter = 0
+    sg_run_len = 0
+    active_sg = ""
+    last_group_scale = ""
 
     consec_scene = 0
     cyc_idx = 0
     for idx, b in enumerate(beats):
         if b.get("visualMode") == "ai_scene":
-            cur_scale = b.get("shotScale") or scales[idx % len(scales)]
-            if cur_scale == prev_scale:
-                cur_scale = scales[(scales.index(cur_scale) + 1) % len(scales)] if cur_scale in scales else scales[(idx + 1) % len(scales)]
-            b["shotScale"] = cur_scale
-            prev_scale = cur_scale
+            # Fix 5: Enforce distinct sequential SG_1, SG_2, ... shot groups (max 2 consecutive beats per group)
+            if not active_sg or sg_run_len >= 2:
+                sg_counter += 1
+                active_sg = f"SG_{sg_counter}"
+                sg_run_len = 1
+                # Assign distinct shot scale per shot group
+                pref_scale = b.get("shotScale") or scales[(sg_counter - 1) % len(scales)]
+                if pref_scale == last_group_scale or pref_scale == prev_scale:
+                    pref_scale = scales[(sg_counter - 1) % len(scales)]
+                    if pref_scale == last_group_scale:
+                        pref_scale = scales[sg_counter % len(scales)]
+                last_group_scale = pref_scale
+                b["shotScale"] = pref_scale
+            else:
+                sg_run_len += 1
+                if not b.get("shotScale") or b.get("shotScale") == prev_scale:
+                    b["shotScale"] = scales[(scales.index(prev_scale) + 1) % len(scales)] if prev_scale in scales else last_group_scale
+            b["shotGroupId"] = active_sg
+            prev_scale = b["shotScale"]
+        else:
+            sg_run_len = 0
+            active_sg = ""
 
         # Ensure 8+ beat scripts include at least 2 dynamic motion-graphic cutaways
         if len(beats) >= 8 and cutaway_count < 2 and 0 < idx < len(beats) - 1:
