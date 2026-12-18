@@ -3355,7 +3355,8 @@ export default async function handler(req, res) {
           res,
           502,
           "IMAGE_GENERATION_FAILED",
-          errors[0] || "Could not generate real scene images right now. Retry or add free CF_API_TOKEN / HF_TOKEN in Settings."
+          errors[0] || "Could not generate real scene images right now. Retry or add free CF_API_TOKEN / HF_TOKEN in Settings.",
+          { shotGroupId: reqShotGroup || entries[0]?.[0], sceneError: errors[0] || "" }
         );
       }
 

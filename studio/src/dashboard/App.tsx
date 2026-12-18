@@ -1839,32 +1839,31 @@ export const App: React.FC = () => {
                     groups = [opts.shotGroupId];
                   } else {
                     const seen = new Set<string>();
+                    const groupUseCount = new Map<string, number>();
                     let needsSave = false;
                     let sgCounter = 0;
-                    let runLen = 0;
-                    let curSg = "";
+                    const usedGroupNames = new Set<string>();
                     const nextBeats = rawBeats.map((b) => {
                       const vm = b.visualMode || "ai_scene";
                       if (vm !== "ai_scene" && vm !== "generated_scene") {
-                        runLen = 0;
-                        curSg = "";
                         return b;
                       }
-                      const rawSg = (b.shotGroupId || "").trim();
-                      if (!rawSg || (rawSg === curSg && runLen >= 2)) {
-                        sgCounter += 1;
-                        curSg = `SG_${sgCounter}`;
-                        runLen = 1;
+                      const rawSg = (b.shotGroupId || "").trim().toUpperCase();
+                      const countSoFar = rawSg ? (groupUseCount.get(rawSg) || 0) : 99;
+                      if (!rawSg || countSoFar >= 2) {
+                        let nextName = "";
+                        do {
+                          sgCounter += 1;
+                          nextName = `SG_${sgCounter}`;
+                        } while (usedGroupNames.has(nextName) && (groupUseCount.get(nextName) || 0) >= 2);
+                        usedGroupNames.add(nextName);
+                        groupUseCount.set(nextName, (groupUseCount.get(nextName) || 0) + 1);
                         needsSave = true;
-                        return { ...b, shotGroupId: curSg };
+                        return { ...b, shotGroupId: nextName };
                       }
-                      if (rawSg !== curSg) {
-                        curSg = rawSg;
-                        runLen = 1;
-                      } else {
-                        runLen += 1;
-                      }
-                      return b;
+                      usedGroupNames.add(rawSg);
+                      groupUseCount.set(rawSg, countSoFar + 1);
+                      return b.shotGroupId === rawSg ? b : { ...b, shotGroupId: rawSg };
                     });
                     if (needsSave && curDraft) {
                       try {
@@ -1879,18 +1878,27 @@ export const App: React.FC = () => {
                           publishKit: curDraft.publishKit,
                           endingMode: curDraft.endingMode,
                           expectedVersion: curDraft.version,
-                          seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                          seriesContext: {
+                            ...activeSeries,
+                            activeDraft: { ...curDraft, beats: nextBeats },
+                            accountHandle: activeAccount.handle,
+                            platform: activeAccount.platform,
+                          },
                         });
                         if (saved.vault) commitVaultState(saved.vault);
                       } catch {
-                        // Proceed with computed group names even if silent save skipped
+                        // Still keep nextBeats locally so seriesContext carries split groups
                       }
+                    }
+                    // Ensure local activeSeries snapshot matches split groups
+                    if (needsSave && curDraft) {
+                      rawBeats.splice(0, rawBeats.length, ...nextBeats);
                     }
                     for (let i = 0; i < nextBeats.length; i++) {
                       const b = nextBeats[i];
                       const vm = b.visualMode || "ai_scene";
                       if (vm !== "ai_scene" && vm !== "generated_scene") continue;
-                      const sg = (b.shotGroupId || `SG_${i + 1}`).trim();
+                      const sg = (b.shotGroupId || `SG_${i + 1}`).trim().toUpperCase();
                       if (!seen.has(sg)) {
                         seen.add(sg);
                         groups.push(sg);
@@ -1913,16 +1921,20 @@ export const App: React.FC = () => {
 
                   const prevHashes: string[] = [];
                   for (const b of rawBeats) {
-                    if (b.sceneImageHash && (!opts?.shotGroupId || b.shotGroupId !== opts.shotGroupId)) {
+                    if (b.sceneImageHash && (!opts?.shotGroupId || (b.shotGroupId || "").toUpperCase() !== opts.shotGroupId.toUpperCase())) {
                       if (!prevHashes.includes(b.sceneImageHash)) prevHashes.push(b.sceneImageHash);
                     }
                   }
 
                   let succeeded = 0;
                   const failedGroups: string[] = [];
+                  let lastErrorMsg = "";
                   let lastBadge = "";
                   let missingCastIds: string[] = [];
-                  let latestSeries = activeSeries;
+                  let latestSeries =
+                    curDraft && rawBeats.length > 0
+                      ? { ...activeSeries, activeDraft: { ...curDraft, beats: rawBeats } }
+                      : activeSeries;
 
                   for (let i = 0; i < groups.length; i++) {
                     const sg = groups[i];
@@ -1972,8 +1984,34 @@ export const App: React.FC = () => {
                         opts?.onProgress?.("");
                         return { ok: false, missingCastIds };
                       }
+                      const errMsg = String((e as Error).message || "Image generation failed").slice(0, 180);
+                      lastErrorMsg = errMsg;
                       failedGroups.push(sg);
-                      setToast(`${sg} failed: ${(e as Error).message}`);
+                      // Mark matching beats with sceneError locally so red ! badge & Retry button show immediately
+                      if (vault && latestSeries.activeDraft) {
+                        const sgUpper = sg.toUpperCase();
+                        const patchedBeats = (latestSeries.activeDraft.beats || []).map((b) =>
+                          String(b.shotGroupId || "").trim().toUpperCase() === sgUpper
+                            ? { ...b, sceneError: errMsg }
+                            : b,
+                        );
+                        latestSeries = {
+                          ...latestSeries,
+                          activeDraft: { ...latestSeries.activeDraft, beats: patchedBeats },
+                        };
+                        commitVaultState({
+                          ...vault,
+                          accounts: vault.accounts.map((a) =>
+                            a.id !== activeAccount.id
+                              ? a
+                              : {
+                                  ...a,
+                                  series: a.series.map((s) => (s.id === activeSeries.id ? latestSeries : s)),
+                                },
+                          ),
+                        });
+                      }
+                      setToast(`${sg} failed: ${errMsg}`);
                     }
                     if (i < groups.length - 1) {
                       await new Promise((resolve) => setTimeout(resolve, 600));
@@ -1983,7 +2021,7 @@ export const App: React.FC = () => {
                   opts?.onProgress?.("");
                   if (failedGroups.length > 0) {
                     setToast(
-                      `Generated ${succeeded}/${groups.length} shots${lastBadge ? ` (${lastBadge})` : ""}. Failed: ${failedGroups.join(", ")} — click Retry on failed beats.`,
+                      `Generated ${succeeded}/${groups.length} shots${lastBadge ? ` (${lastBadge})` : ""}. Failed ${failedGroups.join(", ")}: ${lastErrorMsg || "Check API keys in Settings."}`,
                     );
                     return { ok: succeeded > 0, missingCastIds };
                   }
