@@ -693,11 +693,15 @@ export const api = {
       body: JSON.stringify({ updates, clearKeys }),
     }),
 
-  testSettingsKey: (provider: "gemini" | "groq" | "huggingface" | "cloudflare" | "fal" | "elevenlabs" | "openai", apiKey = "") =>
+  testSettingsKey: (
+    provider: "gemini" | "groq" | "huggingface" | "cloudflare" | "fal" | "elevenlabs" | "openai",
+    apiKey = "",
+    accountId = "",
+  ) =>
     jsonReq<{ ok: boolean; provider: string; detail: string }>("/api/settings/test-key", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider, apiKey }),
+      body: JSON.stringify({ provider, apiKey, accountId }),
     }),
 
   getStorageStatus: () =>

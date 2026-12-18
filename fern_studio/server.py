@@ -322,6 +322,7 @@ class SettingsEnvUpdateReq(BaseModel):
 class TestKeyReq(BaseModel):
     provider: str
     apiKey: str = ""
+    accountId: str = ""
 
 
 MANAGED_ENV_KEYS = (
@@ -478,7 +479,7 @@ def api_test_settings_key(req: TestKeyReq):
                 return {"ok": True, "provider": provider, "detail": "Connected to Groq API & Whisper alignment."}
             return {"ok": False, "provider": provider, "detail": f"Groq rejected key (HTTP {resp.status_code})."}
         if provider == "cloudflare":
-            cf_acc = load_env().get("CF_ACCOUNT_ID", "").strip()
+            cf_acc = (req.accountId or "").strip() or load_env().get("CF_ACCOUNT_ID", "").strip()
             if not cf_acc:
                 return {"ok": False, "provider": provider, "detail": "Set CF_ACCOUNT_ID first before testing CF_API_TOKEN."}
             resp = requests.get(
@@ -486,6 +487,12 @@ def api_test_settings_key(req: TestKeyReq):
                 headers={"Authorization": f"Bearer {candidate}"},
                 timeout=10,
             )
+            if resp.status_code in (401, 403, 404):
+                resp = requests.get(
+                    "https://api.cloudflare.com/client/v4/user/tokens/verify",
+                    headers={"Authorization": f"Bearer {candidate}"},
+                    timeout=10,
+                )
             if resp.status_code == 200:
                 return {"ok": True, "provider": provider, "detail": "Connected to Cloudflare Workers AI FLUX."}
             return {"ok": False, "provider": provider, "detail": f"Cloudflare rejected token (HTTP {resp.status_code})."}
