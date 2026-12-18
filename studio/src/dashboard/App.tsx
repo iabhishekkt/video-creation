@@ -1831,42 +1831,164 @@ export const App: React.FC = () => {
                 }}
                 onGenerateScenes={async (opts) => {
                   if (draftDirty) await handleSaveBeats();
-                  try {
-                    const clientRefImages: Record<string, string> = {};
-                    for (const [cid, ch] of Object.entries(activeSeries.cast || {})) {
-                      if (ch.referenceImageUrl) {
-                        const cached = cachedAudioUrls[ch.referenceImageUrl];
-                        if (cached?.startsWith("data:image/")) clientRefImages[cid] = cached;
+                  const curDraft = activeSeries.activeDraft;
+                  const rawBeats = (curDraft?.beats || []).slice();
+                  // Collect unique shotGroupIds for ai_scene beats (auto-split if all collapsed)
+                  let groups: string[] = [];
+                  if (opts?.shotGroupId) {
+                    groups = [opts.shotGroupId];
+                  } else {
+                    const seen = new Set<string>();
+                    let needsSave = false;
+                    let sgCounter = 0;
+                    let runLen = 0;
+                    let curSg = "";
+                    const nextBeats = rawBeats.map((b) => {
+                      const vm = b.visualMode || "ai_scene";
+                      if (vm !== "ai_scene" && vm !== "generated_scene") {
+                        runLen = 0;
+                        curSg = "";
+                        return b;
                       }
-                    }
-                    const res = await api.generateScenes(activeAccount.id, activeSeries.id, {
-                      shotGroupId: opts?.shotGroupId,
-                      force: opts?.force,
-                      clientRefImages,
-                      seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                      const rawSg = (b.shotGroupId || "").trim();
+                      if (!rawSg || (rawSg === curSg && runLen >= 2)) {
+                        sgCounter += 1;
+                        curSg = `SG_${sgCounter}`;
+                        runLen = 1;
+                        needsSave = true;
+                        return { ...b, shotGroupId: curSg };
+                      }
+                      if (rawSg !== curSg) {
+                        curSg = rawSg;
+                        runLen = 1;
+                      } else {
+                        runLen += 1;
+                      }
+                      return b;
                     });
-                    if (res.inlineImages) {
-                      const nextMap: Record<string, string> = {};
-                      for (const [imgKey, dataUrl] of Object.entries(res.inlineImages)) {
-                        await cacheMediaBlobUrl(imgKey, dataUrl);
-                        nextMap[imgKey] = (await getCachedMediaObjectUrl(imgKey)) || dataUrl;
+                    if (needsSave && curDraft) {
+                      try {
+                        const saved = await api.saveDraftBeats(activeAccount.id, activeSeries.id, {
+                          title: curDraft.title,
+                          logline: curDraft.logline,
+                          beats: nextBeats,
+                          hookVariants: curDraft.hookVariants,
+                          recapLine: curDraft.recapLine,
+                          coverHeadline: curDraft.coverHeadline,
+                          hookHeadline: curDraft.hookHeadline,
+                          publishKit: curDraft.publishKit,
+                          endingMode: curDraft.endingMode,
+                          expectedVersion: curDraft.version,
+                          seriesContext: { ...activeSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                        });
+                        if (saved.vault) commitVaultState(saved.vault);
+                      } catch {
+                        // Proceed with computed group names even if silent save skipped
                       }
-                      if (Object.keys(nextMap).length > 0) setCachedAudioUrls((prev) => ({ ...prev, ...nextMap }));
                     }
-                    if (res.vault) commitVaultState(res.vault);
-                    setToast(`Generated ${res.generatedCount} story-moulded scenes (${res.provider || "Gemini"})`);
-                    return { ok: true };
-                  } catch (e) {
-                    if (e instanceof ApiError && e.code === "CAST_NOT_APPROVED") {
-                      const missing = Array.isArray((e.details as { missingCastIds?: string[] })?.missingCastIds)
-                        ? (e.details as { missingCastIds: string[] }).missingCastIds
-                        : [];
-                      setToast(e.message);
-                      return { ok: false, missingCastIds: missing };
+                    for (let i = 0; i < nextBeats.length; i++) {
+                      const b = nextBeats[i];
+                      const vm = b.visualMode || "ai_scene";
+                      if (vm !== "ai_scene" && vm !== "generated_scene") continue;
+                      const sg = (b.shotGroupId || `SG_${i + 1}`).trim();
+                      if (!seen.has(sg)) {
+                        seen.add(sg);
+                        groups.push(sg);
+                      }
                     }
-                    setToast((e as Error).message);
-                    return { ok: false };
                   }
+
+                  if (groups.length === 0) {
+                    setToast("No AI Scene beats to generate.");
+                    return { ok: true };
+                  }
+
+                  const clientRefImages: Record<string, string> = {};
+                  for (const [cid, ch] of Object.entries(activeSeries.cast || {})) {
+                    if (ch.referenceImageUrl) {
+                      const cached = cachedAudioUrls[ch.referenceImageUrl];
+                      if (cached?.startsWith("data:image/")) clientRefImages[cid] = cached;
+                    }
+                  }
+
+                  const prevHashes: string[] = [];
+                  for (const b of rawBeats) {
+                    if (b.sceneImageHash && (!opts?.shotGroupId || b.shotGroupId !== opts.shotGroupId)) {
+                      if (!prevHashes.includes(b.sceneImageHash)) prevHashes.push(b.sceneImageHash);
+                    }
+                  }
+
+                  let succeeded = 0;
+                  const failedGroups: string[] = [];
+                  let lastBadge = "";
+                  let missingCastIds: string[] = [];
+                  let latestSeries = activeSeries;
+
+                  for (let i = 0; i < groups.length; i++) {
+                    const sg = groups[i];
+                    opts?.onProgress?.(
+                      groups.length === 1
+                        ? `Generating ${sg}...`
+                        : `Generating Shot ${i + 1} / ${groups.length}...`,
+                    );
+                    try {
+                      const res = await api.generateScenes(activeAccount.id, activeSeries.id, {
+                        shotGroupId: sg,
+                        force: opts?.force,
+                        forceRegen: true,
+                        shotIndex: i,
+                        prevHashes: prevHashes.slice(-12),
+                        clientRefImages,
+                        seriesContext: { ...latestSeries, accountHandle: activeAccount.handle, platform: activeAccount.platform },
+                      });
+                      if (res.sceneImageHash && !prevHashes.includes(res.sceneImageHash)) {
+                        prevHashes.push(res.sceneImageHash);
+                      }
+                      if (res.sceneProviderBadge) lastBadge = res.sceneProviderBadge;
+                      else if (res.provider) lastBadge = res.provider;
+                      if (res.inlineImages) {
+                        const nextMap: Record<string, string> = {};
+                        for (const [imgKey, dataUrl] of Object.entries(res.inlineImages)) {
+                          await cacheMediaBlobUrl(imgKey, dataUrl);
+                          nextMap[imgKey] = (await getCachedMediaObjectUrl(imgKey)) || dataUrl;
+                        }
+                        if (Object.keys(nextMap).length > 0) {
+                          setCachedAudioUrls((prev) => ({ ...prev, ...nextMap }));
+                        }
+                      }
+                      if (res.vault) {
+                        commitVaultState(res.vault);
+                        const acc = res.vault.accounts.find((a) => a.id === activeAccount.id);
+                        const foundSer = acc?.series.find((s) => s.id === activeSeries.id);
+                        if (foundSer) latestSeries = foundSer;
+                      }
+                      succeeded += res.generatedCount ?? 1;
+                    } catch (e) {
+                      if (e instanceof ApiError && e.code === "CAST_NOT_APPROVED") {
+                        missingCastIds = Array.isArray((e.details as { missingCastIds?: string[] })?.missingCastIds)
+                          ? (e.details as { missingCastIds: string[] }).missingCastIds
+                          : [];
+                        setToast(e.message);
+                        opts?.onProgress?.("");
+                        return { ok: false, missingCastIds };
+                      }
+                      failedGroups.push(sg);
+                      setToast(`${sg} failed: ${(e as Error).message}`);
+                    }
+                    if (i < groups.length - 1) {
+                      await new Promise((resolve) => setTimeout(resolve, 600));
+                    }
+                  }
+
+                  opts?.onProgress?.("");
+                  if (failedGroups.length > 0) {
+                    setToast(
+                      `Generated ${succeeded}/${groups.length} shots${lastBadge ? ` (${lastBadge})` : ""}. Failed: ${failedGroups.join(", ")} — click Retry on failed beats.`,
+                    );
+                    return { ok: succeeded > 0, missingCastIds };
+                  }
+                  setToast(`Generated ${succeeded} story shot${succeeded === 1 ? "" : "s"}${lastBadge ? ` (${lastBadge})` : ""}`);
+                  return { ok: true };
                 }}
                 studioMode={studioMode}
                 lastExportMp4={

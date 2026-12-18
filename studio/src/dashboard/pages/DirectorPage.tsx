@@ -111,7 +111,7 @@ export type DirectorPageProps = {
   onApproveCast?: (castId: string, approved: boolean) => Promise<void>;
   onUpdateCastLocal?: (castId: string, patch: Partial<FernCharacterDef>) => void;
   onSaveWorldBible?: (bible: WorldStyleBible) => Promise<void>;
-  onGenerateScenes?: (opts?: { shotGroupId?: string; force?: boolean }) => Promise<{ ok: boolean; missingCastIds?: string[] } | void>;
+  onGenerateScenes?: (opts?: { shotGroupId?: string; force?: boolean; onProgress?: (text: string) => void }) => Promise<{ ok: boolean; missingCastIds?: string[] } | void>;
 };
 
 const SFX_OPTIONS = [
@@ -324,8 +324,45 @@ const SortableFilmstripThumb: React.FC<{
         {thumbUrl ? (
           <img src={thumbUrl} alt={`Beat ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 30%" }} />
         ) : (
-          <span className="mono" style={{ fontSize: 9.5, color: "var(--text-muted)", textAlign: "center", padding: "0 4px" }}>
-            {(beat.visualMode || "ai_scene").replace("_", " ").toUpperCase()}
+          <span className="mono" style={{ fontSize: 9.5, color: beat.sceneError ? "#f87171" : "var(--text-muted)", textAlign: "center", padding: "0 4px" }}>
+            {beat.sceneError ? "RETRY" : (beat.visualMode || "ai_scene").replace("_", " ").toUpperCase()}
+          </span>
+        )}
+        {beat.sceneProviderBadge && thumbUrl && (
+          <span
+            className="mono"
+            style={{
+              position: "absolute",
+              left: 4,
+              bottom: 3,
+              fontSize: 7.5,
+              fontWeight: 700,
+              padding: "1px 4px",
+              borderRadius: 3,
+              background: "rgba(5,7,12,0.82)",
+              color: "#7dd3fc",
+              letterSpacing: 0.2,
+            }}
+          >
+            {beat.sceneProviderBadge}
+          </span>
+        )}
+        {beat.sceneError && (
+          <span
+            title={beat.sceneError}
+            style={{
+              position: "absolute",
+              right: 4,
+              bottom: 3,
+              fontSize: 8.5,
+              fontWeight: 800,
+              padding: "0 4px",
+              borderRadius: 3,
+              background: "rgba(220,38,38,0.92)",
+              color: "#fff",
+            }}
+          >
+            !
           </span>
         )}
         <span
@@ -945,6 +982,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   const [busyCastId, setBusyCastId] = useState<string | null>(null);
   const [missingCastIds, setMissingCastIds] = useState<string[]>([]);
   const [generatingScenes, setGeneratingScenes] = useState(false);
+  const [sceneProgressText, setSceneProgressText] = useState("");
   const [browserExportPct, setBrowserExportPct] = useState<number | null>(null);
   const browserExportAbortRef = useRef<AbortController | null>(null);
   const [hudKeyInput, setHudKeyInput] = useState("");
@@ -1017,6 +1055,10 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
         sceneDirective: b.sceneDirective ?? sh.sceneDirective,
         scenePrompt: b.sceneDirective || b.scenePrompt || sh.scenePrompt,
         sceneAssetUrl: b.sceneAssetUrl ? cachedMediaUrls[b.sceneAssetUrl] || b.sceneAssetUrl : sh.sceneAssetUrl,
+        sceneProviderBadge: b.sceneProviderBadge ?? sh.sceneProviderBadge,
+        scenePromptUsed: b.scenePromptUsed ?? sh.scenePromptUsed,
+        sceneError: b.sceneError ?? sh.sceneError,
+        sceneImageHash: b.sceneImageHash ?? sh.sceneImageHash,
         clipVideoUrl: b.clipVideoUrl || sh.clipVideoUrl,
         shotScale: b.shotScale || sh.shotScale,
         labelTape: b.labelTape ?? sh.labelTape,
@@ -1452,10 +1494,14 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
 
   const triggerGenerateScenes = async (opts?: { shotGroupId?: string; force?: boolean }) => {
     setGeneratingScenes(true);
+    setSceneProgressText(opts?.shotGroupId ? `Generating ${opts.shotGroupId}...` : "Starting shots...");
     setMissingCastIds([]);
     try {
       if (onGenerateScenes) {
-        const res = await onGenerateScenes(opts);
+        const res = await onGenerateScenes({
+          ...opts,
+          onProgress: (txt) => setSceneProgressText(txt),
+        });
         if (res && !res.ok && res.missingCastIds?.length) {
           setMissingCastIds(res.missingCastIds);
         }
@@ -1464,6 +1510,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
       }
     } finally {
       setGeneratingScenes(false);
+      setSceneProgressText("");
     }
   };
 
@@ -1513,6 +1560,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
           highlightedCastIds={missingCastIds}
           busyCastId={busyCastId}
           generatingScenes={generatingScenes}
+          sceneProgressText={sceneProgressText}
           onAddCharacter={async () => {
             if (onAddCharacter) await onAddCharacter();
           }}
@@ -2160,9 +2208,27 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
 
               {/* Shot Group + Regenerate + Optional Animate I2V */}
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
-                <span className="mono" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
-                  SHOT GROUP: <strong>{(activeBeatObj.shotGroupId || `sg_${safeIdx + 1}`).toUpperCase()}</strong>
-                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                  <span className="mono" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                    SHOT GROUP: <strong>{(activeBeatObj.shotGroupId || `sg_${safeIdx + 1}`).toUpperCase()}</strong>
+                  </span>
+                  {activeBeatObj.sceneProviderBadge && (
+                    <span
+                      className="mono"
+                      style={{
+                        fontSize: 9.5,
+                        fontWeight: 700,
+                        padding: "1px 6px",
+                        borderRadius: 999,
+                        border: "1px solid var(--border-subtle)",
+                        background: "var(--bg-well)",
+                        color: "var(--accent-brand, #38bdf8)",
+                      }}
+                    >
+                      {activeBeatObj.sceneProviderBadge}
+                    </span>
+                  )}
+                </div>
                 <div className="row" style={{ gap: 6 }}>
                   <button
                     type="button"
@@ -2170,7 +2236,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                     disabled={generatingScenes}
                     onClick={() => void triggerGenerateScenes({ shotGroupId: activeBeatObj.shotGroupId || `sg_${safeIdx + 1}` })}
                   >
-                    <Sparkles size={11} /> {generatingScenes ? "Regen..." : "Regen Shot"}
+                    <Sparkles size={11} /> {generatingScenes ? (sceneProgressText || "Regen...") : "Regen Shot"}
                   </button>
                   <button
                     type="button"
@@ -2183,6 +2249,33 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                   </button>
                 </div>
               </div>
+              {activeBeatObj.sceneError && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: 8,
+                    padding: "6px 8px",
+                    borderRadius: 8,
+                    border: "1px solid rgba(248,113,113,0.45)",
+                    background: "rgba(220,38,38,0.12)",
+                    color: "#fecaca",
+                    fontSize: 11,
+                  }}
+                >
+                  <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>Shot failed: {activeBeatObj.sceneError}</span>
+                  <button
+                    type="button"
+                    className="hw-btn sm"
+                    disabled={generatingScenes}
+                    onClick={() => void triggerGenerateScenes({ shotGroupId: activeBeatObj.shotGroupId || `sg_${safeIdx + 1}` })}
+                    style={{ flexShrink: 0, borderColor: "rgba(248,113,113,0.6)", color: "#fff" }}
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
 
               {/* Shot Scale & Tilted Label Tape */}
               <div className="grid-2" style={{ gap: 8 }}>
@@ -2353,9 +2446,45 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                 </div>
               )}
 
-              {/* Story-Moulded Scene Directive + Camera Motion */}
+              {/* Story-Moulded Scene Directive + Cast Toggle Chips + Camera Motion */}
               {!isLegacy2D && (
                 <>
+                  {Object.keys(cast).length > 0 && (
+                    <div>
+                      <label className="hw-label">Characters in Shot</label>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                        {Object.entries(cast).map(([cid, ch]) => {
+                          const isSelected = (activeBeatObj.presentCastIds || []).includes(cid);
+                          return (
+                            <button
+                              key={cid}
+                              type="button"
+                              onClick={() => {
+                                const cur = new Set(activeBeatObj.presentCastIds || []);
+                                if (cur.has(cid)) cur.delete(cid);
+                                else cur.add(cid);
+                                patchBeat(safeIdx, { presentCastIds: Array.from(cur) });
+                              }}
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 600,
+                                padding: "3px 9px",
+                                borderRadius: 999,
+                                border: isSelected
+                                  ? "1px solid var(--accent-brand, #38bdf8)"
+                                  : "1px solid var(--border-subtle)",
+                                background: isSelected ? "rgba(56,189,248,0.16)" : "var(--bg-well)",
+                                color: isSelected ? "var(--text-primary)" : "var(--text-muted)",
+                                cursor: "pointer",
+                              }}
+                            >
+                              {isSelected ? "✓ " : ""}{ch.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                   <div>
                     <label className="hw-label">Scene Directive</label>
                     <textarea
@@ -2365,6 +2494,34 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                       onChange={(e) => patchBeat(safeIdx, { sceneDirective: e.target.value, scenePrompt: e.target.value })}
                       placeholder="Describe action, framing, lighting & props for this shot..."
                     />
+                    <details style={{ marginTop: 4, fontSize: 10.5, color: "var(--text-muted)" }}>
+                      <summary style={{ cursor: "pointer", userSelect: "none" }}>View Exact Image Prompt</summary>
+                      <div
+                        className="mono"
+                        style={{
+                          marginTop: 4,
+                          padding: "6px 8px",
+                          borderRadius: 6,
+                          background: "var(--bg-well)",
+                          border: "1px solid var(--border-subtle)",
+                          lineHeight: 1.4,
+                          wordBreak: "break-word",
+                        }}
+                      >
+                        {activeBeatObj.scenePromptUsed ||
+                          [
+                            (worldStyleBible?.artDirection || "Cinematic stylized illustration").split(/[.;—]/)[0].trim().slice(0, 72) + ".",
+                            `${(activeBeatObj.shotScale || "medium_action").replace(/_/g, " ")} shot: ${(activeBeatObj.sceneDirective || activeBeatObj.scenePrompt || activeBeatObj.narration || "").trim().slice(0, 140)}.`,
+                            (activeBeatObj.presentCastIds || []).length
+                              ? `Characters visible: ${(activeBeatObj.presentCastIds || []).map((id) => cast[id]?.name).filter(Boolean).join("; ")}.`
+                              : "",
+                            "Dramatic cinematic lighting, vertical 9:16 composition, no text, no watermark.",
+                          ]
+                            .filter(Boolean)
+                            .join(" ")
+                            .slice(0, 420)}
+                      </div>
+                    </details>
                   </div>
                   <div className="grid-2" style={{ gap: 8 }}>
                     <div>

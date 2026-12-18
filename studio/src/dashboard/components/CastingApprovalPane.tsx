@@ -10,6 +10,7 @@ type Props = {
   highlightedCastIds?: string[];
   busyCastId?: string | null;
   generatingScenes?: boolean;
+  sceneProgressText?: string;
   onAddCharacter: () => Promise<void>;
   onDeleteCharacter?: (castId: string) => Promise<void>;
   onGenerateCast: (castId: string, customPrompt?: string) => Promise<void>;
@@ -27,6 +28,7 @@ export const CastingApprovalPane: React.FC<Props> = ({
   highlightedCastIds = [],
   busyCastId = null,
   generatingScenes = false,
+  sceneProgressText = "",
   onAddCharacter,
   onDeleteCharacter,
   onGenerateCast,
@@ -349,7 +351,7 @@ export const CastingApprovalPane: React.FC<Props> = ({
           onClick={() => void onGenerateAllScenes()}
         >
           <Sparkles size={14} />
-          {generatingScenes ? "Generating Story Scenes..." : "Generate All Story Scenes"}
+          {sceneProgressText || (generatingScenes ? "Generating Story Scenes..." : "Generate All Story Scenes")}
         </button>
       </div>
     </div>

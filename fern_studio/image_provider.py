@@ -1,14 +1,16 @@
-"""Multi-provider real raster image generator for Fern Studio (Python backend).
+"""Multi-provider real raster image generator for Fern Studio ($0 Free Tier Priority).
 
 Priority:
-  Tier 1: Google Gemini Image / Imagen 3 (if GEMINI_API_KEY configured)
-  Tier 2: HuggingFace Inference FLUX.1-schnell (if HF_TOKEN) / Fal FLUX (if FAL_KEY)
-  Tier 3: Pollinations.ai FLUX (zero API key required, real raster PNG/JPEG bytes)
+  Tier 1: Cloudflare Workers AI (CF_ACCOUNT_ID + CF_API_TOKEN, 10k neurons/day, watermark-free) -> FLUX-CF
+  Tier 2: Hugging Face Free Inference (HF_TOKEN, watermark-free)                                -> FLUX-HF
+  Tier 3: Google Gemini Image / Imagen 3 (GEMINI_API_KEY, multimodal cast refs)                 -> Gemini
+  Tier 4: Pollinations.ai (last-resort keyless fallback w/ unique seed + dup-hash retry)        -> Pollinations
 """
 
 from __future__ import annotations
 
 import base64
+import hashlib
 import random
 import time
 from typing import Any, Dict, List, Optional, Tuple
@@ -24,7 +26,11 @@ GEMINI_IMAGE_MODELS = (
 
 def _clamp_dim(val: int, fallback: int) -> int:
     v = int(val or fallback)
-    return max(256, min(1280, round(v / 8) * 8))
+    return max(256, min(1344, round(v / 8) * 8))
+
+
+def _sha256_short(buf: bytes) -> str:
+    return hashlib.sha256(buf).hexdigest()[:24]
 
 
 def _is_valid_raster(buf: bytes, content_type: str = "") -> bool:
@@ -38,6 +44,84 @@ def _is_valid_raster(buf: bytes, content_type: str = "") -> bool:
     if buf[:4] == b"RIFF" and buf[8:12] == b"WEBP":
         return True
     return ct.startswith("image/") and "svg" not in ct
+
+
+def _provider_badge(label: str) -> str:
+    low = (label or "").lower()
+    if "cloudflare" in low or "flux-cf" in low:
+        return "FLUX-CF"
+    if "huggingface" in low or "flux-hf" in low:
+        return "FLUX-HF"
+    if "gemini" in low or "imagen" in low:
+        return "Gemini"
+    if "fal" in low:
+        return "FLUX-Fal"
+    return "Pollinations"
+
+
+def _try_cloudflare_flux(
+    prompt_text: str, width: int, height: int, seed: int, acc_id: str, token: str
+) -> Tuple[Optional[bytes], str, str]:
+    if not acc_id or not token:
+        return None, "", "no_cf_creds"
+    try:
+        resp = requests.post(
+            f"https://api.cloudflare.com/client/v4/accounts/{quote(acc_id, safe='')}/ai/run/@cf/black-forest-labs/flux-1-schnell",
+            headers={"Authorization": f"Bearer {token}", "Content-Type": "application/json"},
+            json={
+                "prompt": str(prompt_text or "")[:950],
+                "num_steps": 4,
+                "width": _clamp_dim(width, 768),
+                "height": _clamp_dim(height, 1344),
+                "seed": max(1, int(seed or random.randint(1, 99999999))),
+            },
+            timeout=30,
+        )
+        if resp.status_code != 200:
+            return None, "", f"cf_flux:HTTP_{resp.status_code}"
+        ct = (resp.headers.get("content-type") or "").lower()
+        if "application/json" in ct:
+            b64 = ((resp.json().get("result") or {}).get("image") or "").strip()
+            if not b64:
+                return None, "", "cf_flux:no_image_b64"
+            raw = base64.b64decode(b64)
+            mime = "image/png" if raw.startswith(b"\x89PNG") else "image/jpeg"
+        else:
+            raw = resp.content
+            mime = "image/png" if "png" in ct else "image/jpeg"
+        if not _is_valid_raster(raw, mime):
+            return None, "", "cf_flux:invalid_image"
+        return raw, mime, "Cloudflare FLUX.1-schnell"
+    except Exception as exc:
+        return None, "", f"cf_flux:{exc}"
+
+
+def _try_hf_flux(prompt_text: str, width: int, height: int, seed: int, hf_token: str) -> Tuple[Optional[bytes], str, str]:
+    if not hf_token:
+        return None, "", "no_hf_token"
+    try:
+        resp = requests.post(
+            "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+            headers={"Authorization": f"Bearer {hf_token}", "Content-Type": "application/json"},
+            json={
+                "inputs": str(prompt_text or "")[:950],
+                "parameters": {
+                    "width": _clamp_dim(width, 768),
+                    "height": _clamp_dim(height, 1344),
+                    "seed": max(1, int(seed or random.randint(1, 99999999))),
+                },
+            },
+            timeout=30,
+        )
+        if resp.status_code != 200:
+            return None, "", f"hf_flux:HTTP_{resp.status_code}"
+        ct = resp.headers.get("content-type", "image/jpeg")
+        if not _is_valid_raster(resp.content, ct):
+            return None, "", "hf_flux:invalid_image"
+        mime = "image/png" if "png" in ct.lower() else "image/jpeg"
+        return resp.content, mime, "HuggingFace FLUX.1-schnell"
+    except Exception as exc:
+        return None, "", f"hf_flux:{exc}"
 
 
 def _try_gemini_image(
@@ -98,30 +182,6 @@ def _try_gemini_image(
     return None, "", last_err
 
 
-def _try_hf_flux(prompt_text: str, width: int, height: int, seed: int, hf_token: str) -> Tuple[Optional[bytes], str, str]:
-    if not hf_token:
-        return None, "", "no_hf_token"
-    try:
-        resp = requests.post(
-            "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
-            headers={"Authorization": f"Bearer {hf_token}", "Content-Type": "application/json"},
-            json={
-                "inputs": prompt_text[:950],
-                "parameters": {"width": _clamp_dim(width, 576), "height": _clamp_dim(height, 1024), "seed": int(seed or 1)},
-            },
-            timeout=30,
-        )
-        if resp.status_code != 200:
-            return None, "", f"hf_flux:HTTP_{resp.status_code}"
-        ct = resp.headers.get("content-type", "image/jpeg")
-        if not _is_valid_raster(resp.content, ct):
-            return None, "", "hf_flux:invalid_image"
-        mime = "image/png" if "png" in ct.lower() else "image/jpeg"
-        return resp.content, mime, "HuggingFace FLUX.1-schnell"
-    except Exception as exc:
-        return None, "", f"hf_flux:{exc}"
-
-
 def _try_fal_flux(prompt_text: str, width: int, height: int, seed: int, fal_key: str) -> Tuple[Optional[bytes], str, str]:
     if not fal_key:
         return None, "", "no_fal_key"
@@ -130,9 +190,9 @@ def _try_fal_flux(prompt_text: str, width: int, height: int, seed: int, fal_key:
             "https://fal.run/fal-ai/flux/schnell",
             headers={"Authorization": f"Key {fal_key}", "Content-Type": "application/json"},
             json={
-                "prompt": prompt_text[:950],
-                "image_size": {"width": _clamp_dim(width, 576), "height": _clamp_dim(height, 1024)},
-                "seed": int(seed or 1),
+                "prompt": str(prompt_text or "")[:950],
+                "image_size": {"width": _clamp_dim(width, 768), "height": _clamp_dim(height, 1344)},
+                "seed": max(1, int(seed or random.randint(1, 99999999))),
                 "num_images": 1,
             },
             timeout=30,
@@ -154,125 +214,87 @@ def _try_fal_flux(prompt_text: str, width: int, height: int, seed: int, fal_key:
         return None, "", f"fal_flux:{exc}"
 
 
-_HF_FLUX_SPACES = (
-    ("black-forest-labs-flux-1-schnell", "FLUX.1-schnell", lambda p, s, w, h: [p, s, False, w, h, 4]),
-    ("evalstate-flux1-schnell", "FLUX.1-schnell (Mirror)", lambda p, s, w, h: [p, s, False, w, h, 4]),
-    ("multimodalart-flux-1-merged", "FLUX.1-merged", lambda p, s, w, h: [p, s, False, w, h, 3.5, 8]),
-    ("black-forest-labs-flux-1-dev", "FLUX.1-dev", lambda p, s, w, h: [p, s, False, w, h, 3.5, 16]),
-)
+def _try_pollinations_flux(
+    prompt_text: str, width: int, height: int, seed: int, prev_hashes: Optional[List[str]] = None
+) -> Tuple[Optional[bytes], str, str]:
+    clean = " ".join(str(prompt_text or "").split()).strip()[:420]
+    w = _clamp_dim(width, 768)
+    h = _clamp_dim(height, 1344)
+    blocked = {x for x in (prev_hashes or []) if x}
+    last_err = "pollinations_failed"
 
-
-def _try_hf_space_flux(prompt_text: str, width: int, height: int, seed: int, hf_token: str = "") -> Tuple[Optional[bytes], str, str]:
-    import json as _json
-    import re as _re
-
-    clean_p = str(prompt_text or "")[:720]
-    w = _clamp_dim(width, 576)
-    h = _clamp_dim(height, 1024)
-    s = max(1, int(seed or 1))
-    headers = {"Content-Type": "application/json"}
-    if hf_token:
-        headers["Authorization"] = f"Bearer {hf_token}"
-    start_idx = abs(s) % len(_HF_FLUX_SPACES)
-    reasons: List[str] = []
-
-    for offset in range(len(_HF_FLUX_SPACES)):
-        host, label, build_data = _HF_FLUX_SPACES[(start_idx + offset) % len(_HF_FLUX_SPACES)]
-        try:
-            post_resp = requests.post(
-                f"https://{host}.hf.space/gradio_api/call/infer",
-                headers=headers,
-                json={"data": build_data(clean_p, s, w, h)},
-                timeout=12,
-            )
-            if post_resp.status_code != 200:
-                reasons.append(f"{host}:HTTP_{post_resp.status_code}")
-                continue
-            event_id = (post_resp.json() or {}).get("event_id")
-            if not event_id:
-                reasons.append(f"{host}:no_event_id")
-                continue
-
-            sse_headers = {"Authorization": f"Bearer {hf_token}"} if hf_token else {}
-            sse_resp = requests.get(
-                f"https://{host}.hf.space/gradio_api/call/infer/{quote(str(event_id), safe='')}",
-                headers=sse_headers,
-                timeout=26,
-            )
-            if sse_resp.status_code != 200:
-                reasons.append(f"{host}_sse:HTTP_{sse_resp.status_code}")
-                continue
-            m = _re.search(r"event:\s*complete[\s\S]*?data:\s*(\[[\s\S]*?\])\s*(?:\n|$)", sse_resp.text)
-            if not m:
-                reasons.append(f"{host}:quota_or_err")
-                continue
-            items = _json.loads(m.group(1))
-            file_url = (items[0] or {}).get("url") if items else None
-            if not file_url:
-                reasons.append(f"{host}:no_file_url")
-                continue
-            ir = requests.get(file_url, timeout=18)
-            if ir.status_code != 200:
-                reasons.append(f"{host}_file:HTTP_{ir.status_code}")
-                continue
-            ct = ir.headers.get("content-type", "image/webp")
-            if not _is_valid_raster(ir.content, ct):
-                reasons.append(f"{host}:invalid_image")
-                continue
-            mime = "image/png" if "png" in ct.lower() else ("image/jpeg" if "jpeg" in ct.lower() else "image/webp")
-            return ir.content, mime, f"HuggingFace Space {label} (Free Real Image)"
-        except Exception as exc:
-            reasons.append(f"{host}:{exc}")
-
-    return None, "", "|".join(reasons) or "hf_space_failed"
-
-
-def _try_pollinations_flux(prompt_text: str, width: int, height: int, seed: int) -> Tuple[Optional[bytes], str, str]:
-    clean = " ".join(str(prompt_text or "").split()).strip()[:720]
-    w = _clamp_dim(width, 576)
-    h = _clamp_dim(height, 1024)
-    s = max(1, int(seed or random.randint(1, 99999)))
-    enc = quote(clean, safe="")
-    u = f"https://image.pollinations.ai/prompt/{enc}?model=flux&width={w}&height={h}&seed={s}&nologo=true"
     for attempt in range(2):
+        s = max(1, int(seed or random.randint(1, 99999999)) + attempt * (7919 + random.randint(1, 9999)))
+        enc = quote(clean, safe="")
+        u = f"https://image.pollinations.ai/prompt/{enc}?model=flux&width={w}&height={h}&seed={s}&nologo=true&private=true"
         try:
             resp = requests.get(
                 u,
-                headers={"User-Agent": "RinoShek-Studio/2.0", "Accept": "image/jpeg,image/png,image/webp,image/*"},
-                timeout=24,
+                headers={
+                    "User-Agent": "RinoShek-Studio/2.1",
+                    "Accept": "image/jpeg,image/png,image/webp,image/*",
+                    "Cache-Control": "no-cache",
+                },
+                timeout=26,
             )
             if resp.status_code != 200:
                 if resp.status_code == 402 or "FREE_LIMIT" in resp.text:
-                    return None, "", "pollinations:FREE_LIMIT_45S (wait 45s or add free HF_TOKEN in Settings)"
+                    return None, "", "pollinations:FREE_LIMIT_45S (add free CF_API_TOKEN or HF_TOKEN in Settings)"
+                last_err = f"pollinations:HTTP_{resp.status_code}"
                 if attempt == 0 and resp.status_code in (502, 503, 504):
                     time.sleep(1.5)
                     continue
-                return None, "", f"pollinations:HTTP_{resp.status_code}"
+                return None, "", last_err
             ct = resp.headers.get("content-type", "image/jpeg")
             if not _is_valid_raster(resp.content, ct):
-                return None, "", f"pollinations:non_raster({ct},{len(resp.content)}b)"
+                last_err = f"pollinations:non_raster({ct},{len(resp.content)}b)"
+                continue
+            digest = _sha256_short(resp.content)
+            if digest in blocked and attempt == 0:
+                last_err = "pollinations:duplicate_hash"
+                time.sleep(0.9)
+                continue
+            if digest in blocked:
+                return None, "", "pollinations:duplicate_image_returned"
             mime = "image/png" if "png" in ct.lower() else ("image/webp" if "webp" in ct.lower() else "image/jpeg")
-            return resp.content, mime, "Pollinations FLUX (Free Real Image)"
+            return resp.content, mime, "Pollinations FLUX"
         except Exception as exc:
+            last_err = f"pollinations:{exc}"
             if attempt == 0:
                 time.sleep(1.2)
                 continue
-            return None, "", f"pollinations:{exc}"
-    return None, "", "pollinations_failed"
+    return None, "", last_err
 
 
 def generate_real_image(
     prompt: str,
     env: Dict[str, str],
     ref_parts: Optional[List[Dict[str, Any]]] = None,
-    width: int = 576,
-    height: int = 1024,
-    seed: int = 1,
+    width: int = 768,
+    height: int = 1344,
+    seed: Optional[int] = None,
     aspect_ratio: str = "9:16",
     skip_gemini: bool = False,
+    prev_hashes: Optional[List[str]] = None,
 ) -> Tuple[bytes, str, str]:
     """Generate real raster PNG/JPEG/WEBP bytes across Tier 1-4 providers or raise RuntimeError."""
+    unique_seed = max(1, int(seed if seed else random.randint(1, 99999999)))
     errors: List[str] = []
+
+    cf_acc = (env.get("CF_ACCOUNT_ID") or "").strip()
+    cf_tok = (env.get("CF_API_TOKEN") or "").strip()
+    if cf_acc and cf_tok:
+        raw, mime, label_or_err = _try_cloudflare_flux(prompt, width, height, unique_seed, cf_acc, cf_tok)
+        if raw:
+            return raw, mime, label_or_err
+        errors.append(label_or_err)
+
+    hf_token = (env.get("HF_TOKEN") or "").strip()
+    if hf_token:
+        raw, mime, label_or_err = _try_hf_flux(prompt, width, height, unique_seed, hf_token)
+        if raw:
+            return raw, mime, label_or_err
+        errors.append(label_or_err)
 
     gem_key = (env.get("GEMINI_API_KEY") or "").strip()
     if not skip_gemini and gem_key:
@@ -281,30 +303,18 @@ def generate_real_image(
             return raw, mime, label_or_err
         errors.append(label_or_err)
 
-    hf_token = (env.get("HF_TOKEN") or "").strip()
-    if hf_token:
-        raw, mime, label_or_err = _try_hf_flux(prompt, width, height, seed, hf_token)
-        if raw:
-            return raw, mime, label_or_err
-        errors.append(label_or_err)
-
     fal_key = (env.get("FAL_KEY") or "").strip()
     if fal_key:
-        raw, mime, label_or_err = _try_fal_flux(prompt, width, height, seed, fal_key)
+        raw, mime, label_or_err = _try_fal_flux(prompt, width, height, unique_seed, fal_key)
         if raw:
             return raw, mime, label_or_err
         errors.append(label_or_err)
 
-    raw, mime, label_or_err = _try_hf_space_flux(prompt, width, height, seed, hf_token)
-    if raw:
-        return raw, mime, label_or_err
-    errors.append(label_or_err)
-
-    raw, mime, label_or_err = _try_pollinations_flux(prompt, width, height, seed)
+    raw, mime, label_or_err = _try_pollinations_flux(prompt, width, height, unique_seed, prev_hashes)
     if raw:
         return raw, mime, label_or_err
     errors.append(label_or_err)
 
     raise RuntimeError(
-        f"All real image providers failed ({' -> '.join(errors)}). Retry in a moment or add HF_TOKEN / FAL_KEY in Settings."
+        f"Image generation failed ({' -> '.join(errors)}). Add free CF_ACCOUNT_ID/CF_API_TOKEN or HF_TOKEN in Settings -> API Keys for watermark-free FLUX."
     )

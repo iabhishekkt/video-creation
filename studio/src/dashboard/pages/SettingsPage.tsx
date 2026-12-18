@@ -7,13 +7,14 @@ type SettingsPayload = Awaited<ReturnType<typeof api.getSettingsEnv>> & { mode?:
 
 type KeyFieldSpec = {
   envVar: string;
-  provider?: "gemini" | "groq" | "huggingface" | "fal" | "elevenlabs" | "openai";
+  provider?: "gemini" | "groq" | "huggingface" | "cloudflare" | "fal" | "elevenlabs" | "openai";
   title: string;
   badge: string;
   description: string;
   placeholder: string;
   docsUrl: string;
   docsLabel: string;
+  isSecret?: boolean;
 };
 
 const KEY_SPECS: KeyFieldSpec[] = [
@@ -38,11 +39,31 @@ const KEY_SPECS: KeyFieldSpec[] = [
     docsLabel: "Get Groq Key",
   },
   {
+    envVar: "CF_ACCOUNT_ID",
+    title: "Cloudflare Account ID (Workers AI)",
+    badge: "FREE $0 · 10K NEURONS/DAY",
+    description: "Free $0 watermark-free FLUX — prevents Pollinations rate-limits.",
+    placeholder: "32-char Cloudflare Account ID...",
+    docsUrl: "https://dash.cloudflare.com/?to=/:account/ai/workers-ai",
+    docsLabel: "Get Account ID",
+    isSecret: false,
+  },
+  {
+    envVar: "CF_API_TOKEN",
+    provider: "cloudflare",
+    title: "Cloudflare Workers AI Token (FLUX.1-schnell)",
+    badge: "FREE $0 · WATERMARK-FREE",
+    description: "Free $0 watermark-free FLUX — prevents Pollinations rate-limits.",
+    placeholder: "cf_...",
+    docsUrl: "https://dash.cloudflare.com/profile/api-tokens",
+    docsLabel: "Get Free Token",
+  },
+  {
     envVar: "HF_TOKEN",
     provider: "huggingface",
     title: "HuggingFace Inference (FLUX.1-schnell)",
-    badge: "OPTIONAL · FREE REAL IMAGES",
-    description: "Optional free HuggingFace token for high-speed FLUX.1-schnell character & scene images (falls back cleanly to free Pollinations FLUX when empty).",
+    badge: "FREE $0 · WATERMARK-FREE",
+    description: "Free $0 watermark-free FLUX — prevents Pollinations rate-limits.",
     placeholder: "hf_...",
     docsUrl: "https://huggingface.co/settings/tokens",
     docsLabel: "Get HF Token",
