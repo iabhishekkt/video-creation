@@ -1225,13 +1225,19 @@ export default async function handler(req, res) {
         return sendJson(res, 200, { ok: r.ok, provider, detail: r.ok ? "Connected · Groq API ready." : `Groq HTTP ${r.status}` });
       }
       if (provider === "cloudflare") {
-        const accId = keys.CF_ACCOUNT_ID;
+        const accId = String(body.accountId || "").trim() || keys.CF_ACCOUNT_ID;
         const tok = cand || keys.CF_API_TOKEN;
         if (!accId || !tok) return sendJson(res, 200, { ok: false, provider, detail: "Set both CF_ACCOUNT_ID and CF_API_TOKEN first." });
-        const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accId)}/tokens/verify`, {
+        let r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accId)}/tokens/verify`, {
           headers: { Authorization: `Bearer ${tok}` },
           signal: AbortSignal.timeout(10000),
         });
+        if (!r.ok && (r.status === 401 || r.status === 403 || r.status === 404)) {
+          r = await fetch("https://api.cloudflare.com/client/v4/user/tokens/verify", {
+            headers: { Authorization: `Bearer ${tok}` },
+            signal: AbortSignal.timeout(10000),
+          });
+        }
         return sendJson(res, 200, { ok: r.ok, provider, detail: r.ok ? "Connected · Cloudflare Workers AI FLUX ready." : `Cloudflare HTTP ${r.status}` });
       }
       if (provider === "huggingface") {

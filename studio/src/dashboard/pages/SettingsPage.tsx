@@ -250,7 +250,11 @@ export const SettingsPage: React.FC<{ onKeysSaved?: () => void }> = ({ onKeysSav
     setTestResults((prev) => ({ ...prev, [provider]: { ok: false, detail: "Testing connection...", busy: true } }));
     try {
       const candidate = (inputs[spec.envVar] || "").trim() || getSessionKeys()[spec.envVar] || "";
-      const res = await api.testSettingsKey(provider, candidate);
+      const cfAccountId =
+        provider === "cloudflare"
+          ? (inputs.CF_ACCOUNT_ID || "").trim() || getSessionKeys().CF_ACCOUNT_ID || ""
+          : "";
+      const res = await api.testSettingsKey(provider, candidate, cfAccountId);
       setTestResults((prev) => ({ ...prev, [provider]: { ok: res.ok, detail: res.detail, busy: false } }));
     } catch (err) {
       setTestResults((prev) => ({
