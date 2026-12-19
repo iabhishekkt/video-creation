@@ -341,17 +341,21 @@ export const CastingApprovalPane: React.FC<Props> = ({
         </div>
       </div>
 
-      {/* Bottom Sticky CTA: Generate All Story Scenes */}
+      {/* Bottom Sticky CTA: Optional AI Plates (Animated Cast works free immediately) */}
       <div style={{ padding: "10px 12px", borderTop: "1px solid var(--border-subtle)", background: "var(--bg-surface)" }}>
+        <div style={{ fontSize: 10, color: "var(--text-muted)", textAlign: "center", marginBottom: 6 }}>
+          Animated stick cast runs live &amp; free.
+        </div>
         <button
           type="button"
-          className="btn-primary"
-          style={{ width: "100%", fontSize: 12.5, padding: "9px 12px" }}
+          className="hw-btn"
+          style={{ width: "100%", fontSize: 11.5, padding: "8px 12px", justifyContent: "center" }}
           disabled={generatingScenes}
           onClick={() => void onGenerateAllScenes()}
+          title="Optional: generate static AI plates if you configured CF_API_TOKEN, HF_TOKEN, or GEMINI_API_KEY"
         >
-          <Sparkles size={14} />
-          {sceneProgressText || (generatingScenes ? "Generating Story Scenes..." : "Generate All Story Scenes")}
+          <Sparkles size={13} />
+          {sceneProgressText || (generatingScenes ? "Generating AI Plates..." : "Optional: Generate AI Plates")}
         </button>
       </div>
     </div>

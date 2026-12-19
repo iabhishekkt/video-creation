@@ -1,11 +1,11 @@
 import crypto from "node:crypto";
 
 /**
- * Multi-Provider Real Raster Image Engine ($0 Free Tier Priority)
- *  Tier 1: Cloudflare Workers AI (CF_ACCOUNT_ID + CF_API_TOKEN, 10k neurons/day, watermark-free) -> badge: FLUX-CF
- *  Tier 2: Hugging Face Free Inference (HF_TOKEN, watermark-free)                                -> badge: FLUX-HF
- *  Tier 3: Google Gemini Image / Imagen 3 (GEMINI_API_KEY, multimodal cast refs)                 -> badge: Gemini
- *  Tier 4: Pollinations.ai (last-resort keyless fallback w/ unique seed + dup-hash retry)        -> badge: Pollinations
+ * Multi-Provider Real Raster Image Engine (Optional — Animated Cast Engine is default & $0 offline)
+ *  Tier 1: Cloudflare Workers AI (CF_ACCOUNT_ID + CF_API_TOKEN, 10k neurons/day) -> badge: FLUX-CF
+ *  Tier 2: Hugging Face Free Inference (HF_TOKEN)                                -> badge: FLUX-HF
+ *  Tier 3: Google Gemini Image / Imagen 3 (GEMINI_API_KEY, multimodal cast refs) -> badge: Gemini
+ *  Optional: Fal.ai FLUX (FAL_KEY)                                               -> badge: FLUX-Fal
  */
 
 const GEMINI_IMAGE_CANDIDATES = [
@@ -252,77 +252,6 @@ async function tryFalFlux(promptText, width, height, seed, keys) {
   }
 }
 
-async function tryPollinationsFlux(promptText, width, height, seed, prevHashes = []) {
-  const cleanPrompt = String(promptText || "").replace(/\s+/g, " ").trim().slice(0, 420);
-  const w = clampDim(width, 768);
-  const h = clampDim(height, 1344);
-  const blocked = new Set(Array.isArray(prevHashes) ? prevHashes.filter(Boolean) : []);
-  let lastErr = "pollinations_failed";
-
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const s = Math.max(
-      1,
-      Number(seed || Math.floor(Math.random() * 99999999)) + attempt * (7919 + Math.floor(Math.random() * 9999))
-    );
-    const encoded = encodeURIComponent(cleanPrompt);
-    const url = `https://image.pollinations.ai/prompt/${encoded}?model=flux&width=${w}&height=${h}&seed=${s}&nologo=true&private=true`;
-    try {
-      const resp = await fetch(url, {
-        method: "GET",
-        headers: {
-          "User-Agent": "RinoShek-Studio/2.1",
-          Accept: "image/jpeg,image/png,image/webp,image/*",
-          "Cache-Control": "no-cache",
-        },
-        signal: AbortSignal.timeout(26000),
-      });
-      if (!resp.ok) {
-        const errTxt = await resp.text().catch(() => "");
-        if (resp.status === 402 || /FREE_LIMIT/i.test(errTxt)) {
-          return { ok: false, reason: "pollinations:FREE_LIMIT_45S (add free CF_API_TOKEN or HF_TOKEN in Settings)" };
-        }
-        lastErr = `pollinations:HTTP_${resp.status}`;
-        if (attempt === 0 && (resp.status === 502 || resp.status === 503 || resp.status === 504)) {
-          await new Promise((r) => setTimeout(r, 1500));
-          continue;
-        }
-        return { ok: false, reason: lastErr };
-      }
-      const ct = resp.headers.get("content-type") || "image/jpeg";
-      const buf = Buffer.from(await resp.arrayBuffer());
-      if (!isValidRaster(buf, ct)) {
-        lastErr = `pollinations:non_raster(${ct},${buf.length}b)`;
-        continue;
-      }
-      const hash = sha256Hex(buf);
-      if (blocked.has(hash) && attempt === 0) {
-        lastErr = "pollinations:duplicate_hash";
-        await new Promise((r) => setTimeout(r, 900));
-        continue;
-      }
-      if (blocked.has(hash)) {
-        return { ok: false, reason: "pollinations:duplicate_image_returned" };
-      }
-      const mime = ct.includes("png") ? "image/png" : ct.includes("webp") ? "image/webp" : "image/jpeg";
-      return {
-        ok: true,
-        buf,
-        mime,
-        provider: "Pollinations FLUX",
-        providerBadge: "Pollinations",
-        imageHash: hash,
-      };
-    } catch (err) {
-      lastErr = `pollinations:${err?.message || "timeout"}`;
-      if (attempt === 0) {
-        await new Promise((r) => setTimeout(r, 1200));
-        continue;
-      }
-    }
-  }
-  return { ok: false, reason: lastErr };
-}
-
 export async function generateRealImage({
   prompt,
   refParts = [],
@@ -365,13 +294,9 @@ export async function generateRealImage({
     errors.push(tFal.reason);
   }
 
-  // Tier 4: Pollinations.ai (last-resort keyless fallback with duplicate-hash retry)
-  const t4 = await tryPollinationsFlux(prompt, width, height, uniqueSeed, prevHashes);
-  if (t4.ok) return t4;
-  errors.push(t4.reason);
-
+  const reason = errors.length > 0 ? errors.join(" -> ") : "No optional image API key configured";
   const err = new Error(
-    `Image generation failed (${errors.join(" -> ")}). Add free CF_ACCOUNT_ID/CF_API_TOKEN or HF_TOKEN in Settings -> API Keys for watermark-free FLUX.`
+    `Optional AI image generation unavailable (${reason}). Story-driven animated cast scenes play free without any API key.`
   );
   err.code = "IMAGE_GENERATION_FAILED";
   err.retryable = true;

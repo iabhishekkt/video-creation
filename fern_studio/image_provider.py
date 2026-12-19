@@ -1,10 +1,10 @@
-"""Multi-provider real raster image generator for Fern Studio ($0 Free Tier Priority).
+"""Optional multi-provider raster image generator for Fern Studio.
 
-Priority:
-  Tier 1: Cloudflare Workers AI (CF_ACCOUNT_ID + CF_API_TOKEN, 10k neurons/day, watermark-free) -> FLUX-CF
-  Tier 2: Hugging Face Free Inference (HF_TOKEN, watermark-free)                                -> FLUX-HF
-  Tier 3: Google Gemini Image / Imagen 3 (GEMINI_API_KEY, multimodal cast refs)                 -> Gemini
-  Tier 4: Pollinations.ai (last-resort keyless fallback w/ unique seed + dup-hash retry)        -> Pollinations
+Priority (when user configures keys; animated stick-cast scenes work $0 without any key):
+  Tier 1: Cloudflare Workers AI (CF_ACCOUNT_ID + CF_API_TOKEN, 10k neurons/day) -> FLUX-CF
+  Tier 2: Hugging Face Free Inference (HF_TOKEN)                                -> FLUX-HF
+  Tier 3: Google Gemini Image / Imagen 3 (GEMINI_API_KEY, multimodal cast refs) -> Gemini
+  Optional: Fal.ai FLUX (FAL_KEY)                                               -> FLUX-Fal
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ def _provider_badge(label: str) -> str:
         return "Gemini"
     if "fal" in low:
         return "FLUX-Fal"
-    return "Pollinations"
+    return "AI"
 
 
 def _try_cloudflare_flux(
@@ -214,58 +214,6 @@ def _try_fal_flux(prompt_text: str, width: int, height: int, seed: int, fal_key:
         return None, "", f"fal_flux:{exc}"
 
 
-def _try_pollinations_flux(
-    prompt_text: str, width: int, height: int, seed: int, prev_hashes: Optional[List[str]] = None
-) -> Tuple[Optional[bytes], str, str]:
-    clean = " ".join(str(prompt_text or "").split()).strip()[:420]
-    w = _clamp_dim(width, 768)
-    h = _clamp_dim(height, 1344)
-    blocked = {x for x in (prev_hashes or []) if x}
-    last_err = "pollinations_failed"
-
-    for attempt in range(2):
-        s = max(1, int(seed or random.randint(1, 99999999)) + attempt * (7919 + random.randint(1, 9999)))
-        enc = quote(clean, safe="")
-        u = f"https://image.pollinations.ai/prompt/{enc}?model=flux&width={w}&height={h}&seed={s}&nologo=true&private=true"
-        try:
-            resp = requests.get(
-                u,
-                headers={
-                    "User-Agent": "RinoShek-Studio/2.1",
-                    "Accept": "image/jpeg,image/png,image/webp,image/*",
-                    "Cache-Control": "no-cache",
-                },
-                timeout=26,
-            )
-            if resp.status_code != 200:
-                if resp.status_code == 402 or "FREE_LIMIT" in resp.text:
-                    return None, "", "pollinations:FREE_LIMIT_45S (add free CF_API_TOKEN or HF_TOKEN in Settings)"
-                last_err = f"pollinations:HTTP_{resp.status_code}"
-                if attempt == 0 and resp.status_code in (502, 503, 504):
-                    time.sleep(1.5)
-                    continue
-                return None, "", last_err
-            ct = resp.headers.get("content-type", "image/jpeg")
-            if not _is_valid_raster(resp.content, ct):
-                last_err = f"pollinations:non_raster({ct},{len(resp.content)}b)"
-                continue
-            digest = _sha256_short(resp.content)
-            if digest in blocked and attempt == 0:
-                last_err = "pollinations:duplicate_hash"
-                time.sleep(0.9)
-                continue
-            if digest in blocked:
-                return None, "", "pollinations:duplicate_image_returned"
-            mime = "image/png" if "png" in ct.lower() else ("image/webp" if "webp" in ct.lower() else "image/jpeg")
-            return resp.content, mime, "Pollinations FLUX"
-        except Exception as exc:
-            last_err = f"pollinations:{exc}"
-            if attempt == 0:
-                time.sleep(1.2)
-                continue
-    return None, "", last_err
-
-
 def generate_real_image(
     prompt: str,
     env: Dict[str, str],
@@ -310,11 +258,7 @@ def generate_real_image(
             return raw, mime, label_or_err
         errors.append(label_or_err)
 
-    raw, mime, label_or_err = _try_pollinations_flux(prompt, width, height, unique_seed, prev_hashes)
-    if raw:
-        return raw, mime, label_or_err
-    errors.append(label_or_err)
-
+    reason = " -> ".join(errors) if errors else "No optional image API key configured"
     raise RuntimeError(
-        f"Image generation failed ({' -> '.join(errors)}). Add free CF_ACCOUNT_ID/CF_API_TOKEN or HF_TOKEN in Settings -> API Keys for watermark-free FLUX."
+        f"Optional AI image generation unavailable ({reason}). Story-driven animated cast scenes play free without any API key."
     )

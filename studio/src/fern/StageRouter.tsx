@@ -162,61 +162,16 @@ export const StageRouter: React.FC<StageRouterProps> = ({
               <AnimatedAtmosphereOverlay frame={frame} isGoldMythic={isGoldMood} isCrimson={isCrimsonMood} />
             </>
           ) : (
-            <AbsoluteFill
-              style={{
-                background: gradeSpec.bg,
-                justifyContent: "center",
-                alignItems: "center",
-                padding: "160px 88px 360px",
-              }}
-            >
-              <div
-                style={{
-                  maxWidth: 760,
-                  borderRadius: 22,
-                  border: "1.5px solid rgba(255,255,255,0.14)",
-                  backgroundColor: "rgba(9,13,22,0.78)",
-                  backdropFilter: "blur(12px)",
-                  padding: "32px 36px",
-                  textAlign: "center",
-                }}
-              >
-                <div
-                  style={{
-                    fontFamily: FERN_FONTS.mono,
-                    fontSize: 18,
-                    fontWeight: 700,
-                    letterSpacing: "0.14em",
-                    color: gradeSpec.accent,
-                    marginBottom: 12,
-                  }}
-                >
-                  {(shot.shotGroupId || `SG_${resolvedIdx + 1}`).toUpperCase()} · {shot.shotScale?.replace(/_/g, " ").toUpperCase() || "STORY SCENE"}
-                </div>
-                <div
-                  style={{
-                    fontFamily: FERN_FONTS.sans,
-                    fontSize: 32,
-                    fontWeight: 700,
-                    color: "#f8fafc",
-                    lineHeight: 1.32,
-                  }}
-                >
-                  Approve Cast &amp; Click Generate All Story Scenes
-                </div>
-                <div
-                  style={{
-                    fontFamily: FERN_FONTS.sans,
-                    fontSize: 22,
-                    color: "#94a3b8",
-                    marginTop: 12,
-                    lineHeight: 1.38,
-                  }}
-                >
-                  {shot.sceneDirective || shot.scenePrompt || "Waiting for real 9:16 keyframe render"}
-                </div>
-              </div>
-            </AbsoluteFill>
+            <AnimatedStoryScene
+              shot={shot}
+              manifest={manifest}
+              resolvedIdx={resolvedIdx}
+              frame={frame}
+              relFrame={relFrame}
+              durFrames={durFrames}
+              isSpeaking={isSpeaking}
+              speechAmp={speechAmp}
+            />
           )}
 
           {/* Soft cinematic vignette for HUD & caption legibility */}
