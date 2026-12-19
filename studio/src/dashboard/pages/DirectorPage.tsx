@@ -324,8 +324,12 @@ const SortableFilmstripThumb: React.FC<{
         {thumbUrl ? (
           <img src={thumbUrl} alt={`Beat ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover", objectPosition: "center 30%" }} />
         ) : (
-          <span className="mono" style={{ fontSize: 9.5, color: beat.sceneError ? "#f87171" : "var(--text-muted)", textAlign: "center", padding: "0 4px" }}>
-            {beat.sceneError ? "RETRY" : (beat.visualMode || "ai_scene").replace("_", " ").toUpperCase()}
+          <span className="mono" style={{ fontSize: 9, color: beat.sceneError ? "#f87171" : "var(--text-secondary)", textAlign: "center", padding: "0 4px" }}>
+            {beat.sceneError
+              ? "RETRY"
+              : (beat.visualMode || "ai_scene") === "ai_scene" || (beat.visualMode || "ai_scene") === "legacy_2d"
+                ? "ANIMATED CAST"
+                : (beat.visualMode || "ai_scene").replace(/_/g, " ").toUpperCase()}
           </span>
         )}
         {beat.sceneProviderBadge && thumbUrl && (

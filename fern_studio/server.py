@@ -962,7 +962,7 @@ def _multi_image_gen(
             else "FLUX-HF" if ("huggingface" in low or "flux-hf" in low)
             else "Gemini" if ("gemini" in low or "imagen" in low)
             else "FLUX-Fal" if "fal" in low
-            else "Pollinations"
+            else "AI"
         )
         digest = hashlib.sha256(raw).hexdigest()[:24]
         return raw, ext, used_model, badge, digest

@@ -3136,7 +3136,7 @@ export default async function handler(req, res) {
         buf: resImg.buf,
         mime: resImg.mime,
         model: resImg.provider,
-        badge: resImg.providerBadge || "Pollinations",
+        badge: resImg.providerBadge || "AI",
         imageHash: resImg.imageHash || "",
       };
     }
@@ -3320,7 +3320,7 @@ export default async function handler(req, res) {
             prevHashes: existingHashes,
           });
           usedModel = out.model;
-          usedBadge = out.badge || "Pollinations";
+          usedBadge = out.badge || "AI";
           if (!out.model.includes("Gemini") && !out.model.includes("Imagen")) {
             skipGeminiForBatch = true;
           }

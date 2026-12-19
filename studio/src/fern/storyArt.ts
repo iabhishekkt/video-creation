@@ -1,36 +1,143 @@
 import { FernCharacterDef, WorldStyleBible } from "./types";
 
 export interface VisualTraitsResolved {
-  domain: "biblical" | "vedic" | "scifi" | "noir";
+  domain: "biblical" | "vedic" | "greek_roman" | "medieval" | "scifi" | "modern" | "noir";
   skinBase: string;
   skinShadow: string;
   skinHighlight: string;
   hairColor: string;
   hairStyle: "wavy_long" | "slick_back" | "bob_cut" | "messy_crop" | "ponytail" | "buzz";
-  garmentStyle: "biblical_robe" | "roman_armor" | "mythic_silk" | "warrior_armor" | "trench_coat" | "hoodie" | "blazer_tie";
+  garmentStyle:
+    | "biblical_robe"
+    | "greek_chiton"
+    | "roman_armor"
+    | "mythic_silk"
+    | "warrior_armor"
+    | "spacesuit"
+    | "alien_carapace"
+    | "trench_coat"
+    | "hoodie"
+    | "blazer_tie";
   garmentPrimary: string;
   garmentSecondary: string;
   accentColor: string;
+  capeColor: string;
+  hasCape: boolean;
   hasCrown: boolean;
   hasPeacockFeather: boolean;
   hasFlute: boolean;
   hasBowQuiver: boolean;
+  hasSword: boolean;
+  hasSpearShield: boolean;
+  hasHelmetPlume: boolean;
+  hasPaintbrush: boolean;
+  hasPalette: boolean;
+  hasScroll: boolean;
+  hasLaurel: boolean;
   hasStaff: boolean;
   hasHalo: boolean;
   hasTilak: boolean;
   hasBeard: boolean;
-  eyewear: "none" | "wire_glasses" | "noir_shades";
+  eyewear: "none" | "wire_glasses" | "noir_shades" | "visor";
   expression: string;
 }
 
 const LEGACY_GRAY_SKINS = new Set(["#d5dde8", "#d7dfeb", "#cbd5e1", ""]);
 
-export function inferCharacterVisuals(ch: Partial<FernCharacterDef> | undefined, fallbackSeed = 0): VisualTraitsResolved {
+function extractGarmentColor(text: string): string | null {
+  const rules: Array<[RegExp, string]> = [
+    [/\bpurple|\bviolet|\bamethyst/, "#6d28d9"],
+    [/\bpitambara|\bgolden[- ]yellow|\byellow silk|\bgold silk/, "#eab308"],
+    [/\bsaffron|\bmarigold|\borange/, "#ea580c"],
+    [/\bcrimson|\bscarlet|\bblood[- ]red|\bred (robe|cape|chiton|tunic|cloak|armor)/, "#b91c1c"],
+    [/\bemerald|\bforest green|\bgreen (robe|tunic|cloak|hoodie)/, "#047857"],
+    [/\bindigo|\bnavy|\broyal blue|\bblue (robe|tunic|chiton|hoodie|suit)/, "#1d4ed8"],
+    [/\bivory|\bcream|\bwhite (robe|chiton|toga|tunic|suit|spacesuit)/, "#e7e5e4"],
+    [/\bbronze|\bcopper/, "#92400e"],
+    [/\bsilver|\bsteel|\biron/, "#64748b"],
+    [/\bgold|\bgolden/, "#ca8a04"],
+    [/\bcharcoal|\bblack (hoodie|coat|suit|armor|cloak|robe)/, "#1e293b"],
+    [/\bbrown|\bchestnut|\bumber/, "#78350f"],
+  ];
+  for (const [re, hex] of rules) {
+    if (re.test(text)) return hex;
+  }
+  return null;
+}
+
+function extractSkinTone(blob: string, fallbackSeed: number, domain: VisualTraitsResolved["domain"], isKrishna: boolean, isAlien: boolean): { base: string; shadow: string; hi: string } {
+  if (isKrishna || /\bblue skin|\bdark[- ]cloud blue|\brain[- ]cloud|\bazure skin|\bblue[- ]skinned/.test(blob)) {
+    return { base: "#3b82f6", shadow: "#1e3a8a", hi: "#93c5fd" };
+  }
+  if (isAlien || /\brock[- ]like|\bcarapace|\bobsidian|\bmetallic skin/.test(blob)) {
+    return { base: "#78716c", shadow: "#44403c", hi: "#d6d3d1" };
+  }
+  if (/\bdark brown|\bdeep brown|\bebony|\bdark skin/.test(blob)) {
+    return { base: "#7c4a2e", shadow: "#4a2a18", hi: "#b0744e" };
+  }
+  if (/\bsun[- ]bronzed|\bbronzed|\bolive|\bmediterranean|\btan|\bwheatish/.test(blob)) {
+    return { base: "#c88d65", shadow: "#855233", hi: "#e6b896" };
+  }
+  if (/\bpale|\bfair|\bivory skin|\blight skin/.test(blob)) {
+    return { base: "#f2cfb3", shadow: "#c29272", hi: "#fce8d5" };
+  }
+  if (domain === "vedic") return { base: "#cf9368", shadow: "#8a5634", hi: "#ecc29f" };
+  if (domain === "greek_roman") return { base: "#d69e76", shadow: "#915d3a", hi: "#f0c8a8" };
+  if (domain === "biblical") return { base: "#c9926b", shadow: "#825436", hi: "#e6bc9c" };
+  const skins = [
+    { base: "#e2b698", shadow: "#9c6d4f", hi: "#f7dac5" },
+    { base: "#d29d76", shadow: "#8c5c3a", hi: "#efc5a4" },
+    { base: "#c68b59", shadow: "#7f4e2b", hi: "#e5b58a" },
+    { base: "#f0c8a8", shadow: "#b08262", hi: "#fae4d0" },
+  ];
+  return skins[Math.abs(fallbackSeed) % skins.length];
+}
+
+export function resolveShotCastIds(
+  shot: { presentCastIds?: string[]; speakerCastId?: string; sceneDirective?: string; scenePrompt?: string; shotScale?: string },
+  castMap: Record<string, Partial<FernCharacterDef>>,
+): string[] {
+  const entries = Object.entries(castMap || {}).filter(([, c]) => c && c.name);
+  if (entries.length === 0) return [];
+  const selected = new Set<string>(
+    (Array.isArray(shot.presentCastIds) ? shot.presentCastIds : []).filter((cid) => castMap[cid])
+  );
+  const haystack = `${shot.sceneDirective || ""} ${shot.scenePrompt || ""}`.toLowerCase();
+  const hayTokens = haystack.match(/[a-z0-9]+/g) || [];
+  const stop = new Set(["lord", "lady", "king", "queen", "prince", "princess", "det", "dr", "mr", "ms", "the", "saint", "general", "captain"]);
+  for (const [cid, c] of entries) {
+    if (selected.has(cid)) continue;
+    const words = String(c.name || "").toLowerCase().match(/[a-z0-9]+/g) || [];
+    const core = words.filter((w) => !stop.has(w));
+    const matchWords = core.length > 0 ? core : words;
+    const matched = matchWords.some((nw) => {
+      if (nw.length < 3) return false;
+      const stem = nw.slice(0, Math.min(5, nw.length));
+      return hayTokens.some((tw) => tw.includes(nw) || (tw.length >= 4 && nw.includes(tw)) || (stem.length >= 4 && tw.startsWith(stem)));
+    });
+    if (matched) selected.add(cid);
+  }
+  if (selected.size === 0 && shot.shotScale !== "object_macro") {
+    if (shot.speakerCastId && castMap[shot.speakerCastId]) selected.add(shot.speakerCastId);
+    else {
+      const nonPlaceholder = entries.filter(([id]) => id !== "subject_01");
+      const pick = nonPlaceholder.length > 0 ? nonPlaceholder : entries;
+      pick.slice(0, 2).forEach(([id]) => selected.add(id));
+    }
+  }
+  return Array.from(selected).slice(0, 3);
+}
+
+export function inferCharacterVisuals(
+  ch: Partial<FernCharacterDef> | undefined,
+  fallbackSeed = 0,
+  bible?: WorldStyleBible,
+): VisualTraitsResolved {
   const name = String(ch?.name || "").toLowerCase();
   const role = String(ch?.role || "").toLowerCase();
   const arch = String(ch?.archetype || "").toLowerCase();
   const markers = Array.isArray(ch?.iconicMarkers) ? ch!.iconicMarkers.join(" ").toLowerCase() : "";
-  const blob = [
+  const charBlob = [
     name,
     role,
     arch,
@@ -44,95 +151,225 @@ export function inferCharacterVisuals(ch: Partial<FernCharacterDef> | undefined,
     .join(" ")
     .toLowerCase();
 
-  const domain: VisualTraitsResolved["domain"] = /\bspace\b|\bscifi\b|\balien\b/.test(blob) ? "scifi" : "noir";
+  const worldBlob = [bible?.artDirection || "", bible?.environmentArchetype || "", bible?.colorPalette || ""].join(" ").toLowerCase();
+  const fullBlob = `${charBlob} ${worldBlob}`;
 
-  let skinBase = (ch?.skinTone || "").trim();
-  const skinShadow = "#8e583b";
-  const skinHighlight = "#fae0c8";
-  if (!skinBase || LEGACY_GRAY_SKINS.has(skinBase.toLowerCase())) {
-    const skins = ["#e2b698", "#d29d76", "#c68b59", "#f0c8a8"];
-    skinBase = skins[Math.abs(fallbackSeed) % skins.length];
+  const isKrishna = /\bkrishna|\bgovinda|\bmadhava|\bvasudeva|\bbansuri|\bpeacock feather/.test(charBlob);
+  const isArjuna = /\barjun|\barjuna|\bgandiva|\bpartha|\bpandava/.test(charBlob);
+  const isJesus = /\bjesus|\bchrist|\bmessiah|\bnazarene/.test(charBlob);
+  const isAlien = /\brock[- ]like|\balien|\beridian|\brock\b|\bcarapace|\btentacle|\bfive[- ]leg/.test(charBlob) && !/rocky road/.test(charBlob);
+  const isVedic =
+    isKrishna ||
+    isArjuna ||
+    /\bvedic|\bmahabharat|\bgita|\bkurukshetra|\bkarna|\bbhishma|\bduryodhan|\brama|\bhanuman|\bshiva|\bpitambara|\bdhoti|\btilak|\bchariot/.test(charBlob) ||
+    (!/\bjesus|\bchrist|\bbible|\bgreek|\broman|\bspace|\balien/.test(charBlob) && /\bvedic|\bmahabharat|\bgita|\bkurukshetra/.test(worldBlob));
+  const isBiblical =
+    !isVedic &&
+    (isJesus ||
+      /\bbiblic|\bjesus|\bmoses|\bdavid|\bprophet|\bapostle|\bdisciple|\bjerusalem|\bgalilee|\bprophet|\bangel|\bhebrew|\bpeter|\bpaul|\bmary/.test(charBlob) ||
+      (!/\bspace|\bgreek|\broman|\bnoir/.test(charBlob) && /\bbiblical|\bjerusalem|\bgalilee|\bsinai/.test(worldBlob)));
+  const isGreekRoman =
+    !isVedic &&
+    !isBiblical &&
+    (/\bgreek|\broman|\bzeuxis|\bparrhasius|\bchiton|\btoga|\bsocrates|\bplato|\bphilosoph|\bcenturion|\blegion|\bspartan|\bathens|\bclassical|\bpainter/.test(charBlob) ||
+      /\bgreek|\broman|\bathens|\bclassical/.test(worldBlob));
+  const isMedieval =
+    !isVedic &&
+    !isBiblical &&
+    !isGreekRoman &&
+    /\bknight|\bmedieval|\bking|\bqueen|\bsamurai|\bviking|\bcastle|\bpaladin|\bwarrior|\bsoldier|\barcher/.test(charBlob);
+  const isScifi =
+    !isVedic &&
+    !isBiblical &&
+    !isGreekRoman &&
+    (isAlien ||
+      /\bspace|\bastronaut|\bspacesuit|\bsci[- ]?fi|\bstarship|\bairlock|\bplanet|\brobot|\bcyborg|\bgalaxy|\bryland|\bgrace/.test(fullBlob));
+  const isModern =
+    !isVedic &&
+    !isBiblical &&
+    !isGreekRoman &&
+    !isMedieval &&
+    !isScifi &&
+    /\bstartup|\bfounder|\bsinger|\bartist|\bdj|\bproducer|\bstudent|\bmodern|\bhud|\bphone|\bpodcast|\bcreator/.test(fullBlob);
+
+  const domain: VisualTraitsResolved["domain"] = isVedic
+    ? "vedic"
+    : isBiblical
+      ? "biblical"
+      : isGreekRoman
+        ? "greek_roman"
+        : isMedieval
+          ? "medieval"
+          : isScifi
+            ? "scifi"
+            : isModern
+              ? "modern"
+              : "noir";
+
+  const isRomanSoldier = (isGreekRoman || isBiblical || isMedieval) && /\broman|\bcenturion|\bguard|\blegion|\bsoldier|\bspartan/.test(charBlob);
+  const explicitColor = extractGarmentColor(`${ch?.signatureAttire || ""} ${ch?.customPrompt || ""} ${charBlob}`);
+
+  let skin = extractSkinTone(charBlob, fallbackSeed, domain, isKrishna, isAlien);
+  if (ch?.skinTone && !LEGACY_GRAY_SKINS.has(ch.skinTone.trim().toLowerCase()) && !isKrishna) {
+    skin = { ...skin, base: ch.skinTone.trim() };
   }
 
   let garmentStyle: VisualTraitsResolved["garmentStyle"] = "trench_coat";
-  const garmentPrimary = ch?.coatColor && ch.coatColor !== "#222b3a" ? ch.coatColor : "#1e293b";
-  const garmentSecondary = "#0f172a";
-  const accentColor = ch?.accentColor || "#38bdf8";
+  let garmentPrimary = explicitColor || (ch?.coatColor && ch.coatColor !== "#222b3a" ? ch.coatColor : "#1e293b");
+  let garmentSecondary = "#0f172a";
+  let accentColor = ch?.accentColor || "#38bdf8";
+  let hasCape = /\bcape|\bcloak|\bmantle|\bshawl/.test(charBlob);
+  let capeColor = explicitColor || "#991b1b";
 
-  if (ch?.outfitStyle === "hoodie" || /hoodie|street/.test(blob)) {
+  if (isAlien) {
+    garmentStyle = "alien_carapace";
+    garmentPrimary = "#57534e";
+    garmentSecondary = "#292524";
+    accentColor = "#a8a29e";
+  } else if (isScifi) {
+    garmentStyle = "spacesuit";
+    garmentPrimary = explicitColor || "#e2e8f0";
+    garmentSecondary = "#334155";
+    accentColor = "#38bdf8";
+  } else if (isKrishna) {
+    garmentStyle = "mythic_silk";
+    garmentPrimary = "#eab308";
+    garmentSecondary = "#dc2626";
+    accentColor = "#fde047";
+    hasCape = true;
+    capeColor = "#dc2626";
+  } else if (isArjuna || (isVedic && /\bwarrior|\barcher|\bsoldier|\bprince|\barmor|\barmour/.test(charBlob))) {
+    garmentStyle = "warrior_armor";
+    garmentPrimary = explicitColor || "#b45309";
+    garmentSecondary = "#7c2d12";
+    accentColor = "#fbbf24";
+    hasCape = true;
+    capeColor = "#ea580c";
+  } else if (isVedic) {
+    garmentStyle = "mythic_silk";
+    garmentPrimary = explicitColor || (fallbackSeed % 2 === 0 ? "#eab308" : "#ea580c");
+    garmentSecondary = "#991b1b";
+    accentColor = "#fde047";
+    hasCape = true;
+    capeColor = "#b91c1c";
+  } else if (isRomanSoldier) {
+    garmentStyle = "roman_armor";
+    garmentPrimary = "#94a3b8";
+    garmentSecondary = "#991b1b";
+    accentColor = "#fbbf24";
+    hasCape = true;
+    capeColor = "#991b1b";
+  } else if (isGreekRoman) {
+    garmentStyle = "greek_chiton";
+    garmentPrimary = explicitColor || (fallbackSeed % 2 === 0 ? "#e7e5e4" : "#6d28d9");
+    garmentSecondary = fallbackSeed % 2 === 0 ? "#b45309" : "#d97706";
+    accentColor = "#fbbf24";
+    hasCape = true;
+    capeColor = fallbackSeed % 2 === 0 ? "#a16207" : "#5b21b6";
+  } else if (isBiblical) {
+    garmentStyle = "biblical_robe";
+    garmentPrimary = explicitColor || (isJesus ? "#f5f5f4" : fallbackSeed % 2 === 0 ? "#78350f" : "#1e3a5f");
+    garmentSecondary = isJesus ? "#b91c1c" : "#a16207";
+    accentColor = "#fde68a";
+  } else if (isMedieval) {
+    garmentStyle = "warrior_armor";
+    garmentPrimary = explicitColor || "#475569";
+    garmentSecondary = "#1e293b";
+    accentColor = "#f59e0b";
+    hasCape = true;
+    capeColor = "#991b1b";
+  } else if (ch?.outfitStyle === "hoodie" || /hoodie|street|founder|student/.test(charBlob)) {
     garmentStyle = "hoodie";
-  } else if (ch?.outfitStyle === "blazer_tie" || /suit|blazer|executive|ceo/.test(blob)) {
+    garmentPrimary = explicitColor || "#334155";
+  } else if (ch?.outfitStyle === "blazer_tie" || /suit|blazer|executive|ceo|lawyer/.test(charBlob)) {
     garmentStyle = "blazer_tie";
+    garmentPrimary = explicitColor || "#1e293b";
   }
 
   let hairStyle: VisualTraitsResolved["hairStyle"] = "messy_crop";
-  if (ch?.hairStyle && ["slick_back", "bob_cut", "messy_crop", "ponytail", "buzz"].includes(ch.hairStyle)) {
+  if (isKrishna || isJesus || /\blong hair|\bwavy/.test(charBlob)) {
+    hairStyle = "wavy_long";
+  } else if (/\bbob|woman|female|girl|princess|queen|goddess|she\b|her\b/.test(charBlob)) {
+    hairStyle = "bob_cut";
+  } else if (ch?.hairStyle && ["slick_back", "bob_cut", "messy_crop", "ponytail", "buzz", "wavy_long"].includes(ch.hairStyle)) {
     hairStyle = ch.hairStyle as VisualTraitsResolved["hairStyle"];
   } else if (fallbackSeed % 2 === 1) {
     hairStyle = "slick_back";
   }
 
-  const isVedic = false;
-  const isBiblical = false;
-  const isKrishna = false;
-  const isJesus = false;
-  const isArjuna = false;
-  const isRoman = false;
-  void isVedic;
-  void isBiblical;
-  void isKrishna;
-  void isJesus;
-  void isArjuna;
-  void isRoman;
-
-  const hairColor = /silver hair|white hair|grey hair/.test(blob)
+  const hairColor = /silver hair|white hair|grey hair|gray hair|elder|old/.test(charBlob)
     ? "#cbd5e1"
-    : /blonde|golden hair/.test(blob)
+    : /blonde|golden hair/.test(charBlob)
       ? "#d97706"
       : isBiblical
         ? "#3b2314"
-        : "#0c0f17";
+        : isGreekRoman
+          ? "#2c1e16"
+          : "#0c0f17";
 
-  const hasPeacockFeather = isKrishna || (isVedic && /peacock|morpankh/.test(blob));
-  const hasCrown = isVedic || /\bcrown\b|\bmukut\b|\btiara\b|\bking david\b|\bsolomon\b|\bherod\b/.test(blob);
-  const hasFlute = isKrishna || (isVedic && /flute|bansuri/.test(blob));
-  const hasBowQuiver = isArjuna || /bow|gandiva|arrow|quiver|archer/.test(blob);
-  const hasStaff = !isVedic && (isBiblical || /staff|shepherd|rod|wand/.test(blob)) && !isRoman;
-  const hasHalo = isKrishna || isJesus || /\bhalo\b|\baura\b|\bangel\b|\bradiant\b/.test(blob);
+  const hasPeacockFeather = isKrishna || (isVedic && /peacock|morpankh/.test(charBlob));
+  const hasCrown = isKrishna || isArjuna || (isVedic && /\bcrown|\bmukut|\bprince|\bking|\bqueen|\bgod|\bdeity/.test(charBlob)) || /\bcrown\b|\bmukut\b|\btiara\b/.test(charBlob);
+  const hasFlute = isKrishna || (isVedic && /flute|bansuri/.test(charBlob));
+  const hasBowQuiver = isArjuna || /\bbow\b|gandiva|arrow|quiver|archer/.test(charBlob);
+  const hasSword = !hasBowQuiver && /\bsword|blade|katana|dagger|warrior|knight/.test(charBlob);
+  const hasSpearShield = isRomanSoldier || /\bspear|shield|lance|phalanx|hoplite/.test(charBlob);
+  const hasHelmetPlume = isRomanSoldier || /\bhelmet|spartan|centurion/.test(charBlob);
+  const hasPaintbrush = /\bpaint|brush|canvas|zeuxis|parrhasius|artist/.test(charBlob);
+  const hasPalette = hasPaintbrush || /\bpalette|pigment/.test(charBlob);
+  const hasScroll = /\bscroll|script|manuscript|tome|book|letter|philosoph/.test(charBlob);
+  const hasLaurel = isGreekRoman && !isRomanSoldier && /\blaurel|master|poet|emperor|caesar/.test(charBlob);
+  const hasStaff = !isVedic && (isBiblical || /\bstaff|shepherd|rod|wand|wizard|sage/.test(charBlob)) && !isRomanSoldier;
+  const hasHalo = isKrishna || isJesus || /\bhalo\b|\baura\b|\bangel\b|\bdivine\b|\bradiant\b/.test(charBlob);
   const hasTilak = isVedic;
   const hasBeard =
     !isKrishna &&
+    !isAlien &&
     (isJesus ||
-      /beard|mustache|moustache|stubble|sage|moses|prophet|disciple|apostle|paul|peter/.test(blob));
-  const eyewear: VisualTraitsResolved["eyewear"] = /shades|sunglasses/.test(blob)
-    ? "noir_shades"
-    : /glasses|spectacles/.test(blob)
-      ? "wire_glasses"
-      : (ch?.eyewear === "wire_glasses" || ch?.eyewear === "noir_shades" ? ch.eyewear : "none");
+      isGreekRoman && !/\byoung|boy|girl|woman|female/.test(charBlob) ||
+      /\bbeard|mustache|moustache|stubble|sage|moses|prophet|disciple|apostle|paul|peter|philosoph|zeuxis/.test(charBlob));
 
-  const expression = /calm|serene|wise|compassion|mercy|peace/.test(blob)
+  const eyewear: VisualTraitsResolved["eyewear"] = isScifi && !isAlien && /\bhelmet|visor|space|suit/.test(charBlob)
+    ? "visor"
+    : /shades|sunglasses/.test(charBlob)
+      ? "noir_shades"
+      : /glasses|spectacles/.test(charBlob)
+        ? "wire_glasses"
+        : ch?.eyewear === "wire_glasses" || ch?.eyewear === "noir_shades"
+          ? ch.eyewear
+          : "none";
+
+  const expression = /calm|serene|wise|compassion|mercy|peace|gentle/.test(charBlob)
     ? "serene"
-    : /grief|conflict|devastated|sorrow|sad/.test(blob)
+    : /grief|conflict|devastated|sorrow|sad|despair|weep/.test(charBlob)
       ? "conflicted"
-      : /fierce|angry|war|determined/.test(blob)
+      : /fierce|angry|war|determined|intense|focus/.test(charBlob)
         ? "determined"
         : "focused";
 
   return {
     domain,
-    skinBase,
-    skinShadow,
-    skinHighlight,
+    skinBase: skin.base,
+    skinShadow: skin.shadow,
+    skinHighlight: skin.hi,
     hairColor,
     hairStyle,
     garmentStyle,
     garmentPrimary,
     garmentSecondary,
     accentColor,
+    capeColor,
+    hasCape,
     hasCrown,
     hasPeacockFeather,
     hasFlute,
     hasBowQuiver,
+    hasSword,
+    hasSpearShield,
+    hasHelmetPlume,
+    hasPaintbrush,
+    hasPalette,
+    hasScroll,
+    hasLaurel,
     hasStaff,
     hasHalo,
     hasTilak,
@@ -153,10 +390,19 @@ function escapeXml(s: string): string {
 function renderHeroSvgGroup(
   ch: Partial<FernCharacterDef>,
   seed: number,
-  opts: { cx: number; cy: number; scale: number; uid: string }
+  opts: { cx: number; cy: number; scale: number; uid: string; bible?: WorldStyleBible }
 ): string {
-  const v = inferCharacterVisuals(ch, seed);
+  const v = inferCharacterVisuals(ch, seed, opts.bible);
   const { cx, cy, scale, uid } = opts;
+
+  if (v.garmentStyle === "alien_carapace") {
+    return `<g transform="translate(${cx},${cy - 20}) scale(${scale})">
+      <path d="M -52 10 Q -85 45 -72 92 M -26 24 Q -42 62 -36 102 M 26 24 Q 42 62 36 102 M 52 10 Q 85 45 72 92" fill="none" stroke="#44403c" stroke-width="14" stroke-linecap="round" />
+      <polygon points="0,-68 58,-28 46,42 0,68 -46,42 -58,-28" fill="#78716c" stroke="#1c1917" stroke-width="4" />
+      <circle cx="-18" cy="-4" r="7" fill="#fde047" />
+      <circle cx="18" cy="-4" r="7" fill="#fde047" />
+    </g>`;
+  }
 
   const haloSvg = v.hasHalo
     ? `
@@ -209,6 +455,17 @@ function renderHeroSvgGroup(
       <path d="M 82 20 Q 54 -6 32 18 L 38 48 Q 64 44 82 20 Z" fill="#fbbf24" stroke="#120d08" stroke-width="2.8" />
       <path d="M -52 24 L 54 135" stroke="#991b1b" stroke-width="18" opacity="0.88" />
       <circle cx="0" cy="54" r="14" fill="#fde047" stroke="#120d08" stroke-width="2.5" />`;
+  } else if (v.garmentStyle === "greek_chiton") {
+    torsoSvg = `
+      <path d="M -84 145 C -86 64, -70 18, -32 8 L 32 8 C 70 18, 86 64, 84 145 Z" fill="${v.garmentPrimary}" stroke="#1c1917" stroke-width="3.2" />
+      <path d="M -54 12 L 58 136" stroke="${v.garmentSecondary}" stroke-width="20" opacity="0.9" />
+      <path d="M -78 96 L 78 96" stroke="#fbbf24" stroke-width="6" />`;
+  } else if (v.garmentStyle === "spacesuit") {
+    torsoSvg = `
+      <path d="M -84 145 C -86 64, -70 18, -32 8 L 32 8 C 70 18, 86 64, 84 145 Z" fill="${v.garmentPrimary}" stroke="#0f172a" stroke-width="3.4" />
+      <rect x="-32" y="34" width="64" height="44" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="2.6" />
+      <circle cx="-12" cy="56" r="5" fill="#22c55e" />
+      <circle cx="6" cy="56" r="5" fill="#38bdf8" />`;
   } else if (v.garmentStyle === "hoodie") {
     torsoSvg = `
       <path d="M -80 145 C -82 66, -68 20, -32 10 L 32 10 C 68 20, 82 66, 80 145 Z" fill="${v.garmentPrimary}" stroke="#090b10" stroke-width="3.4" />
@@ -256,7 +513,9 @@ function renderHeroSvgGroup(
     : "";
 
   const eyewearSvg =
-    v.eyewear === "noir_shades"
+    v.eyewear === "visor"
+      ? `<rect x="-38" y="-92" width="76" height="34" rx="14" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="3.2" />`
+      : v.eyewear === "noir_shades"
       ? `<g fill="#090b10" stroke="#94a3b8" stroke-width="2.2">
            <rect x="-32" y="-82" width="26" height="14" rx="3" />
            <rect x="6" y="-82" width="26" height="14" rx="3" />
@@ -339,7 +598,7 @@ function renderHeroSvgGroup(
 }
 
 export function renderCharacterPortraitSvg(ch: Partial<FernCharacterDef>, seed = 0, bible?: WorldStyleBible): string {
-  const v = inferCharacterVisuals(ch, seed);
+  const v = inferCharacterVisuals(ch, seed, bible);
   const uid = `p${Math.abs(seed)}`;
   const bgTop = v.hasHalo ? "#1e1b4b" : v.garmentStyle === "warrior_armor" ? "#2d160c" : "#0f172a";
   const bgMid = v.hasHalo ? "#312e81" : v.garmentStyle === "warrior_armor" ? "#7c2d12" : "#1e293b";
@@ -367,7 +626,7 @@ export function renderCharacterPortraitSvg(ch: Partial<FernCharacterDef>, seed =
     </defs>
     <rect width="240" height="240" fill="url(#bg_${uid})" />
     <circle cx="120" cy="96" r="88" fill="url(#haloGrad_${uid})" opacity="0.55" />
-    ${renderHeroSvgGroup(ch, seed, { cx: 120, cy: 170, scale: 0.94, uid })}
+    ${renderHeroSvgGroup(ch, seed, { cx: 120, cy: 170, scale: 0.94, uid, bible })}
   </svg>`;
 }
 

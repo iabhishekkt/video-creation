@@ -1,4 +1,5 @@
 import React from "react";
+import { renderCharacterPortraitSvg, svgToDataUrl } from "../fern/storyArt";
 import { FernCharacterDef, WorldStyleBible } from "../fern/types";
 
 export const CastAvatar: React.FC<{
@@ -6,33 +7,63 @@ export const CastAvatar: React.FC<{
   size?: number;
   worldStyleBible?: WorldStyleBible;
   seed?: number;
-}> = ({ character, size = 44 }) => {
+}> = ({ character, size = 44, worldStyleBible, seed = 0 }) => {
   const [imgErr, setImgErr] = React.useState(false);
 
   const customUrl = character.referenceImageUrl || character.mugshotUrl || "";
+  const hasRealRaster = Boolean(
+    customUrl &&
+      !/\.svg(\?|$)/i.test(customUrl) &&
+      !customUrl.startsWith("data:image/svg+xml"),
+  );
 
   React.useEffect(() => {
     setImgErr(false);
   }, [customUrl]);
 
-  const initials = React.useMemo(() => {
-    const words = String(character.name || "C").trim().split(/\s+/).filter(Boolean);
-    if (words.length >= 2) return `${words[0][0]}${words[1][0]}`.toUpperCase();
-    return (words[0] || "C").slice(0, 2).toUpperCase();
-  }, [character.name]);
+  const accent =
+    character.accentColor && /^#[0-9a-f]{6}$/i.test(character.accentColor)
+      ? character.accentColor
+      : "#38bdf8";
 
-  const accent = character.accentColor && /^#[0-9a-f]{6}$/i.test(character.accentColor)
-    ? character.accentColor
-    : "#38bdf8";
+  const generatedAvatarUrl = React.useMemo(() => {
+    try {
+      return svgToDataUrl(renderCharacterPortraitSvg(character, seed, worldStyleBible));
+    } catch {
+      return "";
+    }
+  }, [
+    character.name,
+    character.role,
+    character.physicalTraits,
+    character.signatureAttire,
+    character.customPrompt,
+    character.customPromptNotes,
+    character.baseAppearance,
+    character.skinTone,
+    character.coatColor,
+    character.accentColor,
+    character.hairStyle,
+    character.outfitStyle,
+    character.eyewear,
+    (character.iconicMarkers || []).join("|"),
+    worldStyleBible?.artDirection,
+    worldStyleBible?.environmentArchetype,
+    seed,
+  ]);
 
-  if (customUrl && !imgErr) {
+  const finalSrc = hasRealRaster && !imgErr ? customUrl : generatedAvatarUrl;
+
+  if (finalSrc) {
     return (
       <img
-        src={customUrl}
+        src={finalSrc}
         alt={character.name}
         width={size}
         height={size}
-        onError={() => setImgErr(true)}
+        onError={() => {
+          if (hasRealRaster) setImgErr(true);
+        }}
         style={{
           width: size,
           height: size,
@@ -53,20 +84,18 @@ export const CastAvatar: React.FC<{
         width: size,
         height: size,
         borderRadius: 10,
-        background: "linear-gradient(145deg, rgba(30,41,59,0.92), rgba(15,23,42,0.96))",
-        border: `1.5px dashed rgba(148,163,184,0.35)`,
+        background: "#0f172a",
+        border: `1.5px solid ${accent}`,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         fontSize: Math.max(12, Math.round(size * 0.34)),
         fontWeight: 700,
-        letterSpacing: "0.04em",
         color: accent,
         flexShrink: 0,
-        userSelect: "none",
       }}
     >
-      {initials}
+      {(character.name || "C").slice(0, 2).toUpperCase()}
     </div>
   );
 };
