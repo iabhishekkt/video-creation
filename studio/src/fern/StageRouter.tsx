@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AbsoluteFill, Easing, Img, Video, interpolate, spring, useVideoConfig } from "remotion";
+import { AbsoluteFill, Easing, Img, Video, Sequence, interpolate, spring, useVideoConfig } from "remotion";
 import { AnimatedAtmosphereOverlay, AnimatedStoryScene } from "./AnimatedStoryScene";
 import { AnimatedChartCard } from "./cutaways/AnimatedChartCard";
 import { DocumentCard } from "./cutaways/DocumentCard";
@@ -131,11 +131,13 @@ export const StageRouter: React.FC<StageRouterProps> = ({
       {(mode === "ai_scene" || mode === "video_clip" || mode === "legacy_2d") && (
         <AbsoluteFill style={{ overflow: "hidden", opacity: crossfadeOpacity }}>
           {mode === "video_clip" && shot.clipVideoUrl ? (
-            <Video
-              src={resolveFernAsset(shot.clipVideoUrl)}
-              muted
-              style={{ width: "100%", height: "100%", objectFit: "cover" }}
-            />
+            <Sequence from={shot.startFrame} durationInFrames={durFrames}>
+              <Video
+                src={resolveFernAsset(shot.clipVideoUrl)}
+                muted
+                style={{ width: "100%", height: "100%", objectFit: "cover" }}
+              />
+            </Sequence>
           ) : mode === "legacy_2d" ? (
             <AnimatedStoryScene
               shot={shot}
@@ -426,32 +428,6 @@ export const StageRouter: React.FC<StageRouterProps> = ({
         </AbsoluteFill>
       )}
 
-      {/* ANIMATED SLANTED EDITORIAL LABEL TAPE */}
-      {shot.labelTape && shot.labelTape.trim() && (
-        <div
-          style={{
-            position: "absolute",
-            top: 230,
-            left: 72,
-            zIndex: 26,
-            backgroundColor: "#fde047",
-            color: "#090d16",
-            fontFamily: FERN_FONTS.display,
-            fontSize: 32,
-            fontWeight: 900,
-            letterSpacing: "0.06em",
-            textTransform: "uppercase",
-            padding: "8px 22px",
-            borderRadius: 6,
-            boxShadow: "0 12px 30px rgba(0,0,0,0.45)",
-            transform: `rotate(-2.5deg) scale(${(0.86 + cardPop * 0.14).toFixed(4)})`,
-            opacity: cardPop,
-            pointerEvents: "none",
-          }}
-        >
-          {shot.labelTape}
-        </div>
-      )}
     </AbsoluteFill>
   );
 };

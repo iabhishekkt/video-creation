@@ -1683,6 +1683,7 @@ export const App: React.FC = () => {
                 accountId={activeAccount.id}
                 seriesId={activeSeries.id}
                 manifest={manifest}
+                sourceManifest={rawManifest}
                 draftTitle={draftTitle}
                 draftLogline={draftLogline}
                 draftRecapLine={draftRecapLine}

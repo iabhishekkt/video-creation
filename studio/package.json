@@ -34,6 +34,7 @@
     "clsx": "^2.1.1",
     "framer-motion": "^15.0.2",
     "lucide-react": "^1.85.0",
+    "mediabunny": "^1.66.8",
     "n8ao": "^2.1.0",
     "postprocessing": "6.37.2",
     "react": "19.1.0",

@@ -68,12 +68,14 @@ import { api } from "../api";
 import { CastingApprovalPane } from "../components/CastingApprovalPane";
 import { setToast } from "../studioStore";
 import { BackgroundTaskItem, BeatSpec, HookCandidate } from "../types";
+import { renderPayload } from "../utils/renderSignature";
 import { exportManifestToVideoFile } from "../utils/browserVideoExporter";
 
 export type DirectorPageProps = {
   accountId?: string;
   seriesId?: string;
   manifest: FernEpisodeManifest;
+  sourceManifest?: FernEpisodeManifest;
   draftTitle: string;
   draftLogline: string;
   draftRecapLine?: string;
@@ -934,9 +936,11 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
   accountId: propAccountId,
   seriesId: propSeriesId,
   manifest,
+  sourceManifest = manifest,
   draftTitle,
   draftRecapLine = "",
   draftCoverHeadline = "",
+  draftHookHeadline,
   draftBeats,
   draftDirty,
   audioStale,
@@ -1081,23 +1085,19 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
     });
     return {
       ...manifest,
+      cast,
+      hookHeadline: draftHookHeadline ?? manifest.hookHeadline,
+      coverHeadline: draftCoverHeadline || manifest.coverHeadline,
       worldStyleBible: worldStyleBible || manifest.worldStyleBible,
       audioMixFile: previewAudioOn ? manifest.audioMixFile : "",
       shots: mergedShots,
       renderQuality,
     };
-  }, [manifest, draftBeats, renderQuality, worldStyleBible, cachedMediaUrls, previewAudioOn]);
+  }, [manifest, cast, draftHookHeadline, draftCoverHeadline, draftBeats, renderQuality, worldStyleBible, cachedMediaUrls, previewAudioOn]);
 
   useEffect(() => {
     let alive = true;
-    const compact = (draftBeats || []).map((b) => ({
-      img: String(b.sceneAssetUrl || ""),
-      s: String(b.set || ""),
-      t: String(b.narration || b.id || ""),
-      v: String(b.visualMode || b.visualType || ""),
-      w: String(b.worldBackdrop || ""),
-    }));
-    const payload = JSON.stringify({ audio: manifest?.audioMixFile || "", items: compact });
+    const payload = renderPayload({ ...sourceManifest, cast });
     if (window.crypto?.subtle) {
       window.crypto.subtle
         .digest("SHA-256", new TextEncoder().encode(payload))
@@ -1114,7 +1114,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
     return () => {
       alive = false;
     };
-  }, [draftBeats, manifest?.audioMixFile]);
+  }, [cast, sourceManifest]);
 
   const mp4DownloadUrl = useMemo(() => {
     const taskMp4 = (activeRenderTask?.result as { mp4Url?: string } | null)?.mp4Url;
@@ -1558,6 +1558,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
       <div className="studio-3pane">
         {/* LEFT PANE: VISUAL CASTING & APPROVAL */}
         <CastingApprovalPane
+          episodeId={manifest.episodeId}
           cast={cast}
           worldStyleBible={worldStyleBible}
           cachedMediaUrls={cachedMediaUrls}
@@ -1710,13 +1711,13 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                       setBrowserExportPct(1);
                       try {
                         const out = await exportManifestToVideoFile(
-                          stageManifest,
+                          { ...stageManifest, audioMixFile: manifest.audioMixFile },
                           draftTitle,
                           epNum,
                           (pct) => setBrowserExportPct(pct),
                           ac.signal
                         );
-                        setToast(`Saved ${out.filename} to your laptop Downloads!`);
+                        setToast(`Download started for ${out.filename}`);
                       } catch (err) {
                         if (!ac.signal.aborted) setToast((err as Error).message || "Could not export video");
                       } finally {
@@ -1724,7 +1725,7 @@ export const DirectorPage: React.FC<DirectorPageProps> = ({
                         browserExportAbortRef.current = null;
                       }
                     }}
-                    title="Export & download animated video directly to your laptop"
+                    title="Download in 1080p using frame-by-frame encoding"
                   >
                     <Download size={12} /> Download Video
                   </button>

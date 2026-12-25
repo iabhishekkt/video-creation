@@ -1,44 +1,39 @@
-import { inferBeatAction, inferWorldEnvironment } from "../../fern/AnimatedStoryScene";
+import { createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+import { StoryFrame, backdropScale, storyBackdrop } from "../../fern/AnimatedStoryScene";
+import { ensureFernFontsLoaded } from "../../fern/fonts";
+import { drawHud, shotIndexAt } from "../../fern/HudOverlay";
 import { resolveFernAsset } from "../../fern/stageMeta";
-import { inferCharacterVisuals, resolveShotCastIds } from "../../fern/storyArt";
-import { FernEpisodeManifest, FernShotSpec } from "../../fern/types";
+import type { FernEpisodeManifest, FernShotSpec } from "../../fern/types";
 
-function pickSupportedRecorderMime(): { mimeType: string; ext: "mp4" | "webm" } {
-  const cands: Array<{ mimeType: string; ext: "mp4" | "webm" }> = [
-    { mimeType: "video/mp4;codecs=avc1.42E01E,mp4a.40.2", ext: "mp4" },
-    { mimeType: "video/mp4", ext: "mp4" },
-    { mimeType: "video/webm;codecs=vp9,opus", ext: "webm" },
-    { mimeType: "video/webm;codecs=vp8,opus", ext: "webm" },
-    { mimeType: "video/webm", ext: "webm" },
-  ];
-  for (const c of cands) {
-    if (typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(c.mimeType)) {
-      return c;
-    }
-  }
-  return { mimeType: "", ext: "webm" };
-}
-
+const raster = (url = "") => url && !/\.svg($|[?#])|^data:image\/svg/i.test(url) ? resolveFernAsset(url) : "";
 async function preloadShotImages(manifest: FernEpisodeManifest): Promise<Map<string, HTMLImageElement>> {
   const map = new Map<string, HTMLImageElement>();
   const urls = Array.from(
     new Set(
       (manifest.shots || [])
-        .map((s) => (s.sceneAssetUrl ? resolveFernAsset(s.sceneAssetUrl) : ""))
+        .map((s) => {
+          if (s.visualMode === "video_clip" && s.clipVideoUrl) return "";
+          if (s.visualMode === "polaroid_outro") return raster(s.sceneAssetUrl);
+          if (s.visualMode && !["ai_scene","generated_scene","legacy_2d","3d_stage","video_clip"].includes(s.visualMode)) return "";
+          const backdrop = storyBackdrop(s,manifest);
+          return raster(s.sceneAssetUrl) || (backdrop ? resolveFernAsset(backdrop) : "");
+        })
         .filter((u) => Boolean(u && !u.endsWith(".svg")))
     )
   );
   await Promise.all(
     urls.map(
       (url) =>
-        new Promise<void>((resolve) => {
+        new Promise<void>((resolve,reject) => {
           const img = new Image();
           img.crossOrigin = "anonymous";
           img.onload = () => {
             map.set(url, img);
             resolve();
           };
-          img.onerror = () => resolve();
+          img.onerror = () => reject(new Error("Scene image unavailable. Regenerate the shot before exporting."));
           img.src = url;
         })
     )
@@ -343,523 +338,160 @@ function drawCutawayScene(
     return true;
   }
 
-  void frame;
-  void inferCharacterVisuals;
-  void inferBeatAction;
   return false;
 }
 
-function drawAnimatedStoryScene2D(
-  ctx: CanvasRenderingContext2D,
-  shot: FernShotSpec,
-  manifest: FernEpisodeManifest,
-  shotIdx: number,
-  frame: number,
-  rel: number,
-  dur: number,
+async function loadClipFrame(clip: HTMLVideoElement, path: string, seconds: number) {
+  const wait = (event:string) => new Promise<void>((resolve,reject)=>{
+    const timer=setTimeout(()=>finish(false),15000);
+    const finish=(ok:boolean)=>{
+      clearTimeout(timer);
+      clip.onerror=null; clip.removeEventListener(event,ready);
+      if(ok) resolve(); else reject(new Error("Could not read the source video. Check the clip and try again."));
+    };
+    const ready=()=>finish(true);
+    clip.addEventListener(event,ready);clip.onerror=()=>finish(false);
+  });
+  if (clip.getAttribute("src")!==path) {
+    const ready=wait("loadeddata");
+    clip.src=path;
+    await ready;
+  }
+  const time=Math.min(seconds,Math.max(0,clip.duration-.04));
+  if(Math.abs(clip.currentTime-time)>.0001) {
+    const seek=wait("seeked");
+    clip.currentTime=time;
+    await seek;
+  }
+}
+
+export async function encodeEpisode(
+  manifest: FernEpisodeManifest, onProgress: (pct:number)=>void, signal?: AbortSignal
 ) {
-  const artBible = manifest.worldStyleBible;
-  const blob = [
-    manifest.title,
-    shot.sceneDirective,
-    shot.scenePrompt,
-    shot.worldBackdrop,
-    artBible?.artDirection,
-    artBible?.environmentArchetype,
-    artBible?.colorPalette,
-    shot.moodGrade,
-    shot.mood,
-  ]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-
-  const castMap = manifest.cast || {};
-  const actorIds = resolveShotCastIds(shot, castMap);
-  const firstTraits = inferCharacterVisuals(castMap[actorIds[0]], 0, artBible);
-  const envKind = inferWorldEnvironment(blob, firstTraits.domain);
-
-  const palettes: Record<string, [string, string, string, string]> = {
-    vedic_kurukshetra: ["#171535", "#7c3f1d", "#f59e0b", "#2a170c"],
-    ancient_battlefield: ["#1d0d14", "#6e2318", "#f97316", "#23120e"],
-    greek_studio: ["#1b2b48", "#8f6940", "#fde047", "#342419"],
-    sea_galilee: ["#07142b", "#13355c", "#38bdf8", "#081c36"],
-    biblical_city: ["#181d38", "#6b4123", "#f59e0b", "#3d2616"],
-    desert_sinai: ["#0a1026", "#4c2b1a", "#f59e0b", "#2c180b"],
-    forest_campfire: ["#060d18", "#162d26", "#fb923c", "#0c1713"],
-    scifi_cosmos: ["#050314", "#1b1448", "#a855f7", "#0b0a1f"],
-    ocean_pier: ["#171b3d", "#8b3f44", "#fb923c", "#101b36"],
-    noir_city: ["#070b14", "#0f223d", "#38bdf8", "#0b111e"],
-  };
-  const [skyTop, skyMid, horizonCol, groundTop] = palettes[envKind] || palettes.noir_city;
-  const bg = ctx.createLinearGradient(0, 0, 0, 1920);
-  bg.addColorStop(0, skyTop);
-  bg.addColorStop(0.56, skyMid);
-  bg.addColorStop(1, groundTop);
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 1080, 1920);
-
-  // Sun / glow orb
-  const sunX = shotIdx % 2 === 0 ? 740 : 340;
-  const rg = ctx.createRadialGradient(sunX, 410, 20, sunX, 410, 280);
-  rg.addColorStop(0, horizonCol);
-  rg.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = rg;
-  ctx.globalAlpha = 0.55;
-  ctx.beginPath();
-  ctx.arc(sunX, 410, 280, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-
-  // Ground plane
-  ctx.fillStyle = groundTop;
-  ctx.fillRect(0, 1130, 1080, 790);
-
-  // Battlefield marching soldiers + spears + shields + banners + flying arrows
-  if (envKind === "vedic_kurukshetra" || envKind === "ancient_battlefield") {
-    for (let i = 0; i < 14; i++) {
-      const left = i < 7;
-      const lane = i % 7;
-      const dir = left ? 1 : -1;
-      const wp = frame * 0.22 + i * 0.9;
-      const sx = (left ? 45 + lane * 56 : 700 + lane * 56) + Math.sin(frame * 0.02 + i * 0.7) * 18 * dir;
-      const sy = 1110 + (lane % 3) * 26 - Math.abs(Math.sin(wp)) * 7;
+  const {CanvasSource,AudioBufferSource,Output,BufferTarget,Mp4OutputFormat,WebMOutputFormat,
+    canEncodeAudio,canEncodeVideo} = await import("mediabunny");
+  const fps=manifest.fps || 30;
+  const total=manifest.totalFrames;
+  if(!manifest.shots.length || !(total>0)) throw new Error("Add a shot before exporting.");
+  const width=1080, height=1920, bitrate=12_000_000;
+  const canvas=document.createElement("canvas");
+  canvas.width=width;canvas.height=height;
+  const ctx=canvas.getContext("2d",{alpha:false});
+  if(!ctx) throw new Error("Canvas is unavailable.");
+  onProgress(1);
+  const imgs=await preloadShotImages(manifest);
+  await ensureFernFontsLoaded();
+  await document.fonts.ready;
+  let audio: AudioBuffer | undefined;
+  if(manifest.audioMixFile) {
+    try {
+      const res=await fetch(resolveFernAsset(manifest.audioMixFile),{signal});
+      if(!res.ok) throw new Error("Missing mix");
+      const mix=new OfflineAudioContext(2,Math.ceil(total*48000/fps),48000);
+      const track=mix.createBufferSource();
+      track.buffer=await mix.decodeAudioData(await res.arrayBuffer());
+      track.connect(mix.destination);
+      track.start(0);
+      audio=await mix.startRendering();
+    } catch {
+      signal?.throwIfAborted();
+      throw new Error("Could not load the soundtrack. Sync Audio before downloading.");
+    }
+  }
+  const mp4=await canEncodeVideo("avc",{width,height,bitrate}) &&
+    (!audio || await canEncodeAudio("aac",{numberOfChannels:2,sampleRate:48000,bitrate:192000}));
+  if(!mp4 && !(await canEncodeVideo("vp9",{width,height,bitrate}) && (!audio || await canEncodeAudio("opus"))))
+    throw new Error("HD encoding requires WebCodecs. Use a recent desktop Chrome or the full-render server.");
+  const target=new BufferTarget();
+  const output=new Output({format:mp4?new Mp4OutputFormat({fastStart:"in-memory"}):new WebMOutputFormat(),target});
+  const video=new CanvasSource(canvas,{codec:mp4?"avc":"vp9",bitrate,keyFrameInterval:2});
+  output.addVideoTrack(video,{frameRate:fps});
+  const sound=audio ? new AudioBufferSource({codec:mp4?"aac":"opus",bitrate:192000}) : null;
+  if(sound) output.addAudioTrack(sound);
+  const clip=document.createElement("video");
+  clip.crossOrigin="anonymous";clip.muted=true;
+  const mount=document.createElement("div");
+  const root=createRoot(mount);
+  const xml=new XMLSerializer();
+  const image=new Image();
+  try {
+    await output.start();
+    if(sound && audio) {await sound.add(audio);sound.close();}
+    for(let frame=0;frame<total;frame++){
+      signal?.throwIfAborted();
+      const resolvedIdx=shotIndexAt(manifest,frame);
+      const shot=manifest.shots[resolvedIdx];
+      const relFrame=Math.max(0,frame-shot.startFrame);
+      const durFrames=Math.max(1,shot.endFrame-shot.startFrame);
+      const progress=Math.min(1,relFrame/Math.max(1,durFrames-1));
+      const props={manifest,shot,resolvedIdx,frame,relFrame};
       ctx.save();
-      ctx.translate(sx, sy);
-      ctx.scale(dir, 1);
-      ctx.strokeStyle = "#1c1917";
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(-7, 26);
-      ctx.lineTo(-10 + Math.sin(wp) * 10, 62);
-      ctx.moveTo(7, 26);
-      ctx.lineTo(10 - Math.sin(wp) * 10, 62);
-      ctx.stroke();
-      ctx.fillStyle = left ? (envKind === "vedic_kurukshetra" ? "#7c2d12" : "#334155") : "#450a0a";
-      ctx.fillRect(-13, -10, 26, 40);
-      ctx.fillStyle = "#c88d65";
-      ctx.beginPath();
-      ctx.arc(0, -22, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#94a3b8";
-      ctx.beginPath();
-      ctx.arc(0, -24, 12, Math.PI, 0);
-      ctx.fill();
-      ctx.strokeStyle = "#78350f";
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(10, 30);
-      ctx.lineTo(28, -68);
-      ctx.stroke();
-      ctx.fillStyle = left ? "#d97706" : "#991b1b";
-      ctx.beginPath();
-      ctx.ellipse(-13, 12, 10, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
-      if (lane === 1 || lane === 5) {
-        ctx.fillStyle = left ? "#ea580c" : "#dc2626";
-        ctx.beginPath();
-        ctx.moveTo(-10, -88);
-        ctx.lineTo(30, -76 + Math.sin(frame * 0.2 + i) * 8);
-        ctx.lineTo(-10, -58);
-        ctx.closePath();
-        ctx.fill();
+      ctx.fillStyle="#090d19";ctx.fillRect(0,0,width,height);
+      if(!drawCutawayScene(ctx,shot,manifest,imgs,frame,relFrame,durFrames)){
+        const img=imgs.get(raster(shot.sceneAssetUrl));
+        if(shot.visualMode==="video_clip" && shot.clipVideoUrl){
+          await loadClipFrame(clip,resolveFernAsset(shot.clipVideoUrl),relFrame/fps);
+          const sc=Math.max(width/clip.videoWidth,height/clip.videoHeight);
+          ctx.drawImage(clip,(width-clip.videoWidth*sc)/2,(height-clip.videoHeight*sc)/2,clip.videoWidth*sc,clip.videoHeight*sc);
+        } else if(img){
+          const motion=shot.cameraMotion;
+          const pan=motion==="pan_left"?1:motion==="pan_right"?-1:0;
+          const shake=motion==="handheld_shake";
+          const z=motion==="crash_zoom"?1+.24*Math.pow(1-Math.min(1,relFrame/10),3)
+            :motion?.startsWith("static")?1:pan?1.12:shake?1.08:1+.12*progress;
+          drawCoverImage(ctx,img,z,shake?Math.sin(relFrame*1.15)*5.5:pan*(32-64*progress),shake?Math.cos(relFrame*.92)*4.5:0);
+        } else {
+          const backdrop=storyBackdrop(shot,manifest);
+          const plate=backdrop && imgs.get(resolveFernAsset(backdrop));
+          if(plate) drawCoverImage(ctx,plate,backdropScale(shot,frame));
+          const isSpeaking=manifest.words.some(w=>w.beatId===shot.beatId && frame>=w.startFrame && frame<=w.endFrame);
+          const peaks=manifest.waveformPeaks||[];
+          const speechAmp=isSpeaking?Math.max(.2,Math.min(1,peaks[Math.floor(frame*peaks.length/total)]??.55)):0;
+          flushSync(()=>root.render(createElement(StoryFrame,{...props,durFrames,isSpeaking,speechAmp})));
+          const markup=xml.serializeToString(mount.firstElementChild!);
+          const url=URL.createObjectURL(new Blob([markup],{type:"image/svg+xml"}));
+          try {
+            image.src=url;
+            await image.decode();
+            ctx.drawImage(image,0,0);
+          } finally {URL.revokeObjectURL(url);}
+        }
+        const shade=ctx.createLinearGradient(0,0,0,height);
+        shade.addColorStop(0,"#04060b85");shade.addColorStop(.26,"#04060b08");
+        shade.addColorStop(.64,"#04060b0f");shade.addColorStop(1,"#04060bcc");
+        ctx.fillStyle=shade;ctx.fillRect(0,0,width,height);
       }
       ctx.restore();
+      const page=manifest.captionPages.find(p=>frame>=p.startFrame && frame<p.endFrame);
+      drawHud(ctx,{...props,page,isColdOpenPhase:(manifest.episodeNumber||1)>1 && frame<(manifest.coldOpenEndFrame||0)});
+      await video.add(frame/fps,1/fps,{keyFrame:relFrame===0});
+      if(frame%5===0) onProgress(2+Math.floor(frame/total*97));
     }
-    for (let a = 0; a < 6; a++) {
-      const lr = a % 2 === 0;
-      const cyc = ((frame * (16 + (a % 3) * 4) + a * 220) % 1300) - 100;
-      const ax = lr ? cyc : 1080 - cyc;
-      const ay = 490 + a * 48 - Math.sin((cyc / 1200) * Math.PI) * 100;
-      ctx.save();
-      ctx.translate(ax, ay);
-      if (!lr) ctx.scale(-1, 1);
-      ctx.strokeStyle = "#fef08a";
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(-40, 0);
-      ctx.lineTo(28, 0);
-      ctx.stroke();
-      ctx.restore();
-    }
-  } else if (envKind === "greek_studio") {
-    ctx.fillStyle = "rgba(214,211,209,0.68)";
-    ctx.fillRect(90, 360, 105, 820);
-    ctx.fillRect(880, 360, 105, 820);
-    const bil = Math.sin(frame * 0.1) * 16;
-    ctx.fillStyle = "#6d28d9";
-    ctx.beginPath();
-    ctx.moveTo(430, 640);
-    ctx.lineTo(650, 640);
-    ctx.lineTo(650 + bil, 940);
-    ctx.lineTo(430 + bil * 0.4, 940);
-    ctx.closePath();
-    ctx.fill();
-  } else if (envKind === "forest_campfire") {
-    ctx.fillStyle = "#f97316";
-    ctx.beginPath();
-    ctx.moveTo(506, 1220);
-    ctx.quadraticCurveTo(540, 1090 + Math.sin(frame * 0.4) * 14, 574, 1220);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#fde047";
-    ctx.beginPath();
-    ctx.arc(540, 1200, 18, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (envKind === "scifi_cosmos") {
-    ctx.fillStyle = "rgba(76,29,149,0.6)";
-    ctx.beginPath();
-    ctx.arc(820, 460, 165, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Draw animated story cast members
-  const progress = Math.max(0, Math.min(1, rel / Math.max(1, dur - 1)));
-  const action = inferBeatAction(shot, shotIdx);
-  const drawActor = (cid: string, cx: number, cy: number, sc: number, facing: 1 | -1, seed: number) => {
-    const ch = castMap[cid];
-    if (!ch) return;
-    const tr = inferCharacterVisuals(ch, seed, artBible);
-    const isWalk = action === "walk" || action === "charge";
-    const isKneel = action === "kneel";
-    const wc = frame * (action === "charge" ? 0.34 : 0.24) + seed * 1.5;
-    const tx = isWalk ? (-40 + progress * 80) * facing : 0;
-    const bob = isWalk ? -Math.abs(Math.sin(wc)) * 12 : isKneel ? 44 : 0;
-    const isSpk = (shot.speakerCastId || actorIds[0]) === cid;
-    ctx.save();
-    ctx.translate(cx + tx, cy + bob);
-    ctx.scale(sc * facing, sc);
-    // Shadow
-    ctx.fillStyle = "rgba(5,7,12,0.5)";
-    ctx.beginPath();
-    ctx.ellipse(0, isKneel ? 168 : 220, 74, 14, 0, 0, Math.PI * 2);
-    ctx.fill();
-    // Halo
-    if (tr.hasHalo) {
-      const hg = ctx.createRadialGradient(0, -78, 12, 0, -78, 115);
-      hg.addColorStop(0, "rgba(253,224,71,0.75)");
-      hg.addColorStop(1, "rgba(253,224,71,0)");
-      ctx.fillStyle = hg;
-      ctx.beginPath();
-      ctx.arc(0, -78, 115, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Cape
-    if (tr.hasCape) {
-      ctx.fillStyle = tr.capeColor;
-      ctx.beginPath();
-      ctx.moveTo(-45, 16);
-      ctx.quadraticCurveTo(-92 + Math.sin(frame * 0.14) * 14, 120, -82 + Math.sin(frame * 0.14) * 18, 200);
-      ctx.lineTo(12, 188);
-      ctx.closePath();
-      ctx.fill();
-    }
-    // Legs
-    ctx.fillStyle = "#1e293b";
-    ctx.save();
-    ctx.translate(-20, 128);
-    ctx.rotate((isWalk ? Math.sin(wc) * 0.38 : isKneel ? -0.7 : 0));
-    ctx.fillRect(-12, 0, 24, 88);
-    ctx.restore();
-    ctx.save();
-    ctx.translate(20, 128);
-    ctx.rotate((isWalk ? -Math.sin(wc) * 0.38 : isKneel ? 0.4 : 0));
-    ctx.fillRect(-12, 0, 24, 88);
-    ctx.restore();
-    // Torso
-    ctx.fillStyle = tr.garmentPrimary;
-    ctx.strokeStyle = "#090b10";
-    ctx.lineWidth = 3.5;
-    ctx.beginPath();
-    ctx.roundRect(-70, 8, 140, 134, 28);
-    ctx.fill();
-    ctx.stroke();
-    // Leading arm
-    ctx.save();
-    ctx.translate(58, 28);
-    ctx.rotate(action === "hand_raise" ? -1.35 : action === "charge" ? -1.4 + Math.sin(frame * 0.32) * 0.5 : -0.35 + Math.sin(frame * 0.14) * (isSpk ? 0.25 : 0.08));
-    ctx.fillStyle = tr.garmentPrimary;
-    ctx.fillRect(-12, 0, 24, 92);
-    ctx.fillStyle = tr.skinBase;
-    ctx.beginPath();
-    ctx.arc(0, 96, 12, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-    // Head
-    ctx.fillStyle = tr.skinBase;
-    ctx.strokeStyle = "#090b10";
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(0, -68, 44, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Beard
-    if (tr.hasBeard) {
-      ctx.fillStyle = tr.hairColor;
-      ctx.beginPath();
-      ctx.arc(0, -56, 36, 0.15, Math.PI - 0.15);
-      ctx.fill();
-    }
-    // Crown / Peacock
-    if (tr.hasCrown) {
-      ctx.fillStyle = "#f59e0b";
-      ctx.beginPath();
-      ctx.moveTo(-36, -98);
-      ctx.lineTo(-26, -128);
-      ctx.lineTo(0, -138);
-      ctx.lineTo(26, -128);
-      ctx.lineTo(36, -98);
-      ctx.closePath();
-      ctx.fill();
-    }
-    if (tr.hasPeacockFeather) {
-      ctx.fillStyle = "#10b981";
-      ctx.beginPath();
-      ctx.ellipse(12, -158, 12, 18, 0.3, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // Eyes + mouth
-    ctx.fillStyle = "#090b10";
-    ctx.beginPath();
-    ctx.arc(-16, -72, 6, 0, Math.PI * 2);
-    ctx.arc(16, -72, 6, 0, Math.PI * 2);
-    ctx.fill();
-    const openMouth = isSpk && Math.abs(Math.sin(frame * 0.55)) > 0.38;
-    if (openMouth) {
-      ctx.fillStyle = "#230e14";
-      ctx.beginPath();
-      ctx.ellipse(0, -40, 8, 5.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.strokeStyle = "#18120e";
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-9, -40);
-      ctx.lineTo(9, -40);
-      ctx.stroke();
-    }
-    ctx.restore();
-  };
-
-  if (actorIds.length === 1) {
-    drawActor(actorIds[0], 540, 1000, 2.35, shotIdx % 2 === 1 ? -1 : 1, shotIdx);
-  } else if (actorIds.length >= 2) {
-    drawActor(actorIds[0], 330, 990, 2.15, 1, 0);
-    drawActor(actorIds[1], 750, 1010, 2.12, -1, 1);
+    video.close();
+    await output.finalize();
+    onProgress(100);
+    const ext=mp4?"mp4":"webm";
+    return {blob:new Blob([target.buffer!],{type:"video/"+ext}),ext};
+  } catch(error) {
+    if(output.state==="started") await output.cancel();
+    throw error;
+  } finally {
+    root.unmount();
+    clip.removeAttribute("src");clip.load();
   }
 }
 
 export async function exportManifestToVideoFile(
-  manifest: FernEpisodeManifest,
-  title: string,
-  episodeNumber: number,
-  onProgress: (pct: number) => void,
-  signal?: AbortSignal
-): Promise<{ filename: string; ext: string }> {
-  const fps = 30;
-  const width = 720;
-  const height = 1280;
-  const totalFrames = Math.max(60, manifest.totalFrames || 180);
-  const durationMs = (totalFrames / fps) * 1000;
-
-  onProgress(2);
-  const imgMap = await preloadShotImages(manifest);
-
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Canvas 2D unsupported in this browser.");
-
-  const { mimeType, ext } = pickSupportedRecorderMime();
-  const canvasStream = canvas.captureStream(fps);
-  const tracks: MediaStreamTrack[] = [...canvasStream.getVideoTracks()];
-
-  let audioCtx: AudioContext | null = null;
-  let audioSrc: AudioBufferSourceNode | null = null;
-  if (manifest.audioMixFile) {
-    try {
-      const resp = await fetch(manifest.audioMixFile);
-      if (resp.ok) {
-        const arr = await resp.arrayBuffer();
-        audioCtx = new AudioContext();
-        const decoded = await audioCtx.decodeAudioData(arr);
-        const dest = audioCtx.createMediaStreamDestination();
-        audioSrc = audioCtx.createBufferSource();
-        audioSrc.buffer = decoded;
-        audioSrc.connect(dest);
-        dest.stream.getAudioTracks().forEach((t) => tracks.push(t));
-      }
-    } catch {
-      // Export silent video gracefully if audio fetch fails
-    }
-  }
-
-  const combinedStream = new MediaStream(tracks);
-  const recorder = new MediaRecorder(
-    combinedStream,
-    mimeType ? { mimeType, videoBitsPerSecond: 3_500_000 } : { videoBitsPerSecond: 3_500_000 }
-  );
-  const chunks: BlobPart[] = [];
-  recorder.ondataavailable = (ev) => {
-    if (ev.data && ev.data.size > 0) chunks.push(ev.data);
-  };
-
-  const donePromise = new Promise<Blob>((resolve, reject) => {
-    recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || "video/webm" }));
-    recorder.onerror = () => reject(new Error("Browser video recording failed."));
-  });
-
-  const renderFrame = (frame: number) => {
-    const shots = manifest.shots || [];
-    const shotIdx = Math.max(0, shots.findIndex((s) => frame >= s.startFrame && frame < s.endFrame));
-    const shot = shots[shotIdx] || shots[shots.length - 1];
-    if (!shot) return;
-
-    const rel = Math.max(0, frame - shot.startFrame);
-    const dur = Math.max(1, shot.endFrame - shot.startFrame);
-    const progress = Math.max(0, Math.min(1, rel / Math.max(1, dur - 1)));
-
-    ctx.save();
-    ctx.scale(width / 1080, height / 1920);
-
-    const renderedCutaway = drawCutawayScene(ctx, shot, manifest, imgMap, frame, rel, dur);
-    if (!renderedCutaway) {
-      const resolvedUrl = shot.sceneAssetUrl ? resolveFernAsset(shot.sceneAssetUrl) : "";
-      const img = resolvedUrl ? imgMap.get(resolvedUrl) : undefined;
-      if (img) {
-        let sc = 1.0 + progress * 0.12;
-        let dx = 0;
-        let dy = 0;
-        if (shot.cameraMotion === "crash_zoom") {
-          const zt = Math.min(1, rel / 10);
-          sc = 1.24 - zt * 0.24;
-        } else if (shot.cameraMotion === "pan_left") {
-          sc = 1.12;
-          dx = 30 - progress * 60;
-        } else if (shot.cameraMotion === "pan_right") {
-          sc = 1.12;
-          dx = -30 + progress * 60;
-        } else if (shot.cameraMotion === "handheld_shake") {
-          sc = 1.08;
-          dx = Math.sin(rel * 1.15) * 5.5;
-          dy = Math.cos(rel * 0.92) * 4.5;
-        }
-        drawCoverImage(ctx, img, sc, dx, dy);
-      } else {
-        drawAnimatedStoryScene2D(ctx, shot, manifest, shotIdx, frame, rel, dur);
-      }
-
-      // Vignette for crisp typography
-      const vig = ctx.createLinearGradient(0, 0, 0, 1920);
-      vig.addColorStop(0, "rgba(4,6,11,0.52)");
-      vig.addColorStop(0.28, "rgba(4,6,11,0.03)");
-      vig.addColorStop(0.68, "rgba(4,6,11,0.06)");
-      vig.addColorStop(1, "rgba(4,6,11,0.82)");
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, 1080, 1920);
-
-      // Subtle atmospheric motes
-      const isGold = (shot.moodGrade || "").includes("gold");
-      ctx.fillStyle = isGold ? "#fde047" : "#bae6fd";
-      for (let i = 0; i < 14; i += 1) {
-        const px = ((i * 197 + 80) % 1020) + Math.sin(frame * 0.045 + i) * 24;
-        const py = isGold ? 1880 - ((frame * 2.4 + i * 130) % 1920) : (frame * 4.5 + i * 130) % 1920;
-        ctx.globalAlpha = 0.45;
-        ctx.beginPath();
-        ctx.arc(px, py, 3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    // Slanted Editorial Label Tape
-    if (shot.labelTape && shot.labelTape.trim()) {
-      ctx.save();
-      ctx.translate(100, 260);
-      ctx.rotate(-0.04);
-      ctx.font = "900 32px sans-serif";
-      const lbl = shot.labelTape.toUpperCase();
-      const tw = ctx.measureText(lbl).width + 44;
-      ctx.fillStyle = "#fde047";
-      ctx.beginPath();
-      ctx.roundRect(0, -34, tw, 54, 8);
-      ctx.fill();
-      ctx.fillStyle = "#090d16";
-      ctx.fillText(lbl, 22, 4);
-      ctx.restore();
-    }
-
-    // Clean Gold-Highlighted Word Captions (No orange box)
-    const page = (manifest.captionPages || []).find((p) => frame >= p.startFrame && frame < p.endFrame);
-    if (page && page.words?.length) {
-      ctx.font = "900 54px sans-serif";
-      const wordWidths = page.words.map((w) => ctx.measureText(w.text).width);
-      const gap = 16;
-      const totalW = wordWidths.reduce((a, b) => a + b, 0) + gap * (page.words.length - 1);
-      let cx = 540 - totalW / 2;
-      const cy = 1615;
-      ctx.textAlign = "left";
-      for (let wi = 0; wi < page.words.length; wi += 1) {
-        const w = page.words[wi];
-        const isActive = frame >= w.startFrame && frame <= w.endFrame;
-        ctx.lineWidth = 10;
-        ctx.strokeStyle = "rgba(4,6,11,0.95)";
-        ctx.strokeText(w.text, cx, cy);
-        ctx.fillStyle = isActive || w.isHighlight ? "#facc15" : "#ffffff";
-        ctx.fillText(w.text, cx, cy);
-        cx += wordWidths[wi] + gap;
-      }
-    }
-    ctx.restore();
-  };
-
-  recorder.start(250);
-  if (audioSrc && audioCtx) {
-    await audioCtx.resume();
-    audioSrc.start(0);
-  }
-
-  const startTime = performance.now();
-  await new Promise<void>((resolve, reject) => {
-    const step = () => {
-      if (signal?.aborted) {
-        try { recorder.stop(); } catch {}
-        reject(new Error("Export cancelled."));
-        return;
-      }
-      const elapsed = performance.now() - startTime;
-      const f = Math.min(totalFrames - 1, Math.floor((elapsed / 1000) * fps));
-      renderFrame(f);
-      onProgress(Math.min(99, Math.round((elapsed / durationMs) * 100)));
-      if (elapsed >= durationMs) {
-        onProgress(100);
-        try { recorder.stop(); } catch {}
-        resolve();
-        return;
-      }
-      requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-  });
-
-  if (audioSrc) {
-    try { audioSrc.stop(); } catch {}
-  }
-  if (audioCtx) {
-    try { await audioCtx.close(); } catch {}
-  }
-
-  const blob = await donePromise;
-  const safeBase = (title || "rinoshek_story").replace(/[^a-z0-9]+/gi, "_").replace(/^_+|_+$/g, "");
-  const filename = `${safeBase || "rinoshek_story"}_Part${episodeNumber}.${ext}`;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
-  return { filename, ext };
+  manifest: FernEpisodeManifest, title: string, episodeNumber: number,
+  onProgress: (pct: number) => void, signal?: AbortSignal
+) {
+  const {blob,ext}=await encodeEpisode(manifest,onProgress,signal);
+  const safeBase=(title||"").replace(/[^a-z0-9]+/gi,"_").replace(/^_+|_+$/g,"");
+  const filename=`${safeBase||"rinoshek_story"}_Part${episodeNumber}.${ext}`;
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  return {filename,ext};
 }

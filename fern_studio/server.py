@@ -1126,6 +1126,8 @@ def api_approve_cast(account_id: str, series_id: str, cast_id: str, req: CastApp
     cast_map[cast_id]["lockedReference"] = bool(req.approved)
     draft = ser.get("activeDraft") or {}
     if isinstance(draft.get("manifest"), dict):
+        if req.approved and not cast_map[cast_id].get("regenCount"):
+            cast_map[cast_id]["designEpisodeId"] = draft["manifest"].get("episodeId") or ""
         draft["manifest"].setdefault("cast", {})[cast_id] = cast_map[cast_id]
     save_vault(vault, backup_reason=f"cast_approve_{cast_id}", series_id=series_id)
     notify_vault_changed()
@@ -1136,6 +1138,8 @@ def _resolve_beat_present_cast(b: Dict[str, Any], cast_map: Dict[str, Any]) -> L
     selected: List[str] = [
         str(cid) for cid in (b.get("presentCastIds") or []) if str(cid) in cast_map
     ]
+    if selected or b.get("shotScale") == "object_macro":
+        return list(dict.fromkeys(selected))[:3]
     seen = set(selected)
     haystack = f"{b.get('sceneDirective') or ''} {b.get('scenePrompt') or ''} {b.get('narration') or ''}".lower()
     hay_tokens = re.findall(r"[a-z0-9]+", haystack)
