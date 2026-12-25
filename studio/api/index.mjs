@@ -52,7 +52,7 @@ const VISUAL_MODES = [
   "legacy_2d",
   "3d_stage",
 ];
-const CUTAWAY_MODES = new Set(["media_player", "stat_chart", "document_card", "phone_ui", "choice_split", "polaroid_outro", "kinetic_stamp"]);
+
 const SHOT_SCALES = [
   "wide_establishing",
   "medium_action",
@@ -670,6 +670,10 @@ function compileManifestFromBeats(episodeId, title, beats, cast = {}, prevManife
     fps,
     totalDurationSec: Number((totalFrames / fps).toFixed(2)),
     totalFrames,
+    episodeNumber: prevManifest?.episodeNumber,
+    hookHeadline: prevManifest?.hookHeadline,
+    coverHeadline: prevManifest?.coverHeadline,
+    endingMode: prevManifest?.endingMode,
     audioMixFile: prevManifest?.audioMixFile || "",
     waveformPeaks: prevManifest?.waveformPeaks || [],
     audioMixSig: prevManifest?.audioMixSig || "",
@@ -804,9 +808,8 @@ function splitOverlongBeats(rawBeats, maxWords = 16) {
   return out;
 }
 
-function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
+export function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
   const castIds = Object.keys(ser.cast || {});
-  const defaultCast = castIds[0] || "narrator";
   const defaultVoice = acc?.defaultVoice || "andrew";
   const defSet = DEFAULT_SETS.includes(ser.defaultSet) ? ser.defaultSet : "auto";
   const defMood = DEFAULT_MOODS.includes(ser.defaultMood) ? ser.defaultMood : "auto";
@@ -818,7 +821,7 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
     const sKind = DEFAULT_SETS.includes(rb?.set) ? rb.set : (defSet === "auto" ? "apartment_night" : defSet);
     const mood = DEFAULT_MOODS.includes(rb?.mood) ? rb.mood : (defMood === "auto" ? "amber_noir" : defMood);
     const vType = DEFAULT_VISUALS.includes(rb?.visualType) ? rb.visualType : "scene_2d";
-    const cid = rb?.speakerCastId && ser.cast?.[rb.speakerCastId] ? rb.speakerCastId : defaultCast;
+    const cid = ser.cast?.[rb?.speakerCastId] ? rb.speakerCastId : "narrator";
     const isLast = idx === split.length - 1;
     const toks = narration
       .split(/\s+/)
@@ -833,7 +836,7 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
       : [];
     const leadCastId = rawPresent[0] || (cid !== "narrator" && ser.cast?.[cid] ? cid : castIds[0] || "");
     const secondCastId = rawPresent[1] && rawPresent[1] !== leadCastId ? rawPresent[1] : null;
-    const presentCastIds = [leadCastId, secondCastId].filter(Boolean);
+    const presentCastIds = rawPresent.length ? [...new Set(rawPresent)].slice(0, 3) : rb?.shotScale === "object_macro" ? [] : [leadCastId].filter(Boolean);
     const resolvedActors =
       Array.isArray(rb?.actors) && rb.actors.length > 0
         ? rb.actors
@@ -849,8 +852,8 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
     return {
       id: String(rb?.id || `b${idx + 1}`),
       narration,
-      speakerCastId: leadCastId || "narrator",
-      voice: (leadCastId && ser.cast?.[leadCastId]?.voice) || rb?.voice || defaultVoice,
+      speakerCastId: cid,
+      voice: rb?.voice || ser.cast?.[cid]?.voice || defaultVoice,
       set: sKind,
       mood,
       cameraPreset: DEFAULT_CAMERAS.includes(rb?.cameraPreset) ? rb.cameraPreset : DEFAULT_CAMERAS[idx % DEFAULT_CAMERAS.length],
@@ -880,11 +883,11 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
         messages: [{ sender: "Unknown", text: narration.slice(0, 100), time: "02:14 AM", incoming: true }],
       } : null),
       cliffhangerPoll: isLast && endingMode !== "finale"
-        ? (rb?.cliffhangerPoll || { prompt: "WHAT WOULD YOU DO?", optionA: "OPEN DOOR", optionB: "WALK AWAY" })
+        ? (rb?.cliffhangerPoll || null)
         : null,
       visualMode: VISUAL_MODES.includes(rb?.visualMode)
         ? (rb.visualMode === "generated_scene" ? "ai_scene" : rb.visualMode === "3d_stage" ? "legacy_2d" : rb.visualMode)
-        : isLast && endingMode !== "finale"
+        : isLast && endingMode !== "finale" && rb?.cliffhangerPoll
           ? "choice_split"
           : vType === "phone_pov"
             ? "phone_ui"
@@ -917,94 +920,21 @@ function normalizeServerlessBeats(rawBeats, ser, acc, endingMode) {
   });
 }
 
-function enforceVarietyAndPacing(beats, ser) {
-  let prevScale = "";
-  let cutawayCount = beats.filter((b) => CUTAWAY_MODES.has(b.visualMode)).length;
-
-      // Fix 5: Guarantee distinct sequential SG_N shotGroups & varied shotScales
-      let consecSgCount = 0;
-      let prevSg = "";
-      let sgSeq = 1;
-      const scaleCycle = ["wide_establishing", "medium_action", "closeup_emotion", "over_the_shoulder", "two_shot"];
-      let scIdx = 0;
-      const sgScaleMap = new Map();
-      const updated = beats.map((b, i) => {
-        const copy = { ...b };
-        if (copy.visualMode === "ai_scene") {
-          let sg = String(copy.shotGroupId || "").trim().toUpperCase();
-          if (!sg) sg = `SG_${sgSeq}`;
-          if (sg === prevSg) consecSgCount += 1;
-          else consecSgCount = 1;
-          if (consecSgCount > 2) {
-            sgSeq += 1;
-            sg = `SG_${sgSeq}`;
-            consecSgCount = 1;
-          } else {
-            const numMatch = sg.match(/(\d+)$/);
-            if (numMatch) sgSeq = Math.max(sgSeq, Number(numMatch[1]) + 1);
-          }
-          copy.shotGroupId = sg;
-          prevSg = sg;
-
-          if (!sgScaleMap.has(sg)) {
-            const preferred = copy.shotScale;
-            const lastScale = scIdx > 0 ? scaleCycle[(scIdx - 1) % scaleCycle.length] : "";
-            const chosen = preferred && preferred !== lastScale && SHOT_SCALES.includes(preferred)
-              ? preferred
-              : scaleCycle[scIdx % scaleCycle.length];
-            sgScaleMap.set(sg, chosen);
-            scIdx += 1;
-          }
-          copy.shotScale = sgScaleMap.get(sg);
-          prevScale = copy.shotScale;
-        }
-
-    // Inject 2-3 visual pattern-interrupt cutaways for 8+ beat scripts if AI returned pure static scenes
-    if (beats.length >= 8 && cutawayCount < 2 && i > 0 && i < beats.length - 1) {
-      const low = copy.narration.toLowerCase();
-      if (cutawayCount === 0 && (i === 3 || /\d+%|\$|#\d+|million|billion|record|chart|years?|days?/i.test(low))) {
-        copy.visualMode = "stat_chart";
-        copy.chartData = copy.chartData || {
-          title: (ser.title || "TURNING POINT").toUpperCase().slice(0, 26),
-          subtitle: "KEY TRAJECTORY",
-          highlightLabel: "PEAK",
-          highlightRank: "#1",
-          points: [
-            { label: "START", value: 18 },
-            { label: "DIP", value: 12 },
-            { label: "PIVOT", value: 48 },
-            { label: "BREAKOUT", value: 94 },
-          ],
-        };
-        cutawayCount += 1;
-      } else if (i === Math.floor(beats.length * 0.6)) {
-        copy.visualMode = "document_card";
-        copy.documentData = copy.documentData || {
-          kind: "note",
-          from: ser.title || "Field Log",
-          subject: copy.narration.split(/\s+/).slice(0, 6).join(" ").toUpperCase(),
-          body: copy.narration,
-          highlightQuote: copy.narration.split(/\s+/).slice(0, 5).join(" "),
-          stampText: (ser.storyFormat === "mystery_case" ? "KEY CLUE" : "TURNING POINT"),
-        };
-        cutawayCount += 1;
-      }
+// Only identical adjacent setups should share a plate. Keep the directed ending.
+export function enforceVarietyAndPacing(beats) {
+  let lastKey;
+  let group = 0;
+  return beats.map((beat) => {
+    if (beat.visualMode !== "ai_scene") {
+      lastKey = undefined;
+      return beat;
     }
-    return copy;
+    const key = JSON.stringify([beat.shotGroupId, beat.shotScale, beat.presentCastIds,
+      beat.sceneDirective, beat.worldBackdrop, beat.expression]);
+    if (key !== lastKey) group++;
+    lastKey = key;
+    return {...beat, shotGroupId: "SG_" + group};
   });
-
-  if (updated.length >= 6) {
-    const last = updated[updated.length - 1];
-    if (last.visualMode === "ai_scene" && !last.cliffhangerPoll) {
-      last.visualMode = "polaroid_outro";
-      last.polaroidData = last.polaroidData || {
-        caption: ser.title || "To be continued",
-        question: last.narration,
-        dateLabel: `PART ${ser.activeDraft?.episodeNumber || 1}`,
-      };
-    }
-  }
-  return updated;
 }
 
 // ── Route Matching & JSON Helpers ──
@@ -1597,7 +1527,12 @@ export default async function handler(req, res) {
       await pushSeriesUndo(seriesId, v);
       const cid = body.id || slugId(body.name || "char", "cast");
       ser.cast = ser.cast || {};
-      ser.cast[cid] = { ...body, id: cid };
+      const { seriesContext, ...character } = body;
+      ser.cast[cid] = { ...character, id: cid };
+      if (ser.activeDraft?.manifest) {
+        ser.activeDraft.manifest.cast ||= {};
+        ser.activeDraft.manifest.cast[cid] = ser.cast[cid];
+      }
       v.vaultRevision = Number(v.vaultRevision || 1) + 1;
       await persistVault(v);
       return sendJson(res, 200, await loadVault(seriesId));
@@ -1943,7 +1878,7 @@ export default async function handler(req, res) {
               worldBackdrop: "Beat-specific world location, time of day, lighting & props fitted to worldStyleBible",
               sceneDirective: "Exact 9:16 vertical camera composition, character pose, action & space in bottom 22% for captions",
               presentCastIds: ["char_id"],
-              speakerCastId: "char_id",
+              speakerCastId: "narrator for voice-over, otherwise the speaking char_id",
               expression: "shocked|suspicious|panicked|focused|guilty|determined",
               framing: "closeup|medium|two_shot|over_shoulder",
               cameraMotion: "slow_push|crash_zoom|pan_left|pan_right|handheld_shake|static",
@@ -1965,7 +1900,7 @@ export default async function handler(req, res) {
       });
 
       const sysP =
-        `You are RinoShek's Viral Reels Showrunner & Visual Director (inspired by fast-cut documentary creators like @xuraproductions). STRICT FORMAT ISOLATION: Follow storyFormat='${ser.storyFormat || "story_explainer"}' (${STORY_FORMAT_PROMPTS[ser.storyFormat || "story_explainer"] || ""}). Unless storyFormat is literally 'mystery_case', NEVER use detective/case/evidence-vault tropes! Cut every 2.0-4.0s (6-15 spoken words per beat). NEVER repeat identical shotScale across consecutive ai_scene beats. Mix at least 2-4 crisp motion-graphic cutaways (media_player, stat_chart, document_card, phone_ui, choice_split, polaroid_outro) between ai_scene character/world shots, and include valid chartData/documentData/mediaPlayerData/polaroidData whenever using those modes. Output strict JSON.`;
+        `You are RinoShek's Viral Reels Showrunner & Visual Director (inspired by fast-cut documentary creators like @xuraproductions). STRICT FORMAT ISOLATION: Follow storyFormat='${ser.storyFormat || "story_explainer"}' (${STORY_FORMAT_PROMPTS[ser.storyFormat || "story_explainer"] || ""}). Unless storyFormat is literally 'mystery_case', NEVER use detective/case/evidence-vault tropes! Cut every 2.0-4.0s (6-15 spoken words per beat). NEVER repeat identical shotScale across consecutive ai_scene beats. Create dynamicCast for this episode. Reuse existing ids only for the same returning characters. Give each actor a distinct silhouette, palette and physical marker. Use narrator for voice-over. List only visible actors in presentCastIds, lead first. Stage each action, reaction and consequence. Open on the stakes, plant one visible clue and pay it off in the final shot. Only include motivated cutaways with real story data. Never invent a chart or document. For interactive endings supply two choices specific to the dilemma in cliffhangerPoll. Output strict JSON.`;
 
       const ai = await callBestJson({ prompt, systemInstruction: sysP, keys, temperature: 0.6 });
       const gen = ai.data || {};
@@ -2005,6 +1940,10 @@ export default async function handler(req, res) {
           if (!dc || !dc.name) return;
           const cid = slugId(dc.id || dc.name, "cast");
           const prev = prevCast[cid] || {};
+          if (prev.lockedReference || prev.approvalStatus === "approved") {
+            ser.cast[cid] = prev;
+            return;
+          }
           const pal = CAST_DEFAULTS[ci % CAST_DEFAULTS.length];
           const physicalTraits = String(dc.physicalTraits || prev.physicalTraits || "").slice(0, 220);
           const signatureAttire = String(dc.signatureAttire || prev.signatureAttire || "").slice(0, 220);
@@ -2021,6 +1960,7 @@ export default async function handler(req, res) {
             dc.visualPrompt || prev.visualPrompt || [stylePrefix, `${dc.name}: ${combinedBase}`].filter(Boolean).join(". ")
           ).slice(0, 360);
           ser.cast[cid] = {
+            regenCount: crypto.randomInt(1, 65521),
             id: cid,
             name: String(dc.name).slice(0, 32),
             role: String(dc.role || prev.role || "Lead"),
@@ -2035,18 +1975,18 @@ export default async function handler(req, res) {
             lockedReference: Boolean(prev.lockedReference || prev.approvalStatus === "approved"),
             coatColor: /^#[0-9a-f]{6}$/i.test(String(dc.coatColor || "")) ? dc.coatColor : prev.coatColor || pal.coat,
             trouserColor: prev.trouserColor || pal.trouser,
-            skinTone: prev.skinTone || pal.skin,
+            skinTone: /^#[0-9a-f]{6}$/i.test(dc.skinTone || "") ? dc.skinTone : pal.skin,
             accentColor: prev.accentColor || pal.accent,
-            hairStyle: prev.hairStyle || dc.hairStyle || pal.hair,
-            eyewear: prev.eyewear || dc.eyewear || pal.eye,
-            outfitStyle: prev.outfitStyle || dc.outfitStyle || pal.outfit,
+            hairStyle: dc.hairStyle || prev.hairStyle || pal.hair,
+            eyewear: dc.eyewear || prev.eyewear || pal.eye,
+            outfitStyle: dc.outfitStyle || prev.outfitStyle || pal.outfit,
             faceStyle: prev.faceStyle || "minimal_eyes",
             headgear: prev.headgear || "none",
             accessory: prev.accessory || "none",
             heightScale: prev.heightScale || 1,
             voice: String(dc.voiceId || prev.voice || acc?.defaultVoice || (ci === 1 ? "aria" : "andrew")),
             baseAppearance: combinedBase.slice(0, 320),
-            referenceImageUrl: prev.referenceImageUrl || "",
+            referenceImageUrl: "",
             activeVisualTraits: Array.isArray(dc.activeVisualTraits) ? dc.activeVisualTraits.slice(0, 8) : prev.activeVisualTraits || [],
           };
         });
@@ -2055,14 +1995,14 @@ export default async function handler(req, res) {
         { narration: String(body.topicHint || ser.premise || `${ser.title} starts with a quiet decision nobody noticed.`).split(/\s+/).slice(0, 13).join(" "), visualMode: "ai_scene", shotScale: "wide_establishing", shotGroupId: "sg_1", sceneDirective: `Wide establishing shot for ${ser.title}: ${String(body.topicHint || ser.premise || "dramatic opening").slice(0, 140)}`, cameraMotion: "crash_zoom" },
         { narration: "Everything looked completely ordinary right until the signal shifted.", visualMode: "ai_scene", shotScale: "closeup_emotion", shotGroupId: "sg_2", sceneDirective: `Expressive close-up reaction inside ${ser.title}`, cameraMotion: "slow_push" },
         { narration: "Nobody saw the turning point building beneath the surface.", visualMode: "ai_scene", shotScale: "medium_action", shotGroupId: "sg_3", sceneDirective: `Character taking decisive action in ${ser.title}`, cameraMotion: "pan_left" },
-        { narration: "Within months the trajectory flipped from stall to breakout momentum.", visualMode: "stat_chart", shotGroupId: "sg_cut_1", sceneDirective: "Animated growth trajectory chart", cameraMotion: "static" },
+        { narration: "Within months the trajectory flipped from stall to breakout momentum.", visualMode: "ai_scene", shotScale: "closeup_emotion", shotGroupId: "sg_cut_1", sceneDirective: "The lead reacts to the change", cameraMotion: "static" },
         { narration: "Then one short message changed the entire direction overnight.", visualMode: "document_card", shotGroupId: "sg_cut_2", sceneDirective: "Editorial message highlight card", cameraMotion: "static" },
         { narration: "Stakes climbed higher as two conflicting choices appeared simultaneously.", visualMode: "ai_scene", shotScale: "two_shot", shotGroupId: "sg_4", sceneDirective: `Two-shot confrontational moment inside ${ser.title}`, cameraMotion: "pan_right" },
         { narration: "Every second counted with only one realistic shot remaining.", visualMode: "ai_scene", shotScale: "object_macro", shotGroupId: "sg_5", sceneDirective: `Macro detail close-up of the key object or symbol in ${ser.title}`, cameraMotion: "handheld_shake" },
         { narration: endingMode === "finale" ? "So tell us—did you see that ending coming?" : "Would you take the risk or turn back now?", visualMode: endingMode === "finale" ? "polaroid_outro" : "choice_split", shotGroupId: "sg_outro", sceneDirective: `Closing beat for ${ser.title}`, cameraMotion: "static" },
       ];
       const rawBeats = Array.isArray(gen.beats) && gen.beats.length >= 3 ? gen.beats : fallbackRawBeats;
-      const cleanBeats = enforceVarietyAndPacing(normalizeServerlessBeats(rawBeats, ser, acc, endingMode), ser);
+      const cleanBeats = enforceVarietyAndPacing(normalizeServerlessBeats(rawBeats, ser, acc, endingMode));
       const epId = ser.activeDraft?.episodeId || `ep_${ser.id}_ep${nextNum}`;
       const epTitle = String(gen.title || `${ser.title} · Part ${nextNum}`).slice(0, 64);
       const manifest = compileManifestFromBeats(epId, epTitle, cleanBeats, ser.cast || {}, {
@@ -2105,6 +2045,7 @@ export default async function handler(req, res) {
         },
         manifest,
       };
+      Object.assign(manifest, { episodeNumber: nextNum, hookHeadline: draft.hookHeadline, coverHeadline: draft.coverHeadline, endingMode });
       ser.activeDraft = draft;
       v.vaultRevision = Number(v.vaultRevision || 1) + 1;
       await persistVault(v);
@@ -2159,7 +2100,13 @@ export default async function handler(req, res) {
         hookVariants: body.hookVariants ?? curDraft.hookVariants ?? {},
         beats: cleanBeats,
         version: curVer + 1,
-        manifest: compileManifestFromBeats(epId, title, cleanBeats, ser.cast || {}, curDraft.manifest),
+        manifest: compileManifestFromBeats(epId, title, cleanBeats, ser.cast || {}, {
+          ...curDraft.manifest,
+          episodeNumber: curDraft.episodeNumber,
+          hookHeadline: body.hookHeadline ?? curDraft.hookHeadline,
+          coverHeadline: body.coverHeadline ?? curDraft.coverHeadline,
+          endingMode: body.endingMode ?? curDraft.endingMode,
+        }),
       };
       ser.activeDraft = nextDraft;
       v.vaultRevision = Number(v.vaultRevision || 1) + 1;
@@ -3065,6 +3012,7 @@ export default async function handler(req, res) {
         (Array.isArray(b.presentCastIds) ? b.presentCastIds : []).filter((cid) => castMap?.[cid])
       );
       // Fuzzy stem/prefix match against directive + narration (Arjun <-> Arjuna, Krishna <-> Lord Krishna, Zeuxis <-> Zeuxis's)
+      if (selected.size || b.shotScale === "object_macro") return [...selected].slice(0, 3).map(cid => castMap[cid]);
       const haystack = `${b.sceneDirective || ""} ${b.scenePrompt || ""} ${b.narration || ""}`.toLowerCase();
       const hayTokens = haystack.match(/[a-z0-9]+/g) || [];
       for (const [cid, c] of entries) {
@@ -3160,6 +3108,7 @@ export default async function handler(req, res) {
         const approved = body.approved !== undefined ? Boolean(body.approved) : true;
         cur.approvalStatus = approved ? "approved" : "pending";
         cur.lockedReference = approved;
+        if (approved && !cur.regenCount) cur.designEpisodeId = ser.activeDraft?.manifest?.episodeId || "";
         if (ser.activeDraft?.manifest?.cast) ser.activeDraft.manifest.cast[castId] = cur;
         v.vaultRevision = Number(v.vaultRevision || 1) + 1;
         await persistVault(v);

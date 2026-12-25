@@ -290,7 +290,7 @@ def synthesize_beat_preview(
     }
 from .jobs import human_model_name
 from .llm_client import transcribe_with_groq_whisper
-from .vault import find_account_series, load_vault, resolve_prev_climax_still, save_active_draft
+from .vault import shot_visual_fields, find_account_series, load_vault, resolve_prev_climax_still, save_active_draft
 
 if DIRECTOR_DIR not in sys.path:
     sys.path.insert(0, DIRECTOR_DIR)
@@ -839,26 +839,7 @@ def build_episode_audio(
             "locationStates": copy.deepcopy((ser.get("locationStates") or {}).get(b["set"], {})),
             "screenData": copy.deepcopy(b.get("screenData")),
             "cliffhangerPoll": copy.deepcopy(b.get("cliffhangerPoll")),
-            **{
-                k: copy.deepcopy(b[k])
-                for k in (
-                    "visualMode",
-                    "shotGroupId",
-                    "worldBackdrop",
-                    "sceneDirective",
-                    "scenePrompt",
-                    "sceneAssetUrl",
-                    "presentCastIds",
-                    "castMutations",
-                    "cameraMotion",
-                    "moodGrade",
-                    "hudHeader",
-                    "hudMutations",
-                    "hudUpdates",
-                    "overlayData",
-                )
-                if b.get(k) is not None
-            },
+            **shot_visual_fields(b),
         })
         beat_audio_segments.append((t_cursor, v_st, shots[-1]))
         t_cursor = end_sec

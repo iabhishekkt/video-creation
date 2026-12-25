@@ -1,7 +1,10 @@
 import React from "react";
 import { noise2D } from "@remotion/noise";
-import { Easing, interpolate, spring, useVideoConfig } from "remotion";
-import { inferCharacterVisuals, resolveShotCastIds, VisualTraitsResolved } from "./storyArt";
+import { Easing, interpolate, spring, Img } from "remotion";
+import { StoryFace } from "./StoryFace";
+import { StoryProp, Flood } from "./StoryInserts";
+import { resolveFernAsset } from "./stageMeta";
+import { castSeed, inferCharacterVisuals, resolveShotCastIds, VisualTraitsResolved } from "./storyArt";
 import { FernCharacterDef, FernEpisodeManifest, FernShotSpec } from "./types";
 
 export type BeatActionMode =
@@ -27,15 +30,15 @@ export type WorldEnvKind =
   | "noir_city";
 
 export function inferBeatAction(shot: FernShotSpec, resolvedIdx: number): BeatActionMode {
-  const txt = `${shot.sceneDirective || ""} ${shot.scenePrompt || ""} ${shot.worldBackdrop || ""}`.toLowerCase();
-  if (/\bkneel|\bbow\b|\bdrops to|\bpray|\bfalls to|\bgrief|\bweep/.test(txt)) return "kneel";
-  if (/\bcharge|\bclash|\bstrike|\battack|\bfight|\bclash|\bbattle|\brushe/.test(txt)) return "charge";
+  const txt = `${shot.sceneDirective || shot.scenePrompt || ""}`.toLowerCase();
+  if (/\bkneel|\bbows? down|\bdrops to|\bpray|\bfalls to|\bgrief|\bweep/.test(txt)) return "kneel";
+  if (/\bcharge|\bclash|\bstrike|\battack|\bfight|\bclash|\brushe/.test(txt)) return "charge";
   if (/\bgandiva|\baim|\bshoot|\barrow|\bbow\b/.test(txt)) return "bow_aim";
   if (/\bpaint|\bbrush|\bcanvas|\bcurtain|\bdraw\b/.test(txt)) return "paint";
   if (/\brais|\bextend|\blift|\bcalm|\bpeace|\bbless|\bcommand|\bpart/.test(txt)) return "hand_raise";
   if (/\bpoint|\breveal|\bshow|\blook|\bturn/.test(txt)) return "point_reveal";
   if (/\bwalk|\bstep|\bstride|\bapproach|\benter|\bjourney|\bmarch|\btravel/.test(txt)) return "walk";
-  return resolvedIdx % 3 === 0 ? "walk" : "speak_gesture";
+  return "speak_gesture";
 }
 
 export function inferWorldEnvironment(blob: string, domain: VisualTraitsResolved["domain"]): WorldEnvKind {
@@ -176,6 +179,8 @@ const BattlefieldArmyLayer: React.FC<{ frame: number; panX: number; isVedic: boo
 
 /* ── Main Articulated Story Character Rig ── */
 type AnimatedActorProps = {
+  fps?: number;
+  handoff?: "give" | "receive";
   character: Partial<FernCharacterDef>;
   traits: VisualTraitsResolved;
   seed: number;
@@ -193,7 +198,10 @@ type AnimatedActorProps = {
   uid: string;
 };
 
-const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
+export const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
+  character,
+  fps = 30,
+  handoff,
   traits,
   seed,
   cx,
@@ -209,7 +217,7 @@ const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
   actionMode,
   uid,
 }) => {
-  const { fps } = useVideoConfig();
+
 
   const enterSp = spring({
     frame: Math.max(0, relFrame),
@@ -230,7 +238,7 @@ const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
   const legStrideL = isWalking || isCharging ? Math.sin(walkCycle) * (isCharging ? 32 : 24) : isKneeling ? -44 : 0;
   const legStrideR = isWalking || isCharging ? -Math.sin(walkCycle) * (isCharging ? 32 : 24) : isKneeling ? 24 : 0;
   const walkBobY = isWalking || isCharging ? -Math.abs(Math.sin(walkCycle)) * (isCharging ? 15 : 10) : isKneeling ? 48 * enterSp : 0;
-  const travelAmt = isCharging ? 85 : isWalking ? 56 : 0;
+  const travelAmt = isCharging ? 270 : isWalking ? 178 : 0;
   const walkTravelX = travelAmt > 0 ? interpolate(progress, [0, 1], [-travelAmt * 0.65, travelAmt * 0.65]) * (facing === "left" ? -1 : 1) : 0;
 
   const breath = Math.sin(frame * 0.085 + seed * 1.3);
@@ -248,18 +256,19 @@ const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
 
   const blinkPhase = Math.abs(frame + seed * 23) % 94;
   const isBlinking = blinkPhase >= 88 && blinkPhase <= 91;
-  const eyeScaleY = isBlinking ? 0.1 : expression === "shocked" ? 1.2 : 1.0;
+
   const eyeGlanceX = noise2D(`eye_${seed}`, frame * 0.04, seed) * 2.2;
 
   const osc = Math.abs(Math.sin(frame * 0.68 + seed * 0.9));
   const viseme = !isSpeaking ? 0 : talkPulse * 0.6 + osc * 0.4 < 0.3 ? 1 : talkPulse * 0.6 + osc * 0.4 < 0.65 ? 2 : 3;
 
-  const featherSway = Math.sin(frame * 0.12 + seed) * 4.8 + headNod * 0.5;
+
   const capeWave = Math.sin(frame * 0.14 + seed) * (isCharging ? 20 : 11);
   const haloRotate = (frame * 0.45 + seed * 30) % 360;
   const haloPulse = 0.86 + 0.14 * Math.sin(frame * 0.1 + seed) + (isSpeaking ? 0.12 * talkPulse : 0);
 
-  const leadArmDeg =
+  const reach = Math.sin(Math.PI*.5*Math.min(1,progress*2.25));
+  const leadArmDeg = handoff ? -10 - 22*reach + (handoff==="give"? Math.max(0,progress-.68)*59:0) :
     actionMode === "hand_raise"
       ? interpolate(enterSp, [0, 1], [-18, -78]) + Math.sin(frame * 0.12) * 5
       : isBowAim
@@ -373,18 +382,6 @@ const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
         )}
       </g>
 
-      {/* Flowing Back Hair */}
-      {(traits.hairStyle === "wavy_long" || traits.hairStyle === "bob_cut") && (
-        <g transform={`translate(0, ${headShiftY.toFixed(2)}) rotate(${(headNod * 0.7).toFixed(2)}, 0, -68)`}>
-          <path
-            d="M -52 -96 C -68 -55, -66 2, -46 30 L 46 30 C 66 2, 68 -55, 52 -96 Z"
-            fill={traits.hairColor}
-            stroke="#090b10"
-            strokeWidth="3.2"
-          />
-        </g>
-      )}
-
       {/* Articulated Rear Arm + Shield / Palette / Scroll */}
       <g transform={`translate(-62, ${(28 + chestDy * 0.6).toFixed(2)}) rotate(${backArmDeg.toFixed(2)}, 0, 0)`}>
         <path
@@ -439,6 +436,9 @@ const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
           <>
             <path d="M -78 140 C -82 60, -68 18, -32 8 L 32 8 C 68 18, 82 60, 78 140 Z" fill={traits.garmentPrimary} stroke="#120d08" strokeWidth="3.4" />
             <path d="M -64 12 C -24 46, 20 92, 60 140 L 78 140 C 74 70, 62 24, 34 8 Z" fill={traits.garmentSecondary} opacity="0.88" stroke="#120d08" strokeWidth="2.5" />
+            <path d="M-58 18L57 139 M-38 19L73 132" fill="none" stroke="#ffc658" strokeWidth="3"/>
+            <path d="M-58 33Q-62 83 -44 137H-76Q-76 47 -58 33" fill="#260d37" opacity=".26"/>
+            <path d="M-48 15L63 134" stroke="#ffcd5e" strokeWidth="5" strokeDasharray="3 8"/>
             <path d="M -30 8 C -16 32, 16 32, 30 8" fill="none" stroke="#fde047" strokeWidth="6.5" strokeLinecap="round" />
             <path d="M -26 12 C -18 82, 18 82, 26 12" fill="none" stroke="#fef08a" strokeWidth="3.8" strokeDasharray="5 4" />
           </>
@@ -469,14 +469,22 @@ const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
       </g>
 
       {/* Articulated Leading Arm + Story Weapon / Tool */}
-      <g transform={`translate(62, ${(28 + chestDy * 0.8).toFixed(2)}) rotate(${leadArmDeg.toFixed(2)}, 0, 0)`}>
+      <g transform={`translate(51, ${(33 + chestDy * 0.8).toFixed(2)}) rotate(${leadArmDeg.toFixed(2)}, 0, 0)`}>
         <path
-          d="M -18 4 C 8 24, 24 62, 16 96 C 12 108, -6 108, -8 92 C -6 66, -10 34, -22 14 Z"
+          d="M-18 4 Q-21 -16 -5 -17 Q10 -18 15 -3 Q22 40 16 86 Q7 95 -9 88 Q-9 41 -18 4Z"
           fill={traits.garmentPrimary}
           stroke="#090b10"
           strokeWidth="2.8"
         />
-        <circle cx="4" cy="99" r="11.5" fill={traits.skinBase} stroke="#090b10" strokeWidth="2.4" />
+        <path d="M-15 3Q3 13 15 2 M-10 78Q4 83 17 78" stroke={traits.accentColor} strokeWidth="4" fill="none"/>
+        <path d="M-8 87Q-19 100 -8 108 Q8 123 16 103 L16 88Z" fill={traits.skinBase} stroke="#201526" strokeWidth="2.4"/>
+        <path d="M-6 104L-2 110 M1 105L5 111" stroke={traits.skinShadow} strokeWidth="1.6"/>
+        {handoff && (handoff==="give" ? progress<.55 : progress>=.55) && <g transform={`translate(4 96) rotate(${-leadArmDeg})`}>
+          <path d="M0 1V-37M-2 -6H14M-2 -16H8" stroke="#6e3019" strokeWidth="13"/>
+          <path d="M0 1V-37M-2 -6H14M-2 -16H8" stroke="#ffdb68" strokeWidth="8"/>
+          <circle cy="-49" r="14" fill="#007784" stroke="#ffe07b" strokeWidth="7"/>
+          <circle cy="-51" r="4" fill="#ffffff"/>
+        </g>}
         {traits.hasBowQuiver && (
           <g transform="translate(14, 78) rotate(30)">
             <path d="M 0 68 Q 34 0 0 -68" fill="none" stroke="#f59e0b" strokeWidth="5.8" strokeLinecap="round" />
@@ -531,130 +539,10 @@ const AnimatedStoryActor: React.FC<AnimatedActorProps> = ({
         </g>
       )}
 
-      {/* Animated Head Group */}
-      <g transform={`translate(0, ${headShiftY.toFixed(2)}) rotate(${headNod.toFixed(2)}, 0, -45)`}>
-        <rect x="-15" y="-28" width="30" height="42" rx="10" fill={traits.skinShadow} stroke="#090b10" strokeWidth="2.6" />
-        <ellipse cx="-44" cy="-68" rx="7" ry="12" fill={traits.skinBase} stroke="#090b10" strokeWidth="2.6" />
-        <ellipse cx="44" cy="-68" rx="7" ry="12" fill={traits.skinBase} stroke="#090b10" strokeWidth="2.6" />
-        {traits.hasCrown && (
-          <>
-            <circle cx="-44" cy="-54" r="4.2" fill="#fde047" stroke="#713f12" strokeWidth="1.6" />
-            <circle cx="44" cy="-54" r="4.2" fill="#fde047" stroke="#713f12" strokeWidth="1.6" />
-          </>
-        )}
-        <path
-          d="M -42 -96 C -44 -48, -28 -22, 0 -20 C 28 -22, 44 -48, 42 -96 C 40 -122, -40 -122, -42 -96 Z"
-          fill={traits.skinBase}
-          stroke="#090b10"
-          strokeWidth="3"
-        />
-        <path d="M -40 -90 C -40 -52, -26 -24, -4 -22 L -14 -88 Z" fill={traits.skinShadow} opacity="0.28" />
-
-        {traits.hasBeard && (
-          <path d="M -38 -62 C -38 -26, -16 -14, 0 -14 C 16 -14, 38 -26, 38 -62 C 26 -38, -26 -38, -38 -62 Z" fill={traits.hairColor} opacity="0.92" />
-        )}
-
-        {traits.hairStyle === "wavy_long" ? (
-          <path d="M -46 -88 C -48 -134, 48 -134, 46 -88 C 32 -106, 12 -102, 0 -92 C -14 -104, -32 -104, -46 -88 Z" fill={traits.hairColor} stroke="#090b10" strokeWidth="3" />
-        ) : traits.hairStyle === "slick_back" ? (
-          <path d="M -44 -86 C -42 -136, 44 -136, 44 -86 C 30 -106, -30 -106, -44 -86 Z" fill={traits.hairColor} stroke="#090b10" strokeWidth="3" />
-        ) : (
-          <path d="M -45 -88 C -44 -134, 44 -134, 45 -88 L 30 -102 L 16 -88 L 0 -104 L -16 -88 L -32 -102 Z" fill={traits.hairColor} stroke="#090b10" strokeWidth="3" />
-        )}
-
-        {traits.hasTilak && (
-          <>
-            <path d="M -5 -96 L -4 -82 L 0 -79 L 4 -82 L 5 -96" fill="none" stroke="#fef08a" strokeWidth="2.4" strokeLinecap="round" />
-            <ellipse cx="0" cy="-86" rx="1.6" ry="4" fill="#ef4444" />
-          </>
-        )}
-
-        {traits.hasLaurel && (
-          <path d="M -42 -96 Q 0 -116 42 -96" fill="none" stroke="#eab308" strokeWidth="5.5" strokeDasharray="8 5" strokeLinecap="round" />
-        )}
-
-        {/* Eyes */}
-        <g transform={`translate(-18, -73) scale(1, ${eyeScaleY.toFixed(2)})`}>
-          <ellipse cx={eyeGlanceX} cy="0" rx="6.4" ry="7.4" fill="#0b0f19" />
-          {!isBlinking && <circle cx={eyeGlanceX - 1.6} cy="-2.5" r="2.2" fill="#ffffff" />}
-        </g>
-        <g transform={`translate(18, -73) scale(1, ${eyeScaleY.toFixed(2)})`}>
-          <ellipse cx={eyeGlanceX} cy="0" rx="6.4" ry="7.4" fill="#0b0f19" />
-          {!isBlinking && <circle cx={eyeGlanceX - 1.6} cy="-2.5" r="2.2" fill="#ffffff" />}
-        </g>
-
-        <path d={expression === "conflicted" || expression === "guilty" ? "M -28 -84 Q -18 -92 -8 -88" : "M -28 -86 Q -18 -90 -8 -85"} fill="none" stroke="#090b10" strokeWidth="3.2" strokeLinecap="round" />
-        <path d={expression === "conflicted" || expression === "guilty" ? "M 8 -88 Q 18 -92 28 -84" : "M 8 -85 Q 18 -90 28 -86"} fill="none" stroke="#090b10" strokeWidth="3.2" strokeLinecap="round" />
-
-        {traits.eyewear === "visor" && (
-          <rect x="-38" y="-92" width="76" height="34" rx="14" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" strokeWidth="3.2" />
-        )}
-        {traits.eyewear === "noir_shades" && (
-          <g fill="#090b10" stroke="#94a3b8" strokeWidth="2.2">
-            <rect x="-32" y="-82" width="26" height="14" rx="3" />
-            <rect x="6" y="-82" width="26" height="14" rx="3" />
-            <line x1="-6" y1="-76" x2="6" y2="-76" />
-          </g>
-        )}
-        {traits.eyewear === "wire_glasses" && (
-          <g fill="rgba(255,255,255,0.12)" stroke="#cbd5e1" strokeWidth="2">
-            <rect x="-31" y="-83" width="24" height="16" rx="5" />
-            <rect x="7" y="-83" width="24" height="16" rx="5" />
-            <line x1="-7" y1="-75" x2="7" y2="-75" />
-          </g>
-        )}
-
-        {/* Audio-Synced 4-State Mouth */}
-        <g transform="translate(0, -37)">
-          {viseme === 0 && (
-            <path
-              d={traits.expression === "serene" ? "M -9 -1 Q 0 4 9 -1" : expression === "conflicted" ? "M -9 2 Q 0 -3 9 2" : "M -9 0 Q 0 2 9 0"}
-              fill="none"
-              stroke="#18120e"
-              strokeWidth="2.8"
-              strokeLinecap="round"
-            />
-          )}
-          {viseme === 1 && <rect x="-8" y="-2" width="16" height="4.5" rx="2.2" fill="#230e14" stroke="#18120e" strokeWidth="2" />}
-          {viseme === 2 && (
-            <>
-              <ellipse cx="0" cy="1" rx="8.5" ry="5" fill="#230e14" stroke="#18120e" strokeWidth="2.2" />
-              <rect x="-5" y="-2.5" width="10" height="2" fill="#f8fafc" opacity="0.85" />
-            </>
-          )}
-          {viseme === 3 && (
-            <>
-              <ellipse cx="0" cy="2" rx="9.5" ry="6.8" fill="#230e14" stroke="#18120e" strokeWidth="2.4" />
-              <rect x="-6" y="-3" width="12" height="2.2" fill="#f8fafc" opacity="0.85" />
-              <ellipse cx="0" cy="5.5" rx="5" ry="2.2" fill="#9f1239" />
-            </>
-          )}
-        </g>
-
-        {traits.hasHelmetPlume && (
-          <g transform="translate(0, -104)">
-            <path d="M -46 6 Q 0 -58 46 6 Z" fill="#94a3b8" stroke="#0f172a" strokeWidth="3" />
-            <path d="M -18 -26 Q 0 -64 26 -24" fill="none" stroke="#dc2626" strokeWidth="14" strokeLinecap="round" />
-          </g>
-        )}
-
-        {traits.hasCrown && !traits.hasHelmetPlume && (
-          <g transform="translate(0, -112)">
-            <path d="M -38 14 L -30 -18 L -14 -6 L 0 -28 L 14 -6 L 30 -18 L 38 14 Z" fill={`url(#goldGrad_${uid})`} stroke="#422006" strokeWidth="2.5" strokeLinejoin="round" />
-            <rect x="-40" y="10" width="80" height="12" rx="4" fill="#f59e0b" stroke="#422006" strokeWidth="2.4" />
-            <circle cx="0" cy="16" r="4" fill="#ef4444" />
-          </g>
-        )}
-
-        {traits.hasPeacockFeather && (
-          <g transform={`translate(8, -142) rotate(${(16 + featherSway).toFixed(2)}, 0, 26)`}>
-            <path d="M 0 26 Q -4 -6 2 -32" fill="none" stroke="#fef08a" strokeWidth="2.6" strokeLinecap="round" />
-            <ellipse cx="2" cy="-24" rx="14" ry="20" fill="#10b981" stroke="#064e3b" strokeWidth="2" />
-            <ellipse cx="2" cy="-24" rx="9" ry="13" fill="#0ea5e9" />
-            <ellipse cx="2" cy="-25" rx="5.5" ry="8" fill="#1e1b4b" />
-            <circle cx="2" cy="-27" r="2.2" fill="#fde047" />
-          </g>
-        )}
+      <rect x="-17" y={-40+headShiftY} width="34" height="55" rx="9" fill={traits.skinShadow} stroke="#201526" strokeWidth="3"/>
+      <g transform={`translate(0 ${headShiftY - 5}) rotate(${headNod} 0 -40) scale(${1.04+(seed%5)*.025} 1.09)`}>
+        <StoryFace character={character} traits={traits} seed={seed} frame={frame}
+          expression={expression} viseme={viseme} blink={isBlinking} glance={eyeGlanceX}/>
       </g>
     </g>
   );
@@ -690,7 +578,7 @@ export const AnimatedAtmosphereOverlay: React.FC<{
   );
 };
 
-export const AnimatedStoryScene: React.FC<{
+type SceneProps = {
   shot: FernShotSpec;
   manifest: FernEpisodeManifest;
   resolvedIdx: number;
@@ -699,8 +587,36 @@ export const AnimatedStoryScene: React.FC<{
   durFrames: number;
   isSpeaking: boolean;
   speechAmp: number;
-}> = ({ shot, manifest, resolvedIdx, frame, relFrame, durFrames, isSpeaking, speechAmp }) => {
-  const { fps } = useVideoConfig();
+};
+
+export function usesPalace(shot: FernShotSpec, manifest: FernEpisodeManifest) {
+  return /palace|hill city|bell tower|rajasthan|fortress|maharaja/i.test([shot.worldBackdrop,shot.sceneDirective,manifest.worldStyleBible?.environmentArchetype].join(" "))
+    && !/space|modern|noir|greek|roman|biblical|sci-fi/i.test(manifest.worldStyleBible?.artDirection || "");
+}
+export function storyBackdrop(shot: FernShotSpec, manifest: FernEpisodeManifest) {
+  if (!usesPalace(shot, manifest)) return "";
+  return /street flood|flooded street|flood swallowing|monsoon/i.test(shot.sceneDirective || "")
+    ? "fern_assets/env/flood-street.png" : "fern_assets/env/moon-palace.png";
+}
+
+export function backdropScale(shot: FernShotSpec, frame: number) {
+  if (shot.cameraMotion?.startsWith("static")) return 1;
+  const progress = Math.min(1,Math.max(0,(frame-shot.startFrame)/Math.max(1,shot.endFrame-shot.startFrame)));
+  return (shot.shotScale==="closeup_emotion"?1.42:shot.shotScale==="two_shot"?1.14:1)+progress*.09;
+}
+
+export function AnimatedStoryScene(props: SceneProps) {
+  const {shot, manifest} = props;
+  const plate = storyBackdrop(shot,manifest);
+  return <>
+    {plate && <Img src={resolveFernAsset(plate)} style={{transform:`scale(${backdropScale(shot,props.frame)})`,position:"absolute",width:"100%",height:"100%",objectFit:"cover"}}/>}
+    <StoryFrame {...props}/>
+  </>;
+}
+
+// Pure, frame-addressable SVG for the Player, Chromium and browser encoders.
+export const StoryFrame: React.FC<SceneProps> = ({ shot, manifest, resolvedIdx, frame, relFrame, durFrames, isSpeaking, speechAmp }) => {
+  const fps = manifest.fps || 30;
   const artBible = manifest.worldStyleBible;
   const blob = [
     manifest.title,
@@ -718,7 +634,14 @@ export const AnimatedStoryScene: React.FC<{
     .toLowerCase();
 
   const castMap = manifest.cast || {};
-  const actorIds = resolveShotCastIds(shot, castMap);
+  const castIds = resolveShotCastIds(shot, castMap);
+  const close = shot.shotScale === "closeup_emotion" || (!shot.shotScale && shot.framing==="closeup");
+  const wide = shot.shotScale === "wide_establishing";
+  const shoulder = shot.shotScale === "over_the_shoulder" && castIds.length>1;
+  const directive = (shot.sceneDirective || shot.scenePrompt || "").toLowerCase();
+  const prop = shot.shotScale === "object_macro" && directive.match(/\b(bell|key|canal|gate|ring|phone)\b/)?.[1];
+  const actorIds = prop || /empty street|unoccupied|no characters|no people/.test(directive) ? [] : close ? [castIds.find(cid=>cid===shot.speakerCastId) || castIds[0]].filter(Boolean) : castIds;
+  const palace = usesPalace(shot, manifest);
   const firstTraits = inferCharacterVisuals(castMap[actorIds[0]], 0, artBible);
   const envKind = inferWorldEnvironment(blob, firstTraits.domain);
 
@@ -745,7 +668,7 @@ export const AnimatedStoryScene: React.FC<{
     noir_city: ["#070b14", "#0f223d", "#38bdf8", "#0b111e"],
   };
   const [skyTop, skyMid, horizonCol, groundTop] = skyPalette[envKind];
-  const uid = `anim_${resolvedIdx}`;
+  const uid = "anim_" + React.useId().replace(/[^a-z0-9]/gi,"");
 
   const progress = Math.max(0, Math.min(1, relFrame / Math.max(1, durFrames - 1)));
   const camZoom =
@@ -770,23 +693,20 @@ export const AnimatedStoryScene: React.FC<{
   const lightningOpacity = envKind === "sea_galilee" && Math.abs(Math.sin(frame * 0.17)) > 0.96 ? 0.55 : 0;
   const curtainBillow = Math.sin(frame * 0.1) * 16;
 
-  const speakerId = shot.speakerCastId || actorIds[0];
-  const framing = shot.framing || (actorIds.length <= 1 ? "closeup" : "two_shot");
-  const enterZoom = spring({ frame: Math.max(0, relFrame), fps, config: { damping: 18, stiffness: 120 } });
-  const closeMult = framing === "closeup" ? 1.18 : framing === "medium" ? 1.02 : 0.94;
+  const speakerId = shot.speakerCastId;
   const beatAction = inferBeatAction(shot, resolvedIdx);
-
+  const fixed = shot.cameraMotion === "static" || shot.cameraMotion === "static_cut";
+  const dx = fixed ? 0 : panX + shakeX;
+  const dy = fixed ? 0 : shakeY;
+  const zoom = fixed ? 1 : Math.max(1+Math.abs(dx)/525, 1.01, camZoom);
+  const storm = storyBackdrop(shot, manifest).endsWith("flood-street.png");
+  const flood = !storm && /flood|rising water|drowning|swallowing/.test(directive);
+  const handoff = /(?:give|pass|hand|offer|extend).*key/.test(directive) && actorIds.length===2;
+  const lastTolls = prop==="bell" && /twice|two (last )?(rings|tolls)/.test(directive);
+  const highWater = /submerge|engulf/.test(directive);
   return (
-    <div style={{ position: "absolute", inset: 0, overflow: "hidden", backgroundColor: skyTop }}>
-      <div
-        style={{
-          position: "absolute",
-          inset: 0,
-          transform: `translate(${(panX + shakeX).toFixed(2)}px, ${shakeY.toFixed(2)}px) scale(${(camZoom * (0.98 + enterZoom * 0.02)).toFixed(4)})`,
-          transformOrigin: "50% 48%",
-        }}
-      >
-        <svg viewBox="0 0 1080 1920" width="1080" height="1920" style={{ width: "100%", height: "100%", display: "block" }}>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" style={{position:"absolute",inset:0}}>
+      <g transform={`translate(${540+dx} ${960+dy}) scale(${zoom}) translate(-540 -960)`}>
           <defs>
             <linearGradient id={`sky_${uid}`} x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor={skyTop} />
@@ -815,6 +735,7 @@ export const AnimatedStoryScene: React.FC<{
             </linearGradient>
           </defs>
 
+          {!palace && <>
           <rect width="1080" height="1920" fill={`url(#sky_${uid})`} />
           {lightningOpacity > 0 && <rect width="1080" height="1920" fill="#e0f2fe" opacity={lightningOpacity} />}
 
@@ -1008,139 +929,58 @@ export const AnimatedStoryScene: React.FC<{
             )}
           </g>
 
-          {/* Story-Driven Animated Characters (1, 2, or 3 actors simultaneously!) */}
-          {actorIds.length === 1 && (() => {
-            const ch = castMap[actorIds[0]];
-            const tr = inferCharacterVisuals(ch, resolvedIdx, artBible);
-            return (
-              <AnimatedStoryActor
-                character={ch}
-                traits={tr}
-                seed={resolvedIdx}
-                cx={540}
-                cy={framing === "closeup" ? 1050 : 980}
-                scale={2.48 * closeMult}
-                facing={resolvedIdx % 2 === 1 ? "left" : "right"}
-                frame={frame}
-                relFrame={relFrame}
-                durFrames={durFrames}
-                isSpeaking={isSpeaking}
-                speechAmp={speechAmp}
-                expression={shot.expression || tr.expression}
-                actionMode={beatAction}
-                uid={uid}
-              />
-            );
-          })()}
-
-          {actorIds.length === 2 && (() => {
-            const leftCh = castMap[actorIds[0]];
-            const rightCh = castMap[actorIds[1]];
-            const leftTr = inferCharacterVisuals(leftCh, 0, artBible);
-            const rightTr = inferCharacterVisuals(rightCh, 1, artBible);
-            const leftSp = speakerId === leftCh.id;
-            const rightSp = speakerId === rightCh.id || (!leftSp && speakerId !== leftCh.id);
-            return (
-              <>
-                <AnimatedStoryActor
-                  character={leftCh}
-                  traits={leftTr}
-                  seed={0}
-                  cx={330}
-                  cy={975}
-                  scale={leftSp ? 2.42 : 2.18}
-                  facing="right"
-                  frame={frame}
-                  relFrame={relFrame}
-                  durFrames={durFrames}
-                  isSpeaking={isSpeaking && leftSp}
-                  speechAmp={speechAmp}
-                  expression={leftSp ? shot.expression || leftTr.expression : leftTr.expression}
-                  actionMode={leftSp ? beatAction : "speak_gesture"}
-                  uid={uid}
-                />
-                <AnimatedStoryActor
-                  character={rightCh}
-                  traits={rightTr}
-                  seed={1}
-                  cx={750}
-                  cy={1010}
-                  scale={rightSp ? 2.38 : 2.14}
-                  facing="left"
-                  frame={frame}
-                  relFrame={relFrame}
-                  durFrames={durFrames}
-                  isSpeaking={isSpeaking && rightSp}
-                  speechAmp={speechAmp}
-                  expression={rightSp ? shot.expression || rightTr.expression : rightTr.expression}
-                  actionMode={rightSp ? beatAction : beatAction === "kneel" ? "kneel" : "speak_gesture"}
-                  uid={uid}
-                />
-              </>
-            );
-          })()}
-
-          {actorIds.length >= 3 && (
-            <>
-              <AnimatedStoryActor
-                character={castMap[actorIds[2]]}
-                traits={inferCharacterVisuals(castMap[actorIds[2]], 2, artBible)}
-                seed={2}
-                cx={540}
-                cy={940}
-                scale={1.92}
-                facing="right"
-                frame={frame}
-                relFrame={relFrame}
-                durFrames={durFrames}
-                isSpeaking={isSpeaking && speakerId === actorIds[2]}
-                speechAmp={speechAmp}
-                expression={shot.expression || inferCharacterVisuals(castMap[actorIds[2]], 2, artBible).expression}
-                actionMode={speakerId === actorIds[2] ? beatAction : "speak_gesture"}
-                uid={uid}
-              />
-              <AnimatedStoryActor
-                character={castMap[actorIds[0]]}
-                traits={inferCharacterVisuals(castMap[actorIds[0]], 0, artBible)}
-                seed={0}
-                cx={275}
-                cy={1015}
-                scale={2.24}
-                facing="right"
-                frame={frame}
-                relFrame={relFrame}
-                durFrames={durFrames}
-                isSpeaking={isSpeaking && speakerId === actorIds[0]}
-                speechAmp={speechAmp}
-                expression={shot.expression || inferCharacterVisuals(castMap[actorIds[0]], 0, artBible).expression}
-                actionMode={speakerId === actorIds[0] ? beatAction : "speak_gesture"}
-                uid={uid}
-              />
-              <AnimatedStoryActor
-                character={castMap[actorIds[1]]}
-                traits={inferCharacterVisuals(castMap[actorIds[1]], 1, artBible)}
-                seed={1}
-                cx={805}
-                cy={1015}
-                scale={2.22}
-                facing="left"
-                frame={frame}
-                relFrame={relFrame}
-                durFrames={durFrames}
-                isSpeaking={isSpeaking && speakerId === actorIds[1]}
-                speechAmp={speechAmp}
-                expression={shot.expression || inferCharacterVisuals(castMap[actorIds[1]], 1, artBible).expression}
-                actionMode={speakerId === actorIds[1] ? beatAction : "speak_gesture"}
-                uid={uid}
-              />
-            </>
-          )}
-
-          <rect x="0" y="1320" width="1080" height="600" fill={`url(#botFade_${uid})`} />
-        </svg>
-      </div>
-
-      <AnimatedAtmosphereOverlay frame={frame} isGoldMythic={isGoldMythic} isCrimson={isCrimson} />
-    </div>
+          </>}
+          {palace && <rect x="-160" y="-240" width="1400" height="2400" fill="#0c0c24" opacity={prop ? .63 : close ? .39 : .17}/>}
+          {storm && <g stroke="#d5f6ff">
+            {Array.from({length:92},(_,i)=><path key={i} opacity=".52" strokeWidth={1+i%3}
+              d={`M${((i*337-frame*13)%1300+1300)%1300} ${(i*229+frame*54)%2100-100}l-22 67`}/>)}
+            <rect width="1080" height="1920" fill="#a5d9ff" opacity={.32*Math.exp(-Math.abs(relFrame-7)/2)}/>
+          </g>}
+          {prop && <StoryProp kind={prop} frame={relFrame*30/fps} twice={lastTolls} progress={progress} closed={/sealed|closed|locked/.test(directive)}/>}
+          {actorIds.map((cid,i)=>{
+            const base = castMap[cid];
+            const traits = new Set(base.activeVisualTraits);
+            for (const prior of manifest.shots.slice(0,resolvedIdx+1)) {
+              for (const change of prior.castMutations || []) if (change.castId===cid) {
+                change.removeTraits?.forEach(t=>traits.delete(t));
+                change.addTraits?.forEach(t=>traits.add(t));
+              }
+            }
+            const ch = {...base,activeVisualTraits:[...traits]};
+            const seed = castSeed(ch,manifest.episodeId);
+            const look = inferCharacterVisuals(ch,seed,artBible);
+            const actor = shot.actors?.find(a=>a.castId===cid);
+            const count = actorIds.length;
+            const lead = i===0;
+            const speaking = isSpeaking && speakerId===cid;
+            const facingLeft = count>1 ? i===1 : (actor?.facingDeg || 0) < 0;
+            const scale = (close ? 5.8 : shoulder ? (lead?3.8:5.2) : count===3 ? 1.78 : count===2 ? (wide?1.89:2.54) : wide?2.02:3.49)
+              * Math.min(1.1,Math.max(.88,ch.heightScale||1));
+            const x = shoulder ? (lead ? 390 : 1060) : count===1 ? 530 : count===2 ? (lead?281:795) : [205,875,540][i];
+            const y = close?1260 : shoulder?(lead?1080:1360) : wide?1450-229*scale : count===1 ? 1030 : count===3 ? 1030 : 943;
+            const action = actor?.mode==="walk" ? "walk" : actor?.poseGesture==="pointing" ? "point_reveal" :
+              actor?.poseGesture==="hands_raised_shock" ? "hand_raise" : lead ? beatAction : "speak_gesture";
+            if (shoulder && i===1) {
+              // Near listener faces the subject, with the camera just behind the shoulder.
+              return <g key={cid} transform={`translate(1110 ${985+Math.sin(frame*.064)*12}) rotate(6)`}>
+                <path d="M-495 700 Q-460 221 -191 173 L185 200 L310 1100H-500Z" fill={look.garmentPrimary} stroke="#221329" strokeWidth="22"/>
+                <path d="M-420 451Q-310 318 -95 305" stroke={look.accentColor} strokeWidth="26" fill="none"/>
+                <ellipse cy="-40" rx="334" ry="389" fill={look.hairColor} stroke="#241933" strokeWidth="28"/>
+                {look.hasCrown && <path d="M-332 -202L-355 -418L-194 -333L-101 -512L100 -304V-135Z" stroke="#ffc454" strokeWidth="24" fill="#d77c21"/>}
+                <ellipse cx="-310" cy="81" rx="55" ry="78" fill={look.skinBase} stroke="#241933" strokeWidth="17"/>
+                <path d="M-495 1130 Q-550 426 -215 180 Q-419 9 -288 -301 L-350 -407 L50 -550 L100 1200Z" fill="#150e2a" opacity=".48"/>
+              </g>;
+            }
+            return <AnimatedStoryActor key={cid} character={ch} traits={look} seed={seed} cx={x} cy={y} scale={scale}
+              facing={facingLeft?"left":"right"} frame={frame*30/fps} fps={fps} relFrame={relFrame} durFrames={durFrames}
+              isSpeaking={speaking} speechAmp={speaking?speechAmp:0}
+              expression={lead ? shot.expression || actor?.expression || look.expression : actor?.expression || look.expression}
+              handoff={handoff ? lead ? "give":"receive" : undefined} actionMode={action} uid={uid}/>;
+          })}
+          {(flood || highWater) && <Flood frame={frame} level={highWater?1420-1110*progress:1540-420*progress}/>}
+      </g>
+      {Array.from({length:36},(_,i)=><circle key={i} cx={(i*199)%1080+18*Math.sin(frame*.028+i)} cy={1920-((i*139+frame*(1+i%4))%1920)} r={1.3+i%4} fill={isGoldMythic || palace?"#ffdf81":isCrimson?"#ff9061":"#96edff"} opacity={.38+.32*Math.sin(i+frame*.095)}/>)}
+      <rect y="1260" width="1080" height="660" fill={`url(#botFade_${uid})`}/>
+    </svg>
   );
 };

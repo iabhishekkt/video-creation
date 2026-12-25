@@ -1,4 +1,4 @@
-import { FernCharacterDef, WorldStyleBible } from "./types";
+import type { FernCharacterDef, WorldStyleBible } from "./types";
 
 export interface VisualTraitsResolved {
   domain: "biblical" | "vedic" | "greek_roman" | "medieval" | "scifi" | "modern" | "noir";
@@ -102,6 +102,7 @@ export function resolveShotCastIds(
   const selected = new Set<string>(
     (Array.isArray(shot.presentCastIds) ? shot.presentCastIds : []).filter((cid) => castMap[cid])
   );
+  if (selected.size || shot.shotScale === "object_macro") return [...selected].slice(0, 3);
   const haystack = `${shot.sceneDirective || ""} ${shot.scenePrompt || ""}`.toLowerCase();
   const hayTokens = haystack.match(/[a-z0-9]+/g) || [];
   const stop = new Set(["lord", "lady", "king", "queen", "prince", "princess", "det", "dr", "mr", "ms", "the", "saint", "general", "captain"]);
@@ -128,6 +129,16 @@ export function resolveShotCastIds(
   return Array.from(selected).slice(0, 3);
 }
 
+// Casting is independent of blocking, speaking order and the shot number.
+export function castSeed(ch: Partial<FernCharacterDef>, episodeId = "") {
+  const locked = ch.lockedReference || ch.approvalStatus === "approved";
+  const scope = ch.regenCount ? "" : locked ? ch.designEpisodeId || "" : episodeId;
+  const key = [scope, ch.id, ch.name, ch.physicalTraits, ch.signatureAttire, ch.regenCount || 0].join("|");
+  let seed = 17;
+  for (const letter of key) seed = (Math.imul(seed, 31) + letter.charCodeAt(0)) >>> 0;
+  return seed % 65521;
+}
+
 export function inferCharacterVisuals(
   ch: Partial<FernCharacterDef> | undefined,
   fallbackSeed = 0,
@@ -142,6 +153,7 @@ export function inferCharacterVisuals(
     role,
     arch,
     ch?.physicalTraits || "",
+    ...(ch?.activeVisualTraits || []),
     ch?.signatureAttire || "",
     ch?.customPrompt || "",
     ch?.customPromptNotes || "",
@@ -207,7 +219,7 @@ export function inferCharacterVisuals(
               : "noir";
 
   const isRomanSoldier = (isGreekRoman || isBiblical || isMedieval) && /\broman|\bcenturion|\bguard|\blegion|\bsoldier|\bspartan/.test(charBlob);
-  const explicitColor = extractGarmentColor(`${ch?.signatureAttire || ""} ${ch?.customPrompt || ""} ${charBlob}`);
+  const explicitColor = extractGarmentColor(String(ch?.signatureAttire || "").toLowerCase()) || extractGarmentColor(`${ch?.signatureAttire || ""} ${ch?.customPrompt || ""} ${charBlob}`);
 
   let skin = extractSkinTone(charBlob, fallbackSeed, domain, isKrishna, isAlien);
   if (ch?.skinTone && !LEGACY_GRAY_SKINS.has(ch.skinTone.trim().toLowerCase()) && !isKrishna) {
@@ -287,7 +299,8 @@ export function inferCharacterVisuals(
   }
 
   let hairStyle: VisualTraitsResolved["hairStyle"] = "messy_crop";
-  if (isKrishna || isJesus || /\blong hair|\bwavy/.test(charBlob)) {
+  if (/ponytail|topknot|hair bun/.test(charBlob)) hairStyle = "ponytail";
+  else if (isKrishna || isJesus || /\blong hair|\bwavy/.test(charBlob)) {
     hairStyle = "wavy_long";
   } else if (/\bbob|woman|female|girl|princess|queen|goddess|she\b|her\b/.test(charBlob)) {
     hairStyle = "bob_cut";
@@ -297,7 +310,7 @@ export function inferCharacterVisuals(
     hairStyle = "slick_back";
   }
 
-  const hairColor = /silver hair|white hair|grey hair|gray hair|elder|old/.test(charBlob)
+  const hairColor = /silver hair|white hair|grey hair|gray hair|elder|\bold\b/.test(charBlob)
     ? "#cbd5e1"
     : /blonde|golden hair/.test(charBlob)
       ? "#d97706"
@@ -308,7 +321,7 @@ export function inferCharacterVisuals(
           : "#0c0f17";
 
   const hasPeacockFeather = isKrishna || (isVedic && /peacock|morpankh/.test(charBlob));
-  const hasCrown = isKrishna || isArjuna || (isVedic && /\bcrown|\bmukut|\bprince|\bking|\bqueen|\bgod|\bdeity/.test(charBlob)) || /\bcrown\b|\bmukut\b|\btiara\b/.test(charBlob);
+  const hasCrown = /\bking\b|\bqueen\b/.test(charBlob) || isKrishna || isArjuna || (isVedic && /\bcrown|\bmukut|\bprince|\bking|\bqueen|\bgod|\bdeity/.test(charBlob)) || /\bcrown\b|\bmukut\b|\btiara\b/.test(charBlob);
   const hasFlute = isKrishna || (isVedic && /flute|bansuri/.test(charBlob));
   const hasBowQuiver = isArjuna || /\bbow\b|gandiva|arrow|quiver|archer/.test(charBlob);
   const hasSword = !hasBowQuiver && /\bsword|blade|katana|dagger|warrior|knight/.test(charBlob);

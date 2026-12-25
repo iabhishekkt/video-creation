@@ -4,6 +4,7 @@ import { FernCharacterDef, WorldStyleBible } from "../../fern/types";
 import { CastAvatar } from "../CastAvatar";
 
 type Props = {
+  episodeId?: string;
   cast: Record<string, FernCharacterDef>;
   worldStyleBible?: WorldStyleBible;
   cachedMediaUrls?: Record<string, string>;
@@ -23,6 +24,7 @@ type Props = {
 
 export const CastingApprovalPane: React.FC<Props> = ({
   cast,
+  episodeId,
   worldStyleBible,
   cachedMediaUrls = {},
   highlightedCastIds = [],
@@ -117,12 +119,15 @@ export const CastingApprovalPane: React.FC<Props> = ({
                 >
                   {isBusy ? (
                     <span className="mono" style={{ fontSize: 10, color: "var(--accent)" }}>GEN...</span>
-                  ) : imgSrc ? (
-                    <img key={imgSrc} src={imgSrc} alt={ch.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                   ) : (
-                    <CastAvatar character={ch} size={64} worldStyleBible={worldStyleBible} seed={ci} />
+                    <CastAvatar character={{ ...ch, referenceImageUrl: "", mugshotUrl: "" }}
+                      size={64} worldStyleBible={worldStyleBible} episodeId={episodeId} />
                   )}
                 </div>
+                {imgSrc && !/\.svg($|\?)|^data:image\/svg/i.test(ch.referenceImageUrl || "") && (
+                  <img key={imgSrc} src={imgSrc} title="AI plate reference" alt={ch.name + " reference"}
+                    style={{ width: 36, height: 48, borderRadius: 6, objectFit: "cover" }} />
+                )}
 
                 <div style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 4 }}>
@@ -224,6 +229,16 @@ export const CastingApprovalPane: React.FC<Props> = ({
                 onChange={(e) => setPromptDrafts((prev) => ({ ...prev, [ch.id]: e.target.value }))}
               />
 
+              <button className="hw-btn sm" type="button" disabled={isBusy || isApproved}
+                title={isApproved ? "Unlock this actor to change the design" : "Create another animated design without an image service"}
+                onClick={() => onUpdateCastLocal(ch.id, {
+                  regenCount: Number(ch.regenCount || 0) + 1,
+                  customPrompt: promptVal, customPromptNotes: promptVal, iconicMarkers: markers,
+                  approvalStatus: "pending", lockedReference: false,
+                })}>
+                <RefreshCw size={12} /> New animated look
+              </button>
+
               {/* Action Row: Refine Prompt / Regenerate / Approve Toggle */}
               <div className="row" style={{ gap: 5 }}>
                 <button
@@ -242,7 +257,7 @@ export const CastingApprovalPane: React.FC<Props> = ({
                   disabled={isBusy}
                   onClick={() => void onGenerateCast(ch.id, promptVal)}
                 >
-                  <RefreshCw size={11} /> {imgSrc ? "Regen" : "Gen"}
+                  <RefreshCw size={11} /> AI portrait
                 </button>
                 <button
                   type="button"
@@ -252,7 +267,7 @@ export const CastingApprovalPane: React.FC<Props> = ({
                   onClick={() => void onApproveCast(ch.id, !isApproved)}
                 >
                   {isApproved ? <Lock size={11} /> : <CheckCircle2 size={11} />}
-                  {isApproved ? "Locked" : "Approve"}
+                  {isApproved ? "Unlock" : "Approve"}
                 </button>
               </div>
             </div>
@@ -344,7 +359,7 @@ export const CastingApprovalPane: React.FC<Props> = ({
       {/* Bottom Sticky CTA: Optional AI Plates (Animated Cast works free immediately) */}
       <div style={{ padding: "10px 12px", borderTop: "1px solid var(--border-subtle)", background: "var(--bg-surface)" }}>
         <div style={{ fontSize: 10, color: "var(--text-muted)", textAlign: "center", marginBottom: 6 }}>
-          Animated stick cast runs live &amp; free.
+          Your animated cast is ready. AI plates replace the animation with still images.
         </div>
         <button
           type="button"

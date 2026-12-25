@@ -21,3 +21,4 @@ fern_studio/data/jobs.json
 *.mkv
 *.mov
 *.zip
+studio/out/

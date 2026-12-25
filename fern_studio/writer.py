@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import secrets
 import json
 import re
 import time
@@ -270,7 +271,7 @@ def normalize_beat(
 
     speaker_id = raw.get("speakerCastId")
     if speaker_id not in cast_dict:
-        speaker_id = cast_ids[idx % len(cast_ids)]
+        speaker_id = "narrator"
     speaker_voice = cast_dict.get(speaker_id, {}).get("voice", default_voice)
     voice = raw.get("voice") if raw.get("voice") in ALLOWED_VOICES else (speaker_voice if speaker_voice in ALLOWED_VOICES else default_voice)
 
@@ -293,7 +294,11 @@ def normalize_beat(
         return "relaxed"
 
     slots_map = SET_ANCHOR_SLOTS[s_kind]
-    raw_actors = raw.get("actors") if isinstance(raw.get("actors"), list) and raw.get("actors") else [{"castId": speaker_id}]
+    raw_actors = raw.get("actors") if isinstance(raw.get("actors"), list) else []
+    if not raw_actors and isinstance(raw.get("presentCastIds"), list):
+        raw_actors = [{"castId": cid} for cid in raw["presentCastIds"] if isinstance(cid, str) and cid in cast_dict]
+    if not raw_actors:
+        raw_actors = [{"castId": speaker_id if speaker_id in cast_dict else cast_ids[0]}]
     clean_actors = []
     seen_cast = set()
     default_slots = ("Primary", "Confrontation", "Doorway")
@@ -420,13 +425,6 @@ def normalize_beat(
                 "optionA": extracted["optionA"],
                 "optionB": extracted["optionB"],
             }
-        else:
-            poll = {
-                "prompt": "WHAT'S YOUR NEXT MOVE?",
-                "optionA": "STAY AND FIGHT",
-                "optionB": "WALK AWAY",
-            }
-
     story_insert = None
     if isinstance(raw.get("storyInsert"), dict):
         ins_raw = raw["storyInsert"]
@@ -646,72 +644,20 @@ def _enforce_visual_pattern_interrupt(
     elif story_format == "pov_thriller":
         interrupt_cycle = ["phone_pov", "editorial_card", "cctv_freeze", "tactical_map", "evidence_board"]
 
-    scales = ("wide_establishing", "medium_action", "closeup_emotion", "over_the_shoulder", "two_shot", "object_macro")
-    cutaway_modes = {"media_player", "stat_chart", "document_card", "phone_ui", "choice_split", "polaroid_outro", "kinetic_stamp"}
-    prev_scale = ""
-    cutaway_count = sum(1 for x in beats if x.get("visualMode") in cutaway_modes)
-    sg_counter = 0
-    sg_run_len = 0
-    active_sg = ""
-    last_group_scale = ""
-
-    consec_scene = 0
-    cyc_idx = 0
+    # Preserve directed shots. Only identical, adjacent setups share a generated plate.
+    last_key = None
+    group = consec_scene = cyc_idx = 0
     for idx, b in enumerate(beats):
         if b.get("visualMode") == "ai_scene":
-            # Fix 5: Enforce distinct sequential SG_1, SG_2, ... shot groups (max 2 consecutive beats per group)
-            if not active_sg or sg_run_len >= 2:
-                sg_counter += 1
-                active_sg = f"SG_{sg_counter}"
-                sg_run_len = 1
-                # Assign distinct shot scale per shot group
-                pref_scale = b.get("shotScale") or scales[(sg_counter - 1) % len(scales)]
-                if pref_scale == last_group_scale or pref_scale == prev_scale:
-                    pref_scale = scales[(sg_counter - 1) % len(scales)]
-                    if pref_scale == last_group_scale:
-                        pref_scale = scales[sg_counter % len(scales)]
-                last_group_scale = pref_scale
-                b["shotScale"] = pref_scale
-            else:
-                sg_run_len += 1
-                if not b.get("shotScale") or b.get("shotScale") == prev_scale:
-                    b["shotScale"] = scales[(scales.index(prev_scale) + 1) % len(scales)] if prev_scale in scales else last_group_scale
-            b["shotGroupId"] = active_sg
-            prev_scale = b["shotScale"]
-        else:
-            sg_run_len = 0
-            active_sg = ""
-
-        # Ensure 8+ beat scripts include at least 2 dynamic motion-graphic cutaways
-        if len(beats) >= 8 and cutaway_count < 2 and 0 < idx < len(beats) - 1:
-            low = (b.get("narration") or "").lower()
-            if cutaway_count == 0 and (idx == 3 or re.search(r"\d+%|\$|#\d+|million|billion|record|chart|years?|days?", low)):
-                b["visualMode"] = "stat_chart"
-                b["chartData"] = b.get("chartData") or {
-                    "title": "TURNING POINT",
-                    "subtitle": "KEY TRAJECTORY",
-                    "highlightLabel": "PEAK",
-                    "highlightRank": "#1",
-                    "points": [{"label": "START", "value": 18}, {"label": "DIP", "value": 12}, {"label": "PIVOT", "value": 48}, {"label": "PEAK", "value": 94}],
-                }
-                cutaway_count += 1
-                consec_scene = 0
-                continue
-            elif idx == int(len(beats) * 0.6):
-                b["visualMode"] = "document_card"
-                b["documentData"] = b.get("documentData") or {
-                    "kind": "note",
-                    "from": "Field Record",
-                    "subject": " ".join((b.get("narration") or "").split()[:6]).upper(),
-                    "body": b.get("narration") or "",
-                    "highlightQuote": " ".join((b.get("narration") or "").split()[:5]),
-                    "stampText": "KEY MOMENT",
-                }
-                cutaway_count += 1
-                consec_scene = 0
-                continue
-
-        if b.get("visualMode") == "ai_scene":
+            key = tuple(b.get(k) for k in ("shotGroupId", "shotScale", "presentCastIds", "sceneDirective", "worldBackdrop", "expression"))
+            if key != last_key:
+                group += 1
+            last_key = key
+            b["shotGroupId"] = f"SG_{group}"
+            consec_scene = 0
+            continue
+        last_key = None
+        if b.get("visualMode") not in (None, "legacy_2d"):
             consec_scene = 0
             continue
         if b.get("visualType") == "scene_2d":
@@ -1370,7 +1316,7 @@ def generate_hooks_and_draft(
         f"{isolation_rule} "
         f"Style & Format: {format_directive} Visual Aesthetic: {visual_style_pref}. "
         "Cut fast: 10-14 tight beats per Short (6-13 plain spoken words per beat, 2.0-3.8s per cut, zero static holds). "
-        "Design authentic story-born characters in newCharactersSuggested (including non-humans/aliens/mythic figures if the story requires them!) and period/genre-accurate worldStyleBible. "
+        "Use existing ids only for the same returning character. Create a distinct silhouette, palette and physical marker for each new cast member. List visible actors only in presentCastIds, lead first. Design authentic story-born characters in newCharactersSuggested (including non-humans/aliens/mythic figures if the story requires them!) and period/genre-accurate worldStyleBible. "
         "STRICTLY BAN sterile CSI/sci-fi jargon: NEVER say telemetry, firewall, Sector, Door B2, badge override, tamper log, optical drop, encrypted destination, credential, mimicking, or chasing shadows! "
         "Beat 1 (0.0s-2.5s) MUST open cold with an irresistible standalone hook (NEVER open with 'Previously...' throat-clearing!)."
     )
@@ -1421,7 +1367,7 @@ def generate_hooks_and_draft(
             "allowedVisualTypes": sorted(list(ALLOWED_VISUAL_TYPES)),
             "allowedExpressions": sorted(list(ALLOWED_EXPRESSIONS)),
             "allowedFramings": sorted(list(ALLOWED_FRAMING)),
-            "ruleVisualPatternInterrupt": "CRITICAL: Never output >2 consecutive 'scene_2d' beats. Alternate rapidly with editorial_card, phone_pov, tactical_map, evidence_board, cctv_freeze, comment_spotlight!",
+            "ruleVisualPatternInterrupt": "Alternate action, reaction and revealing details. Show one clue early and pay it off in the closing shot. Only use relevant cutaways with real story data. Never fabricate a chart or document.",
             "ruleSceneMatchesNarration": "MANDATORY: If narration says apartment/bedroom/kitchen use apartment_night; if car/driving use car_interior_rain; if desk/bank office use office_control; if garage/trunk use parking_garage!",
             "rulePollSyncsNarration": "MANDATORY: Final beat narration MUST speak two clear options ('A or B?'), and cliffhangerPoll.optionA & optionB MUST verbatim match those exact two choices!",
             "ruleNoFakeCountersOrHandles": "Only set editorialCard.counterTo if it has $, %, time, or >=10 (NEVER small room/door digits like 2). Never output '@viewer_handle' — invent realistic @handles.",
@@ -1480,7 +1426,7 @@ def generate_hooks_and_draft(
             "beats": [
                 {
                     "narration": "6-15 crisp spoken words (~2.0-4.0s cut)",
-                    "speakerCastId": "existing_or_new_cast_id",
+                    "speakerCastId": "narrator for voice-over, otherwise the id of the speaking character",
                     "visualType": "scene_2d|editorial_card|phone_pov|tactical_map|evidence_board|cctv_freeze|comment_spotlight",
                     "expression": "neutral|suspicious|shocked|angry|smirk|panicked|focused|guilty|deadpan|determined",
                     "framing": "closeup|medium|over_shoulder|two_shot",
@@ -1671,7 +1617,9 @@ def generate_hooks_and_draft(
             clean = sanitize_character(nc)
             if not clean.get("visualPrompt"):
                 clean["visualPrompt"] = f"{style_prefix}. {clean['name']}: {clean.get('baseAppearance') or clean.get('role') or ''}".strip(". ")[:360]
-            if clean["id"] not in working_cast:
+            previous = working_cast.get(clean["id"], {})
+            if not previous.get("lockedReference") and previous.get("approvalStatus") != "approved":
+                clean.update(regenCount=secrets.randbelow(65520)+1, approvalStatus="pending", lockedReference=False)
                 working_cast[clean["id"]] = clean
                 clean_new_chars.append(clean)
 

@@ -201,6 +201,7 @@ export type FernCharacterDef = {
   referenceImageUrl?: string;
   activeVisualTraits?: string[];
   regenCount?: number;
+  designEpisodeId?: string;
 };
 
 export type VisualMode =

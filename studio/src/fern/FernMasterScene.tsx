@@ -1,7 +1,7 @@
 import React from "react";
 import { AbsoluteFill, Audio, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from "remotion";
 import { FERN_FONTS, ensureFernFontsLoaded } from "./fonts";
-import { HudOverlay } from "./HudOverlay";
+import { HudOverlay, shotIndexAt } from "./HudOverlay";
 import { NoirPuppet2D } from "./puppet2d";
 import { StageRouter } from "./StageRouter";
 import { resolveFernAsset } from "./stageMeta";
@@ -114,8 +114,7 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest; showSafe
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  const shotIdx = manifest.shots.findIndex((s) => frame >= s.startFrame && frame < s.endFrame);
-  const resolvedIdx = shotIdx >= 0 ? shotIdx : Math.max(0, manifest.shots.length - 1);
+  const resolvedIdx = shotIndexAt(manifest,frame);
   const shot = manifest.shots[resolvedIdx];
   const prevShot = resolvedIdx > 0 ? manifest.shots[resolvedIdx - 1] : null;
 
@@ -160,7 +159,7 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest; showSafe
           config: { damping: 14, stiffness: 250, mass: 0.55 },
         }) * 0.04
       : 0;
-  const stageScale = vType === "scene_2d" ? scenePushScale + hlPunchDelta : cutPunchScale;
+  const stageScale = !["legacy_2d","3d_stage"].includes(shot.visualMode || "") ? 1 : vType === "scene_2d" ? scenePushScale + hlPunchDelta : cutPunchScale;
 
   // Cold-open / Hook banner / Recap flags (zero "Previously..." filler blocking Beat 0)
   const isColdOpenPhase = epNum >= 2 && coldOpenEnd > 0 && frame < coldOpenEnd;
@@ -221,7 +220,7 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest; showSafe
   }
 
   const showFinaleCard =
-    manifest.endingMode === "finale" && !shot.cliffhangerPoll && frame >= Math.max(0, (manifest.totalFrames || 120) - 75);
+    Boolean(shot.evidenceCard) && manifest.endingMode === "finale" && !shot.cliffhangerPoll && frame >= Math.max(0, (manifest.totalFrames || 120) - 75);
   const finaleOp = showFinaleCard
     ? interpolate(frame, [Math.max(0, (manifest.totalFrames || 120) - 75), Math.max(1, (manifest.totalFrames || 120) - 63)], [0, 1], {
         extrapolateRight: "clamp",
@@ -601,7 +600,7 @@ export const FernMasterScene: React.FC<{ manifest: FernEpisodeManifest; showSafe
       )}
 
       {/* Frame-0 Hook Title Card (silent PART NN corner badge; only shows user-authored non-boilerplate recap) */}
-      {showHookBanner && (
+      {!useDynamicStage && showHookBanner && (
         <div
           style={{
             position: "absolute",

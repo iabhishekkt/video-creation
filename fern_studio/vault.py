@@ -191,6 +191,40 @@ def slug_id(raw: str, prefix: str = "id") -> str:
     return f"{prefix}_{clean[:28]}" if clean else f"{prefix}_{uuid.uuid4().hex[:8]}"
 
 
+_SHOT_VISUAL_FIELDS = (
+    "visualMode",
+    "shotGroupId",
+    "worldBackdrop",
+    "sceneDirective",
+    "scenePrompt",
+    "sceneAssetUrl",
+    "sceneProviderBadge",
+    "scenePromptUsed",
+    "sceneError",
+    "sceneImageHash",
+    "presentCastIds",
+    "castMutations",
+    "cameraMotion",
+    "moodGrade",
+    "hudHeader",
+    "hudMutations",
+    "hudUpdates",
+    "overlayData",
+    "shotScale",
+    "labelTape",
+    "clipVideoUrl",
+    "chartData",
+    "documentData",
+    "mediaPlayerData",
+    "polaroidData",
+)
+
+
+def shot_visual_fields(beat: Dict[str, Any]) -> Dict[str, Any]:
+    """Keep the same shot direction in the draft and the audio-timed master."""
+    return {k: copy.deepcopy(beat[k]) for k in _SHOT_VISUAL_FIELDS if beat.get(k) is not None}
+
+
 def _default_word_timings(beat_specs: List[Dict[str, Any]], fps: int = 30) -> Dict[str, Any]:
     """Build deterministic initial preview timings before Edge-TTS audio is generated."""
     words: List[Dict[str, Any]] = []
@@ -252,37 +286,7 @@ def _default_word_timings(beat_specs: List[Dict[str, Any]], fps: int = 30) -> Di
             "storyInsert": copy.deepcopy(b.get("storyInsert")),
             "screenData": copy.deepcopy(b.get("screenData")),
             "cliffhangerPoll": copy.deepcopy(b.get("cliffhangerPoll")),
-            **{
-                k: copy.deepcopy(b[k])
-                for k in (
-                    "visualMode",
-                    "shotGroupId",
-                    "worldBackdrop",
-                    "sceneDirective",
-                    "scenePrompt",
-                    "sceneAssetUrl",
-                    "sceneProviderBadge",
-                    "scenePromptUsed",
-                    "sceneError",
-                    "sceneImageHash",
-                    "presentCastIds",
-                    "castMutations",
-                    "cameraMotion",
-                    "moodGrade",
-                    "hudHeader",
-                    "hudMutations",
-                    "hudUpdates",
-                    "overlayData",
-                    "shotScale",
-                    "labelTape",
-                    "clipVideoUrl",
-                    "chartData",
-                    "documentData",
-                    "mediaPlayerData",
-                    "polaroidData",
-                )
-                if b.get(k) is not None
-            },
+            **shot_visual_fields(b),
         })
 
     if shots:
@@ -1020,18 +1024,14 @@ def compute_render_sig(manifest_or_beats: Any, audio_mix_file: str = "") -> str:
     else:
         items = []
         audio = audio_mix_file
-    compact = [
-        {
-            "t": str(x.get("narration") or x.get("beatId") or ""),
-            "s": str(x.get("set") or ""),
-            "v": str(x.get("visualMode") or x.get("visualType") or ""),
-            "img": str(x.get("sceneAssetUrl") or ""),
-            "w": str(x.get("worldBackdrop") or ""),
-        }
-        for x in items
-        if isinstance(x, dict)
-    ]
-    payload = json.dumps({"audio": audio, "items": compact}, sort_keys=True, ensure_ascii=False)
+    # Same ordered columns as dashboard/utils/renderSignature.ts. Use source URLs before preview caching.
+    manifest = manifest_or_beats if isinstance(manifest_or_beats, dict) else {}
+    cast = manifest.get("cast") or {}
+    cast_keys = "name role physicalTraits signatureAttire iconicMarkers customPrompt regenCount designEpisodeId coatColor skinTone hairStyle accentColor activeVisualTraits".split()
+    shot_keys = "beatId narration startFrame endFrame set visualMode visualType sceneAssetUrl clipVideoUrl worldBackdrop shotScale sceneDirective cameraMotion expression presentCastIds speakerCastId labelTape moodGrade".split()
+    actors = [[cid, *(cast[cid].get(key) for key in cast_keys)] for cid in sorted(cast)]
+    shots = [[shot.get(key) for key in shot_keys] for shot in items if isinstance(shot, dict)]
+    payload = json.dumps([audio, manifest.get("hookHeadline"), actors, shots], separators=(",", ":"), ensure_ascii=False)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:20]
 
 
@@ -1304,6 +1304,7 @@ def sanitize_character(raw: Dict[str, Any]) -> Dict[str, Any]:
         "iconicMarkers": markers,
         "visualPrompt": str(raw.get("visualPrompt") or custom_prompt or combined_base)[:360],
         "regenCount": int(raw.get("regenCount") or 0),
+        "designEpisodeId": str(raw.get("designEpisodeId") or ""),
         "customPrompt": custom_prompt,
         "customPromptNotes": custom_prompt,
         "lockedReference": bool(raw.get("lockedReference", approval == "approved")),
